@@ -38,6 +38,7 @@ py=pruebas/python
   prueba tarea bash pruebas/tarea.sh
   for t in inicio direccion claude cupo profile etapas pedir volumen croquis arquitectura proyecto texturas apoyos cajas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
   prueba editor bash pruebas/editor.sh
+  prueba comandos bash pruebas/unidad.sh CommandsTest
   prueba pinceles bash pruebas/unidad.sh BrushTest
   prueba archivos bash pruebas/unidad.sh SchematicTest
   for t in Safety NatureTest BatchTest DigTest SweepTest RingTest HeightTest WideTest WallLab WallTxTest WallBandTest; do prueba $t bash pruebas/unidad.sh $t; done

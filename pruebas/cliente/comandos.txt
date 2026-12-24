@@ -1,0 +1,94 @@
+chat /time set 6000
+chat /tp 0 4 0 0 0
+esperar 20
+escribir //wand
+puntos
+escribir //pos1
+escribir //pos2
+escribir //shift 10 south
+escribir //expand 6 east
+escribir //expand 4 south
+escribir //expand 5 up
+puntos
+escribir //info
+escribir //set 70%stone,30%cobblestone
+esperar 10
+escribir //walls red_wool
+esperar 10
+bloque 0 4 10 35:14
+bloque 6 9 14 35:14
+escribir //count red_wool
+esperar 6
+escribir //distr
+esperar 6
+mirar -20 5
+esperar 5
+foto c0
+escribir //undo 2
+esperar 20
+bloque 0 4 10 0:0
+escribir //redo
+esperar 10
+escribir //undo
+esperar 10
+chat /setblock 3 4 12 minecraft:chest
+escribir //set stone:3
+esperar 10
+bloque 3 4 12 54:2
+escribir //undo
+esperar 8
+chat /setblock 3 4 12 minecraft:air
+escribir //set piedrita
+escribir //set 999
+escribir //cyl stone
+historial
+tab //se
+tab //set 50%stone,cobb
+tab //brush sp
+tab //move 3 n
+tab //cone stone 3 3 -
+escribir //brush sphere 60%stone,40%cobblestone 3
+mirar 0 20
+raton 1
+esperar 10
+decir
+foto c1
+escribir //undo
+esperar 8
+escribir //brush none
+raton 0
+puntos
+bloque 0 3 4 2:0
+escribir //sel
+escribir //set stone
+chat /setblock 0 12 0 minecraft:planks
+escribir //up 3
+esperar 8
+donde
+escribir //ceil
+esperar 8
+donde
+escribir //ascend
+esperar 8
+donde
+escribir //jumpto
+esperar 8
+donde
+chat /tp 0 4 -10 0 0
+esperar 10
+escribir //cone sandstone 8 14
+esperar 10
+escribir //torus 45 14 2
+esperar 10
+escribir //pos1
+escribir //chunk
+escribir //regen
+escribir //help
+chat /tp 0 24 -40 0 30
+volar
+esperar 20
+foto c2
+escribir //undo 2
+esperar 15
+bloque 0 4 -10 0:0
+bloque 14 4 -10 0:0

@@ -25,7 +25,7 @@ public final class Client extends Workshop {
  }
  static final Path PREF=Paths.get("config","obra2-client.properties");
  final Minecraft mc=Minecraft.func_71410_x();
- final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra"),again=new KeyBinding("Obra - Última herramienta",47,"Obra"),undo=new KeyBinding("Obra - Deshacer",44,"Obra"),redo=new KeyBinding("Obra - Rehacer",21,"Obra"),fly=new KeyBinding("Obra - Cámara libre",34,"Obra");
+ final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra"),recent=new KeyBinding("Obra - Última herramienta",47,"Obra"),undo=new KeyBinding("Obra - Deshacer",44,"Obra"),redo=new KeyBinding("Obra - Rehacer",21,"Obra"),fly=new KeyBinding("Obra - Cámara libre",34,"Obra");
  Profile account=new Profile();
  void toggleAxe(){
   axe=!axe;queuedB=null;hold=null;enabled=true;
@@ -39,6 +39,8 @@ public final class Client extends Workshop {
    if(event.getButton()<0||!event.isButtonstate())return;
    event.setCanceled(true);
    if(!axe||event.getButton()>1||busy())return;
+   if(event.getButton()==1&&brush!=null){paintAt(target());return;}
+   if(event.getButton()==0)p1=target();else p2=target();
    if(event.getButton()==0&&site.count>0)note("Hay una obra activa. Usá A en el panel para iniciar otra");else send(event.getButton()==0?"a":"b");
    return;
   }
@@ -55,6 +57,9 @@ public final class Client extends Workshop {
   Wand click=new Wand(button,mc.field_71439_g.field_71093_bK,
     new int[]{p.func_177958_n(),p.func_177956_o(),p.func_177952_p()},
     new double[]{hit.field_72307_f.field_72450_a,hit.field_72307_f.field_72448_b,hit.field_72307_f.field_72449_c});
+  if(button==1&&brush!=null){paintAt(click.block);return;}
+  if(button==0)p1=click.block;else p2=click.block;
+  if(site.count>0){note("Punto "+(button+1)+" en "+place(click.block)+" para los comandos · La obra activa sigue igual");return;}
   if(busy()){
    if(button==1&&pending!=null&&"marcaA".equals(op))queuedB=click;
    else note("Esperá a que termine la operación");
@@ -63,10 +68,108 @@ public final class Client extends Workshop {
   send(click.op,null,click);
  }
 
+ // Commands typed after //. They work on their own two points, which follow A and B when those change.
+ int[] p1,p2,seenA,seenB;String mask="-",maskText;String[] brush;
+ static String place(int[] p){return p[0]+" "+p[1]+" "+p[2];}
+ @Override String answer(String m){return Commands.readable(m);}
+ /** False on a server without OBRA, or with WorldEdit of its own. The text then goes on to that server. */
+ boolean ours(){return mc.func_71356_B()||others.containsKey("obra")&&!others.containsKey("worldedit");}
+ volatile Map<String,String> others=Collections.emptyMap();
+ @SubscribeEvent public void joined(net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent e){others="MODDED".equals(e.getConnectionType())?Obra.greeting:Collections.emptyMap();}
+ @SubscribeEvent public void foreign(net.minecraftforge.event.CommandEvent e){if(e.getCommand() instanceof Commands.Typed&&!ours())e.setCanceled(true);}
+ int look(){float pitch=mc.field_71439_g.field_70125_A;return pitch<-50?0:pitch>50?1:new int[]{3,4,2,5}[Hold.side(mc.field_71439_g.field_70177_z)];}
+ void typed(String name,String[] a){
+  if(mc.field_71439_g==null)return;enabled=true;
+  try{command(name,a);}catch(IllegalArgumentException ex){note(ex.getMessage());}
+ }
+ void box(){Engine.check(p1!=null&&p2!=null,"Marcá dos puntos con //wand, o con //pos1 y //pos2");}
+ void size(){int[] d=new int[3];for(int i=0;i<3;i++)d[i]=Math.abs(p1[i]-p2[i])+1;note(d[0]+"×"+d[1]+"×"+d[2]+" · "+Engine.blocks(d[0]*d[1]*d[2])+(maskText==null?"":" · Sólo cambia "+maskText));}
+ void command(String name,String[] a){
+  String op=name.equals("fill")?"set":name.equals("poly")?"polygon":name;
+  switch(op){
+   case "wand":give();return;
+   case "pos1":case "pos2":{int[] p=a.length>0?target():feet();Engine.check(p!=null,"Apuntá a un bloque");if(op.equals("pos1"))p1=p;else p2=p;note("Punto "+op.charAt(3)+" en "+place(p));return;}
+   case "sel":case "desel":p1=p2=null;note("Sin selección");return;
+   case "info":case "size":box();size();return;
+   case "chunk":{int[] f=feet();int x=f[0]>>4<<4,z=f[2]>>4<<4;p1=new int[]{x,0,z};p2=new int[]{x+15,255,z+15};size();return;}
+   case "expand":case "contract":case "outset":case "inset":case "shift":resize(op,a);return;
+   case "undo":case "redo":{int n=a.length>0?Commands.number(a[0]):1;Engine.check(n>0&&n<=100,"Hasta 100 pasos");againOp=op.equals("undo")?"deshacer":"rehacer";again=n;return;}
+   case "gmask":case "mask":if(a.length==0||a[0].equals("none")){mask="-";maskText=null;note("Sin máscara");}else{mask=Commands.mask(a[0]);maskText=a[0].startsWith("!")?"lo que no es "+a[0].substring(1):a[0];note("Los comandos sólo cambian "+maskText+" · //gmask la saca");}return;
+   case "brush":load(a);return;
+   case "regen":note("//regen no está porque borraría lo construido sin poder deshacerlo");return;
+   case "clearhistory":note("No hace falta. Obra guarda los últimos "+Brush.KEEP+" cambios y borra sola los más viejos");return;
+   case "help":{
+    Map<String,StringBuilder> groups=new LinkedHashMap<>();for(String[] c:Commands.LIST)if(c[2].length()>1)groups.computeIfAbsent(c[2],g->new StringBuilder()).append(" //").append(c[0]);
+    for(Map.Entry<String,StringBuilder> g:groups.entrySet())mc.field_71439_g.func_145747_a(new TextComponentString("§b"+g.getKey()+"§f"+g.getValue()));
+    note("Tab completa los nombres · Mezclas: //set 70%stone,30%cobblestone");return;
+   }
+  }
+  if(Commands.BOX.contains(op))box();
+  int[] at=op.equals("jumpto")||far()?target():feet();Engine.check(at!=null,"Apuntá a un bloque");
+  run(op,p1,p2,at,Commands.arguments(op,a,look()));
+ }
+ void run(String op,int[] from,int[] to,int[] at,String args){
+  Engine.check(!busy(),"Esperá a que termine la operación");
+  int[] none={0,0,0};boolean use=from!=null&&to!=null&&Commands.BOX.contains(op);
+  order=(op+" "+place(use?from:none)+" "+place(use?to:none)+" "+place(at)+" "+mask+" "+args).trim();
+  Engine.check(order.length()<=600,"La mezcla es demasiado larga");send("comando");
+ }
+ void resize(String op,String[] a){
+  box();int[] lo=new int[3],hi=new int[3];for(int i=0;i<3;i++){lo[i]=Math.min(p1[i],p2[i]);hi[i]=Math.max(p1[i],p2[i]);}
+  if(op.equals("expand")&&a.length>0&&a[0].startsWith("vert")){lo[1]=0;hi[1]=255;}
+  else{
+   Engine.check(a.length>0||op.endsWith("set"),"Usá "+Commands.usage(op));int n=a.length>0?Commands.number(a[0]):1;Engine.check(n>0,"Poné un número mayor que cero");
+   if(op.endsWith("set"))for(int i=0;i<3;i++){int d=op.equals("outset")?n:-n;lo[i]-=d;hi[i]+=d;}
+   else{
+    int[] d=Commands.STEP[Commands.way(a.length>1?a[1].toLowerCase(Locale.ROOT):null,look())];
+    for(int i=0;i<3;i++){
+     if(op.equals("shift")){lo[i]+=d[i]*n;hi[i]+=d[i]*n;continue;}
+     int by=op.equals("expand")?n:-n;if(d[i]>0)hi[i]+=by;if(d[i]<0)lo[i]-=by;
+    }
+   }
+  }
+  lo[1]=Math.max(0,lo[1]);hi[1]=Math.min(255,hi[1]);
+  for(int i=0;i<3;i++)Engine.check(lo[i]<=hi[i],"La selección quedaría vacía");
+  p1=lo;p2=hi;size();
+ }
+ /** The axe goes to the server too. An item only the client knows about disappears on the first click. */
+ void give(){
+  axe=true;hold=null;net.minecraft.entity.player.InventoryPlayer bag=mc.field_71439_g.field_71071_by;int slot=-1;
+  for(int i=8;i>=0;i--)if(bag.func_70301_a(i).func_77973_b()==net.minecraft.init.Items.field_151053_p||slot<0&&bag.func_70301_a(i).func_190926_b())slot=i;
+  if(slot<0)slot=bag.field_70461_c;
+  if(bag.func_70301_a(slot).func_77973_b()!=net.minecraft.init.Items.field_151053_p){
+   Engine.check(bag.func_70301_a(slot).func_190926_b(),"Dejá un lugar libre en la barra para el hacha");Engine.check(mc.field_71439_g.field_71075_bZ.field_75098_d,"Necesitás modo creativo");
+   net.minecraft.item.ItemStack tool=new net.minecraft.item.ItemStack(net.minecraft.init.Items.field_151053_p);bag.func_70299_a(slot,tool);mc.field_71442_b.func_78761_a(tool,36+slot);
+  }
+  bag.field_70461_c=slot;note("Hacha lista · Izquierdo punto 1 · Derecho punto 2");
+ }
+ void load(String[] a){
+  String kind=a.length==0?"none":a[0].toLowerCase(Locale.ROOT);
+  if(kind.equals("none")){brush=null;note("Sin pincel · El clic derecho vuelve a marcar el punto 2");return;}
+  Engine.check(kind.matches("sphere|cyl|smooth"),"Usá "+Commands.usage("brush"));
+  int wide=Commands.number(kind.equals("smooth")?a.length>1?a[1]:"5":a.length>2?a[2]:"3");Engine.check(wide>0&&wide<=30,"Radio entre 1 y 30");
+  Engine.check(kind.equals("smooth")||a.length>1,"Usá "+Commands.usage("brush"));
+  brush=new String[]{kind,""+wide,kind.equals("smooth")?"":Commands.mix(a[1]),kind.equals("cyl")?""+Commands.number(a.length>3?a[3]:"1"):""};
+  if(!axe||mc.field_71439_g.func_184614_ca().func_77973_b()!=net.minecraft.init.Items.field_151053_p)give();
+  note("Pincel listo · Clic derecho con el hacha · //brush none lo saca");
+ }
+ void paintAt(int[] at){
+  if(at==null){note("Apuntá a un bloque");return;}
+  try{
+   int r=Integer.parseInt(brush[1]);
+   if(brush[0].equals("smooth")){int up=Math.max(6,r);run("smooth",new int[]{at[0]-r,Math.max(0,at[1]-up),at[2]-r},new int[]{at[0]+r,Math.min(255,at[1]+up),at[2]+r},at,"1 "+r);}
+   else run(brush[0],null,null,at,brush[2]+" "+r+(brush[0].equals("cyl")?" "+brush[3]:""));
+  }catch(IllegalArgumentException ex){note(ex.getMessage());}
+ }
+ void follow(){
+  if(site.a!=null&&!Arrays.equals(site.a,seenA)){seenA=site.a;p1=site.a;p2=site.b;seenB=site.b;}
+  if(site.b!=null&&!Arrays.equals(site.b,seenB)){seenB=site.b;p2=site.b;}
+ }
  final HudPosition hud=new HudPosition();
  boolean pinned=false,loading=false,enabled=false;
  public void init(){
-  for(KeyBinding k:new KeyBinding[]{key,again,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
+  for(String[] c:Commands.LIST)net.minecraftforge.client.ClientCommandHandler.instance.func_71560_a(new Commands.Typed(this,c));
+  for(KeyBinding k:new KeyBinding[]{key,recent,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
   Properties p=new Properties();
   try(InputStream in=Files.newInputStream(PREF)){
    p.load(in);palette.load(p);model=p.getProperty("model","");
@@ -185,13 +288,14 @@ public final class Client extends Workshop {
   if(mc.field_71439_g==null)camera=null;
   if(session!=current||mc.field_71439_g!=null&&mc.field_71439_g.field_71093_bK!=dimension){
    if(mc.field_71439_g!=null)dimension=mc.field_71439_g.field_71093_bK;
-   if(session!=current)axe=false;queuedB=null;
+   if(session!=current)axe=false;queuedB=null;p1=p2=seenA=seenB=null;again=0;brush=null;
    showDig=false;dig=new DigSpec();
    if(task!=null)task.pause();task=null;resuming=false;
    clearGhost();hold=null;draft=null;rendering=null;deferred=null;wallRequest=false;wallBrief=null;look=null;usage="";session=current;preview=null;download=new Wire.Download();site=new Wire.Data();pending=null;running=false;enabled=false;review=null;
    request=null;pendingPhoto=null;wantScreen=false;text="";phase="";visible=0;info="Buscando selección";
   }
   if(mc.field_71439_g==null)return;
+  follow();
   if(review!=null&&mc.field_71462_r instanceof Panel)checkDraft();
   if(mc.field_71462_r!=null)painting=false;
   if(hold!=null&&hold.brush>=0){
@@ -207,7 +311,8 @@ public final class Client extends Workshop {
   if(camera!=null){if(camera.lost()){camera.stop();camera=null;}else camera.fly();}
   if(pinned&&!enabled){enabled=true;profile(false);}
   if(key.func_151468_f()&&mc.field_71462_r==null)open();
-  while(again.func_151468_f())if(mc.field_71462_r==null&&!busy()){if(hold!=null)drop();else if(last!=null)take(last.piece==null?last:Hold.move(last.piece));else note("Todavía no usaste ninguna herramienta");}
+  if(again>0&&!busy()){again--;send(againOp);}
+  while(recent.func_151468_f())if(mc.field_71462_r==null&&!busy()){if(hold!=null)drop();else if(last!=null)take(last.piece==null?last:Hold.move(last.piece));else note("Todavía no usaste ninguna herramienta");}
   while(undo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canUndo&&enabled)send("deshacer");
   while(redo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canRedo&&enabled)send("rehacer");
   if(wantScreen&&now()>expiry){wantScreen=false;note("Vista no disponible. Activá la interfaz o desactivá Visión.");}
@@ -215,7 +320,7 @@ public final class Client extends Workshop {
   if(enabled&&(pinned||mc.field_71462_r instanceof Panel||running)&&now()-lastProfile>90000)profile(false);
  }
  @SubscribeEvent public void selection(RenderWorldLastEvent e){
-  if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u()){Selection.draw(mc,site,showDig?dig:null);if(ghost!=null&&review!=null&&!showDig&&site.dim==dimension)ghost.draw(mc);
+  if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u()){Selection.draw(mc,site,showDig?dig:null);if(p1!=null||p2!=null)Selection.points(mc,p1,p2,axe||!Arrays.equals(p1,site.a)||!Arrays.equals(p2,site.b));if(ghost!=null&&review!=null&&!showDig&&site.dim==dimension)ghost.draw(mc);
    if(hold!=null&&hold.brush>=0){int[] at=aim();int[] m=hold.center;if(hold.mirror>0)Selection.axes(mc,hold.mirror,m);if(at!=null)for(int[] p:Hold.places(at,hold.mirror,m==null?0:m[0],m==null?0:m[2]))Selection.ring(mc,p,hold.w,hold.ball());}
    if(shape!=null&&(review!=null||hold!=null)&&!showDig&&site.dim==dimension)
     shape.draw(mc,hold==null||hold.piece==null?null:Hold.toward(mc.field_71439_g.field_70177_z,mc.field_71439_g.field_70125_A));}

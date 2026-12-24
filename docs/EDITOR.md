@@ -35,6 +35,7 @@ OBRA es MIT y público. **No se descompila ni se copia código, texturas ni text
 | Guardar y cargar `.schematic` | sí | sí | **sí**, y lee `.litematic` | `Schematic.java` |
 | Colocar en el aire y reemplazar al clic | sin comprobar | sí | **sí**, Lápiz y Reemplazar con radio 1 | `Brush.ball` |
 | Espejo en vivo | sin comprobar | sí, como «Mirror & Array» | **sí**, en todos los pinceles | `Hold.places`, `Brush.paint` |
+| Comandos por zona, estilo WorldEdit | sin comprobar | sin comprobar | **sí**, `//set` y [más de cuarenta](COMANDOS.md) | `Region.java` |
 | Texto con bloques | sin comprobar | no figura | **sí**, letras propias de 5×7 | `Editor.text` |
 
 ## Lo que OBRA suma
@@ -56,7 +57,8 @@ Cada paso se puede usar solo y se sube cuando pasa `verificar.sh`.
 7. ~~Cámara libre.~~ Hecho en 2.3.0.
 8. ~~Copiar y pegar a mano, líneas, muros, bosque, reemplazar, derretir y cuentagotas.~~ Hecho en 2.4.0. Un camino se hace con Pintar.
 9. ~~Colocar en el aire, espejo en vivo y texto.~~ Hecho en 2.6.0.
-10. **Archivos completos.** Puertas hechas en 2.7.0. Falta redstone y cofres vacíos en `.schematic` y `.litematic`.
+10. ~~Comandos `//`.~~ Hecho en 2.9.0.
+11. **Archivos completos.** Puertas hechas en 2.7.0. Falta redstone y cofres vacíos en `.schematic` y `.litematic`.
 
 ## Reglas para cada herramienta
 

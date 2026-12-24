@@ -123,6 +123,21 @@ final class Selection {
    GL11.glEnd();
   }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
  }
+ /** The two points of the // commands and the exact box between them. */
+ static void points(Minecraft mc,int[] a,int[] b,boolean box){
+  if(!box)return;RenderManager camera=mc.func_175598_ae();
+  GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);GL11.glPushMatrix();
+  try{
+   GL11.glTranslated(-camera.field_78730_l,-camera.field_78731_m,-camera.field_78728_n);
+   GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);GL11.glDisable(GL11.GL_FOG);
+   GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+   for(int pass=0;pass<2;pass++){
+    if(pass==0)GL11.glDisable(GL11.GL_DEPTH_TEST);else GL11.glEnable(GL11.GL_DEPTH_TEST);float alpha=pass==0?.25f:1;
+    GL11.glLineWidth(2.5f);outline(Bounds.block(a),0x45baff,alpha,false);outline(Bounds.block(b),0xff65b0,alpha,false);
+    if(a!=null&&b!=null){int[] c=new int[6];for(int i=0;i<3;i++){c[i]=Math.min(a[i],b[i]);c[i+3]=Math.max(a[i],b[i]);}outline(c,0xffe45c,alpha,false);}
+   }
+  }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
+ }
  static int floor(Minecraft mc,int x,int y,int z){
   for(int d=0;d<=16;d++)for(int s=-1;s<=1;s+=2){
    int at=y+d*s;if(at<1||at>254)continue;

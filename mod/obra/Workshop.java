@@ -67,7 +67,7 @@ abstract class Workshop extends Obra.Proxy {
  String preview,piece;boolean fallback;String reason="";
  int percent;
  boolean paused;
- boolean editing(){return pending!=null&&(Excavation.isJob(op)||"confirmar".equals(op)||"deshacer".equals(op)||"rehacer".equals(op)||"recuperar".equals(op));}
+ boolean editing(){return pending!=null&&(Excavation.isJob(op)||"confirmar".equals(op)||"deshacer".equals(op)||"rehacer".equals(op)||"recuperar".equals(op)||"comando".equals(op));}
  void control(String action){
   if(!editing())return;
   Wire.Request w=new Wire.Request();w.value.id=pending;w.value.op=action;
@@ -76,6 +76,8 @@ abstract class Workshop extends Obra.Proxy {
  boolean busy(){return pending!=null||running||wantScreen||rendering!=null;}
  String status(){return busy()&&!"pincel".equals(op)?phase+" · "+Math.max(0,(now()-since)/1000)+"s":info;}
  String order;
+ /** Undo or redo typed with a number. */
+ int again;String againOp;
  /** A piece or shape in hand, or null. */
  Hold hold;
  final Tools tools=new Tools();
@@ -86,6 +88,8 @@ abstract class Workshop extends Obra.Proxy {
  abstract int[] feet();
  /** One message is enough, so the drag ends there. */
  abstract void brushFailed();
+ /** Puts names where the server sent block numbers. */
+ abstract String answer(String message);
  /** Material under the crosshair, as id:meta. */
  abstract String seen();
  boolean far(){return false;}
@@ -182,7 +186,7 @@ abstract class Workshop extends Obra.Proxy {
   }
   site.digReview=null;
   q.shape=true;
-  if(action.equals("pieza"))q.message=piece;else if(action.equals("editar")||action.equals("pincel"))q.message=order;
+  if(action.equals("pieza"))q.message=piece;else if(action.equals("editar")||action.equals("pincel")||action.equals("comando"))q.message=order;
   if(!action.equals("estado")&&!action.equals("proponer"))preview=null;
   paused=false;percent=0;
   q.op=op=action;q.id=pending=Engine.uuid();q.plan=plan;q.review=review;
@@ -232,7 +236,8 @@ abstract class Workshop extends Obra.Proxy {
     r=download.accept(r);if(r==null)return;
     pending=null;
     if("pincel".equals(op)){if(r.error){brushFailed();note(r.message);}else if(r.count>0){info=r.message;site.canUndo=true;site.canRedo=false;}return;}
-    if(r.error){deferred=null;if(!"estado".equals(op))clearGhost();if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
+    if("comando".equals(op)){if(r.canUndo||r.canRedo){site.canUndo=r.canUndo;site.canRedo=r.canRedo;}note(r.error?r.message:answer(r.message));return;}
+    if(r.error){again=0;deferred=null;if(!"estado".equals(op))clearGhost();if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
     if("cargar".equals(op)){
      take(Hold.paste(slug(loadedName),loaded.w,loaded.h,loaded.l,loaded.blocks.size()));
      info=loaded.w+"×"+loaded.h+"×"+loaded.l+" · "+Engine.blocks(loaded.blocks.size())+(loaded.skipped>0?" · "+loaded.skipped+" afuera":"");

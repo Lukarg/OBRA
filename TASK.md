@@ -9,7 +9,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [ ] Probar el panel con Codex y con Claude (O → Cuenta → Modelo).
 - [ ] Anotar acá abajo lo que falle.
 
-- [ ] **Interfaz nueva.** Hay propuestas dibujadas, themortamc elige una antes de programarla.
+- [ ] **Interfaz nueva. En pausa** hasta que themortamc avise. Hay 22 propuestas dibujadas, no programar ninguna todavía.
+- [ ] Probar los comandos `//` jugando y anotar lo que falle. Lista en [docs/COMANDOS.md](docs/COMANDOS.md).
 - [ ] Guardar diseños para reusarlos, con buscador y vista.
 - [ ] Modelo 3D que gire con el mouse en lugar del plano.
 - [ ] Construcciones menos repetitivas. Con calidad máxima los pedidos no pasan por `croquis.py`, empezar por ahí.
@@ -34,6 +35,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.9.0: los comandos `//` de Client World Edit, con deshacer, cofres protegidos y Tab (themortamc)
 - [x] OBRA 2.8.0: cajas que se convierten en casas, carpetas de Litematica, holograma sin parpadeo y sin piedra debajo de árboles y objetos (themortamc)
 - [x] OBRA 2.7.0: puertas de verdad en los edificios y en los archivos, estanque con la piedra de la casa (themortamc)
 - [x] OBRA 2.6.0: carteles de texto con bloques y espejo en vivo para los pinceles (themortamc)

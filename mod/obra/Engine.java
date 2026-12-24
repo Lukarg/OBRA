@@ -14,6 +14,8 @@ public class Engine {
   }
   String read(int x,int y,int z);
   boolean write(int x,int y,int z,int id,int meta);
+  /** A registered state without data of its own, so undo can bring it back. */
+  default boolean holds(int id,int meta){return true;}
  }
  static final Gson G=new Gson();
  static final String AIR="0:0";

@@ -30,6 +30,8 @@ Decisiones y datos que no se ven en el código. La leen las personas y los agent
 - **Si tocás cómo se ve un edificio, miralo con `herramientas/muestra.sh`.** Las pruebas dicen que está bien armado, no que sea lindo.
 - **Las puertas son dos bloques, como las camas.** `Nature.paired` y `PAIRED` las tratan juntas. El servidor lee una puerta abierta como cerrada, si no usarla contaría como cambio externo.
 - **Si detrás de la puerta hay una escalera o un tabique, queda el vano abierto.** Con la puerta angosta no se podía entrar en 4 de 240 croquis.
+- **Los comandos `//` son del mod de themortamc, reescritos.** `Commands.java` traduce nombres en el cliente, `Region.java` lee la zona a memoria, calcula y escribe en el diario de los pinceles. Por eso deshacer es el mismo.
+- **El cliente no conserva la lista de mods del servidor.** `Obra.greeting` la guarda en el saludo de Forge. Sin eso los comandos se iban a un servidor dedicado como texto.
 - **La cámara libre vive sólo en el cliente.** El mouse sigue girando al jugador, así cada herramienta apunta igual con o sin cámara.
 - **El holograma se dibuja relativo a su sección.** Con coordenadas del mundo un float pierde precisión y aparecen triángulos del bloque viejo. Prueba: `pruebas/cliente/holograma.txt`.
 - **Sólo los edificios llevan cimiento.** `Builder.support` mira `houses` y los volúmenes, nunca árboles ni `box` sueltos.

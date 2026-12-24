@@ -1,6 +1,6 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron todos los grupos con el JAR 2.8.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.9.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
@@ -9,6 +9,7 @@ El 24/12/2026 pasaron todos los grupos con el JAR 2.8.0. Ejecutá `bash verifica
 | Edición a mano | 753 estados giran igual en Java y en el puente. Mover, girar, espejar, copiar, cambiar material, tomar bloques del mundo, salir del área capturada, límites, cuatro deshacer y cuatro rehacer. El holograma coincide con lo que después se construye. También dentro de Forge |
 | Líneas, muros y pegar | Esquinas compartidas, pozos bajo el muro, grosor, copias giradas y deshacer. En el cliente real, con los botones del mouse simulados: `pruebas/cliente/trazos.txt` |
 | Pinceles | Los doce sobre una ladera con una casa y un cofre. Nada construido cambia, no quedan huecos, y deshacer todo devuelve el terreno exacto. Radio 24: unos 15 ms por pasada |
+| Comandos `//` | `CommandsTest`: cada comando que cambia bloques se deshace, se rehace y vuelve al mundo exacto. Cofre, obra activa, bloque sin cargar, corte a la mitad y 137.781 bloques en un paso. En el cliente real, `pruebas/cliente/comandos.txt`: chat, historial, Tab, hacha y pincel. Con `#servidor host:puerto` el guion entra a un servidor: probado en uno con OBRA y en otro sin OBRA |
 | Cámara libre | En el cliente real: vuela 32 bloques, el jugador no se mueve, se coloca una forma desde la cámara y al salir vuelve la vista. `pruebas/cliente/camara.txt` |
 | Cajas | `test_cajas.py`: tres edificios, caja hueca, redonda, en L, apilada, ocho estilos y rechazo de piedra natural. En el cliente real, `pruebas/cliente/cajas.txt` |
 | Apoyos | `test_apoyos.py`: casa en pendiente con cimiento, y avión, estatua y árbol sin piedra |

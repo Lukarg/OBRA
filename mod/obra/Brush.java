@@ -212,18 +212,24 @@ final class Brush {
   }
  }
  static long number(Path p){String n=p.getFileName().toString();return Long.parseLong(n.substring(0,n.indexOf('.')));}
+ static final long ROOM=200000000L;
  void write()throws IOException{
+  log();
+  for(int[] c:cells)check(e.g.write(c[0],c[1],c[2],c[4]>>4,c[4]&15),"No se pudo cambiar "+key(c[0],c[1],c[2]));
+ }
+ /** On disk before the world changes. */
+ void log()throws IOException{
   if(drag.file==null){
    Files.createDirectories(dir);
    for(Path p:files(".hecho"))Files.delete(p);
-   List<Path> old=files(".bin");for(int i=0;i<=old.size()-KEEP;i++)Files.delete(old.get(i));
+   List<Path> old=files(".bin");long size=20L*cells.size();
+   for(int i=old.size()-1,kept=1;i>=0;i--,kept++)if(kept>=KEEP||(size+=Files.size(old.get(i)))>ROOM){for(;i>=0;i--)Files.delete(old.get(i));}
    drag.file=dir.resolve((old.isEmpty()?1:number(old.get(old.size()-1))+1)+".bin");
    try(DataOutputStream out=new DataOutputStream(Files.newOutputStream(drag.file))){out.writeUTF(tag);}
   }
   ByteArrayOutputStream raw=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(raw);
   for(int[] c:cells)for(int i=0;i<5;i++)out.writeInt(c[i]);
   Files.write(drag.file,raw.toByteArray(),StandardOpenOption.APPEND);
-  for(int[] c:cells)check(e.g.write(c[0],c[1],c[2],c[4]>>4,c[4]&15),"No se pudo cambiar "+key(c[0],c[1],c[2]));
  }
  static String tagOf(Path p)throws IOException{try(DataInputStream in=new DataInputStream(Files.newInputStream(p))){return in.readUTF();}}
  /** The stroke that undo or redo should take before the work itself, or null. */
@@ -236,17 +242,17 @@ final class Brush {
   final Engine e;final Path file;final boolean undo;final List<int[]> cells=new ArrayList<>();int at,kept;
   Replay(Engine engine,Path p,boolean back)throws IOException{
    e=engine;file=p;undo=back;drags.remove(e.dir);
-   Map<String,int[]> all=new LinkedHashMap<>();
+   Map<Long,int[]> all=new LinkedHashMap<>();
    try(DataInputStream in=new DataInputStream(new BufferedInputStream(Files.newInputStream(p)))){
     in.readUTF();
     while(in.available()>=20){
      int[] c={in.readInt(),in.readInt(),in.readInt(),in.readInt(),in.readInt()};
-     int[] had=all.get(key(c[0],c[1],c[2]));if(had==null)all.put(key(c[0],c[1],c[2]),c);else had[4]=c[4];
+     int[] had=all.putIfAbsent((c[0]&0x3ffffffL)<<34|(c[2]&0x3ffffffL)<<8|c[1],c);if(had!=null)had[4]=c[4];
     }
    }
    for(int[] c:all.values())if(c[3]!=c[4])cells.add(c);
    // Ground first, then what stands on it.
-   cells.sort(Comparator.comparingInt((int[] c)->plant(text(c[undo?3:4]))?1:0));
+   cells.sort(Comparator.comparingInt((int[] c)->Region.late(c[undo?3:4])?1:0));
   }
   static String text(int code){return (code>>4)+":"+(code&15);}
   boolean step(long nanos)throws IOException{

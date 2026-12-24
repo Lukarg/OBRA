@@ -29,7 +29,7 @@ El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que s
 | Cliente | `Client.java` (teclas, eventos), `Workshop.java` (lógica sin gráficos), `Wire.java` (red) |
 | Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `croquis.py` (camino rápido), `volumen.py` (edificios), `interior.py` (escaleras y muebles), `relieve.py`, `texturas.py`, `materiales.py` |
 | Cajas a edificios | `cajas.py`: encuentra las cajas entre A y B y escribe órdenes `volumen`, sin IA |
-| Edición a mano | `Editor.java` (órdenes sobre piezas), `Brush.java` (terreno y su diario), `Hold.java` (herramienta en mano), `Tools.java` (lo elegido), `Diff.java` y `Ghost.java` (holograma), `Schematic.java` (archivos), `Camera.java` (cámara libre) |
+| Edición a mano | `Editor.java` (órdenes sobre piezas), `Brush.java` (terreno y su diario), `Hold.java` (herramienta en mano), `Tools.java` (lo elegido), `Diff.java` y `Ghost.java` (holograma), `Schematic.java` (archivos), `Camera.java` (cámara libre), `Commands.java` y `Region.java` (comandos `//`) |
 | Murallas de perímetro (hasta 5 millones) | `Wall*.java`, `direccion.py`, `criterios/` |
 | Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
 | Proveedores de IA | `pedir.py` y `direccion.py` (Codex), `claude.py` (Claude), `cupo.py` (cuenta), `consumo.py` (uso) |

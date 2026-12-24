@@ -13,6 +13,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * One order per line: chat, obra, volar, mirar yaw pitch, esperar ticks, panel, clic title, cerrar, rueda steps [shift],
  * tomar brush radius strength block, forma kind width height block, apretar ticks [turn], confirmar, soltar, medir edit order, foto name, decir,
  * raton button, sello piece, camara, tecla code ticks, donde, archivos, leer, colocar file.
+ * A line "#servidor host:port" joins that server instead of opening a world.
  * A first line "#normal" uses a normal world instead of a flat one.
  */
 @Mod(modid="obralab",name="obralab",version="1",clientSideOnly=true)
@@ -24,12 +25,14 @@ public class ClienteLab {
  }
  Client c(){return (Client)Obra.proxy;}
  static void say(String s){System.out.println("[LAB] "+s);}
+ @SubscribeEvent public void heard(net.minecraftforge.client.event.ClientChatReceivedEvent e){if(script.stream().anyMatch(o->o.startsWith("#servidor")))say("servidor dice "+e.getMessage().func_150260_c());}
  String dicho="";int apretada;
  @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;
   try{
    if(!started&&mc.field_71462_r instanceof net.minecraft.client.gui.GuiMainMenu&&++ticks>20){
-    started=true;WorldSettings w=new WorldSettings(Long.getLong("semilla",7),GameType.CREATIVE,false,false,script.contains("#normal")?WorldType.field_77137_b:WorldType.field_77138_c);w.func_77166_b();
+    started=true;for(String o:script)if(o.startsWith("#servidor ")){net.minecraftforge.fml.client.FMLClientHandler.instance().setupServerList();net.minecraftforge.fml.client.FMLClientHandler.instance().connectToServer(mc.field_71462_r,new net.minecraft.client.multiplayer.ServerData("lab",o.substring(10),false));return;}
+    WorldSettings w=new WorldSettings(Long.getLong("semilla",7),GameType.CREATIVE,false,false,script.contains("#normal")?WorldType.field_77137_b:WorldType.field_77138_c);w.func_77166_b();
     mc.func_71371_a("lab","lab",w);return;
    }
    if(!started||mc.field_71439_g==null||mc.field_71441_e==null)return;
@@ -50,6 +53,13 @@ public class ClienteLab {
   net.minecraft.client.entity.EntityPlayerSP p=mc.field_71439_g;
   switch(a[0]){
    case "chat":p.func_71165_d(v);wait=10;break;
+   // Types in the real chat, so history, Tab and client commands work as they do for the player.
+   case "escribir":{net.minecraft.client.gui.GuiChat g=new net.minecraft.client.gui.GuiChat();mc.func_147108_a(g);g.func_175281_b(v,true);mc.func_147108_a(null);wait=8;break;}
+   case "historial":{java.util.List<String> h=mc.field_71456_v.func_146158_b().func_146238_c();say("historial "+h.size()+" · "+(h.isEmpty()?"":h.get(h.size()-1)));break;}
+   case "tab":{mc.func_147108_a(new net.minecraft.client.gui.GuiChat(v));net.minecraftforge.client.ClientCommandHandler.instance.autoComplete(v);String[] r=net.minecraftforge.client.ClientCommandHandler.instance.latestAutoComplete;say("tab "+(r==null?0:r.length)+" · "+(r==null?"":String.join(" ",java.util.Arrays.copyOf(r,Math.min(6,r.length))).replaceAll("§.","")));mc.func_147108_a(null);break;}
+   case "bloque":{net.minecraft.block.state.IBlockState b=mc.func_71401_C().func_71218_a(0).func_180495_p(new net.minecraft.util.math.BlockPos(Integer.parseInt(n[0]),Integer.parseInt(n[1]),Integer.parseInt(n[2])));
+    String is=net.minecraft.block.Block.func_149682_b(b.func_177230_c())+":"+b.func_177230_c().func_176201_c(b);say((n.length<4||n[3].equals(is)?"":"ERROR esperaba "+n[3]+", ")+"hay "+is);break;}
+   case "puntos":say("puntos "+java.util.Arrays.toString(c().p1)+" "+java.util.Arrays.toString(c().p2)+" mano "+p.func_184614_ca().func_82833_r());break;
    case "obra":net.minecraftforge.client.ForgeHooksClient.class.getName();MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/obra "+v));wait=6;break;
    case "volar":p.field_71075_bZ.field_75100_b=true;p.func_71016_p();break;
    case "mirar":p.field_70177_z=p.field_70126_B=Float.parseFloat(n[0]);p.field_70125_A=p.field_70127_C=Float.parseFloat(n[1]);wait=6;break;

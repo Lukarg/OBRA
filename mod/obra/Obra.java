@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="2.8.0";
+ public static final String VERSION="2.9.0";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -65,8 +65,11 @@ public class Obra {
    return null;
   }
  }
+ /** Mods of the last server that said hello. The connection does not keep them for the client. */
+ static volatile Map<String,String> greeting=Collections.emptyMap();
  @net.minecraftforge.fml.common.network.NetworkCheckHandler
  public boolean compatible(Map<String,String> mods,Side side){
+  if(side==Side.SERVER)greeting=new HashMap<>(mods);
   return !mods.containsKey("obra")||VERSION.equals(mods.get("obra"));
  }
  static Active active;
@@ -119,9 +122,24 @@ public class Obra {
     channel.sendTo(out,job.player);return;
    }
    if(job.replay!=null){
-    if(!job.replay.step(12000000L))return;
+    if(!job.replay.step(25000000L)){
+     if(job.ticks++%10!=0)return;
+     r.progress=true;r.percent=(int)(100L*job.replay.at/Math.max(1,job.replay.cells.size()));r.message=(job.replay.undo?"Deshaciendo ":"Rehaciendo ")+r.percent+"%";
+     channel.sendTo(out,job.player);return;
+    }
     active=null;if(engine.s!=null)fill(r,engine);else history(r,engine);
-    r.message=(job.replay.undo?"Pincelada deshecha":"Pincelada rehecha")+(job.replay.kept>0?" · "+job.replay.kept+" bloques cambiados después quedaron como están":"");
+    r.message=(job.replay.undo?"Deshecho":"Rehecho")+(job.replay.kept>0?" · "+job.replay.kept+" bloques cambiados después quedaron como están":"");
+    channel.sendTo(out,job.player);return;
+   }
+   if(job.region!=null){
+    Region work=job.region;if(job.cancel)work.cancel=true;
+    if(!work.step(25000000L)){
+     if(job.ticks++%10!=0)return;
+     r.progress=true;r.paused=work.paused;r.percent=work.percent();r.message="Trabajando "+r.percent+"%";
+    }else{
+     active=null;history(r,engine);r.count=work.placed;r.message=work.result();
+     if(work.go!=null)job.player.func_70634_a(work.go[0],work.go[1],work.go[2]);
+    }
     channel.sendTo(out,job.player);return;
    }
    if(job.dig!=null){
@@ -192,7 +210,7 @@ public class Obra {
  }
  static List<String> allowed(Properties c){return Arrays.asList(c.getProperty("player","").trim().split("\\s*,\\s*"));}
  static class Active {
-  WallJob wall; Sweep sweep;Brush.Replay replay;boolean designCapture;String mark;
+  WallJob wall; Sweep sweep;Brush.Replay replay;Region region;boolean designCapture;String mark;
   Excavation dig;
   final MinecraftServer server;final EntityPlayerMP player;final Engine engine;final String id;
   final WorldServer world;final Properties config;
@@ -280,6 +298,7 @@ public class Obra {
      if(active.wall!=null){active.wall.control(op);active.ticks=0;r.progress=true;return;}
      check(active.engine.capture==null&&active.replay==null,"Esperá un momento");
      if(active.sweep!=null&&("pausar".equals(op)||"retomar".equals(op)))active.sweep.paused="pausar".equals(op);
+     else if(active.region!=null&&("pausar".equals(op)||"retomar".equals(op)))active.region.paused="pausar".equals(op);
      else if(active.dig!=null&&("pausar".equals(op)||"retomar".equals(op)))active.dig.paused="pausar".equals(op);
      else if("pausar".equals(op))active.engine.batch.paused=true;
      else if("retomar".equals(op))active.engine.batch.paused=false;
@@ -355,6 +374,10 @@ public class Obra {
        return Block.func_149682_b(block)+":"+m+(foreign(w.func_175625_s(b))||block.func_176203_a(m)!=st?"!":"");
       }catch(RuntimeException ex){return "error";}
      }
+     public boolean holds(int id,int m){
+      Block b=Block.func_149729_e(id);if(b==net.minecraft.init.Blocks.field_150350_a)return id==0&&m==0;
+      try{IBlockState st=b.func_176203_a(m);return b.func_176201_c(st)==m&&!b.func_149716_u();}catch(RuntimeException ex){return false;}
+     }
      public boolean write(int x,int y,int z,int id,int m){
       return w.func_180501_a(new BlockPos(x,y,z),Block.func_149729_e(id).func_176203_a(m),2);
      }
@@ -373,6 +396,13 @@ public class Obra {
      check(q.id!=null&&q.dim==d,"Cambiaste de dimensión. Volvé a tomar el pincel");
      check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
      r.count=new Brush(engine).paint(q.message);r.message=Engine.blocks(r.count);return;
+    }
+    if("comando".equals(op)){
+     check(q.id!=null&&q.dim==d,"Cambiaste de dimensión. Marcá de nuevo");
+     check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
+     Active job=new Active(server,p,engine,q.id,c);
+     job.region=new Region(engine,q.message,new double[]{p.field_70165_t,p.field_70163_u+p.func_70047_e(),p.field_70161_v,p.field_70177_z,p.field_70125_A});
+     active=job;r.progress=true;return;
     }
     if(q.id!=null&&("deshacer".equals(op)||"rehacer".equals(op))&&!Files.exists(engine.dir.resolve("pending"))){
      Path stroke=new Brush(engine).next("deshacer".equals(op));
