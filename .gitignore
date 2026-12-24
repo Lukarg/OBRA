@@ -1,0 +1,13 @@
+build/
+__pycache__/
+*.pyc
+*.jar
+*.log
+*.zip
+server/
+pruebas/privado/
+obra-box/
+logs/
+.gradle/
+*.class
+.env*

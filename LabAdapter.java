@@ -1,0 +1,21 @@
+import java.nio.file.*;
+import org.objectweb.asm.*;
+import org.objectweb.asm.commons.*;
+/** Run the shipped adapter on Prism's original 1.12.2 bytecode, offline. */
+class LabAdapter extends Remapper {
+ java.util.Map<String,String> names=new java.util.HashMap<>();
+ public String map(String n){return names.getOrDefault(n,n);}
+ public String mapFieldName(String o,String n,String d){return map(n);}
+ public String mapMethodName(String o,String n,String d){return map(n);}
+ public static void main(String[] args)throws Exception{
+  LabAdapter h=new LabAdapter();
+  for(String line:Files.readAllLines(Paths.get("build/map"))){
+   String[] a=line.split(" ");
+   if(a[0].equals("CL:"))h.names.put(a[2],a[1]);
+   else{String key=a[a[0].equals("MD:")?3:2];h.names.put(key.substring(key.lastIndexOf('/')+1),a[1].substring(a[1].lastIndexOf('/')+1));}
+  }
+  ClassWriter out=new ClassWriter(0);
+  new ClassReader(Files.readAllBytes(Paths.get("build/obra/WorldDig.class"))).accept(new ClassRemapper(out,h),0);
+  Files.write(Paths.get("build/labtest/obra/WorldDig.class"),out.toByteArray());
+ }
+}

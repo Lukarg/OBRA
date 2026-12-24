@@ -1,0 +1,9 @@
+player=00000000-0000-0000-0000-000000000000
+dim=0
+world=C:/MC/world
+zone=-32,45,-32,32,100,32
+box=C:/MC/obra-box
+# Para Vaciar, autorizar explicitamente la altura completa del corte.
+# Ejemplo para el mismo mundo de pruebas con dim=0
+# zone=-256,0,-256,256,255,256
+# zoneNether=-256,0,-256,256,127,256

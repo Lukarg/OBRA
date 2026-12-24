@@ -1,0 +1,371 @@
+package obra;
+import java.nio.file.*;
+import java.io.*;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import java.util.*;
+import net.minecraftforge.fml.common.*;
+import net.minecraftforge.fml.common.event.*;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.common.network.*;
+import net.minecraftforge.fml.common.network.simpleimpl.*;
+import net.minecraft.command.*;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.math.*;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.WorldServer;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import static obra.Engine.check;
+
+@Mod(modid="obra",name="Obra",version="0.12.1",acceptedMinecraftVersions="[1.12.2]",acceptableRemoteVersions="*")
+public class Obra {
+ static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra6");
+ @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
+ public static Proxy proxy;
+ public static class Proxy {
+  public void init(){}
+  public void receive(Wire.Reply msg){}
+ }
+ @Mod.EventHandler public void init(FMLInitializationEvent e){
+  channel.registerMessage(new ServerHandler(),Wire.Request.class,0,Side.SERVER);
+  channel.registerMessage(new ClientHandler(),Wire.Reply.class,1,Side.CLIENT);
+  MinecraftForge.EVENT_BUS.register(this);proxy.init();
+ }
+ @Mod.EventHandler public void start(FMLServerStartingEvent e){e.registerServerCommand(new Cmd());}
+ public static class ClientHandler implements IMessageHandler<Wire.Reply,IMessage>{
+  public IMessage onMessage(Wire.Reply msg,MessageContext ctx){proxy.receive(msg);return null;}
+ }
+ public static class ServerHandler implements IMessageHandler<Wire.Request,IMessage>{
+  final Wire.Upload upload=new Wire.Upload();
+  public IMessage onMessage(Wire.Request msg,MessageContext ctx){
+   EntityPlayerMP player=ctx.getServerHandler().field_147369_b;
+   MinecraftServer server=player.func_184102_h();
+   server.func_152344_a((Runnable)()->{
+    if(server.func_184103_al().func_177451_a(player.func_110124_au())!=player)return;
+    Wire.Reply reply=new Wire.Reply();
+    try{
+     Wire.Data q=msg.data();
+     check(q.id!=null&&q.id.length()==36,"Solicitud inválida");
+     reply.value.id=q.id;
+     if(q.total!=0){
+      Properties cfg=new Properties();
+      try(InputStream f=Files.newInputStream(Paths.get("obra.properties"))){cfg.load(f);}
+      check(server.func_71266_T()&&player.func_184812_l_()&&player.func_110124_au().toString().equals(cfg.getProperty("player")),"Sin autorización");
+      if(!upload.complete(q))return;
+     }
+     process(server,player,q,reply.value);
+     if(reply.value.progress)return;
+    }catch(Exception ex){reply.value.error=true;reply.value.message=error(ex);}
+    for(Wire.Reply frame:Wire.replies(reply))channel.sendTo(frame,player);
+   });
+   return null;
+  }
+ }
+ static Active active;
+ @Mod.EventHandler public void stop(FMLServerStoppedEvent e){active=null;}
+ @SubscribeEvent public void tick(TickEvent.ServerTickEvent e){
+  if(e.phase!=TickEvent.Phase.END||active==null)return;
+  Active job=active;
+  Wire.Reply out=new Wire.Reply();Wire.Data r=out.value;r.id=job.id;
+  if(job.server.func_184103_al().func_177451_a(job.player.func_110124_au())!=job.player){if(job.sweep!=null)job.sweep.release();job.engine.g.release();active=null;return;}
+  try{
+   job.checkAccess();
+   Engine engine=job.engine;
+   if(engine.capture!=null){
+    Engine.Capture cap=engine.capture;
+    if(!cap.step(5000000L)){
+     if(job.ticks++%10==0){
+      r.progress=true;r.percent=100*cap.cursor/cap.count;r.message="Leyendo terreno "+r.percent+"%";
+      channel.sendTo(out,job.player);
+     }
+     return;
+    }
+    engine.publish(cap.target);active=null;fill(r,engine);
+    if(job.designCapture)r.site=engine.s;
+    r.message=(job.mark==null?"Selección lista":job.mark)+" · Hasta Y="+cap.area[4]+(cap.unknown>0?" · "+cap.unknown+" columnas sin leer":"");
+    for(Wire.Reply frame:Wire.replies(out))channel.sendTo(frame,job.player);
+    return;
+   }
+   if(job.sweep!=null){
+    Sweep pass=job.sweep;
+    if(job.cancel||pass.step(6000000L)){
+     pass.release();active=null;
+     engine.scan(engine.s);engine.publish(engine.s);fill(r,engine);
+     r.message=(job.cancel?"Detenido · ":"Perímetro listo · ")+pass.removed+" bloques · "+pass.entities+" entidades";
+    }else{
+     if(job.ticks++%10!=0)return;
+     r.progress=true;r.paused=pass.paused;r.percent=pass.percent();
+     r.message=(pass.paused?"Pausa":"Vaciando")+" "+r.percent+"% · "+pass.removed+" bloques";
+    }
+    channel.sendTo(out,job.player);return;
+   }
+   if(job.dig!=null){
+    if(tickDig(job,r))channel.sendTo(out,job.player);
+    return;
+   }
+   if(job.cancel){
+    job.cancel=false;
+    if(engine.batch.phase==0){r.error=true;r.message="Cancelado sin cambios";active=null;}
+    else{
+     if(engine.batch.phase==1)engine.batch.mark(engine.batch.cursor);
+     engine.run("recuperar",null,0,0);job.restore=true;
+    }
+   }
+   if(active!=null){
+    if(engine.batch.step(384,4000000L)){
+     active=null;fill(r,engine);
+     r.message=job.restore?"Restaurado":"Listo · "+r.count+" bloques";
+    }else{
+     if(job.ticks++%10!=0)return;
+     r.percent=engine.batch.percent();r.progress=true;r.paused=engine.batch.paused;r.message=engine.batch.status();
+    }
+   }
+  }catch(Exception ex){
+   active=null;r.error=true;r.message=error(ex);
+   if(job.sweep!=null){
+    job.sweep.release();fill(r,job.engine);
+    r.message="Detenido · "+job.sweep.removed+" bloques retirados · "+r.message;
+   }
+   if(job.dig!=null&&job.dig.stage==1&&!job.dig.recover&&Files.exists(job.dig.pending)){
+    job.dig.journal.through=Math.min(job.dig.n,job.dig.cursor+1);
+    try{Engine.save(job.dig.pending,job.dig.journal);}catch(IOException ignored){}
+   }
+   if(job.dig!=null&&Files.exists(job.dig.pending)){r.digPending=true;r.message="Vaciar > Recuperar · "+r.message;}
+   if(Files.exists(job.engine.dir.resolve("pending")))r.message="Usá /obra recuperar · "+r.message;
+  }finally{if(active==null)job.engine.g.release();}
+  channel.sendTo(out,job.player);
+ }
+ static boolean tickDig(Active job,Wire.Data r)throws IOException{
+  Excavation d=job.dig;
+  if(job.cancel){
+   job.cancel=false;
+   if(d.stage==0){active=null;r.error=true;r.message="Cancelado sin cambios";return true;}
+   if(d.stage==1){d.journal.through=d.cursor;Engine.save(d.pending,d.journal);}
+   job.restore=true;
+   d=job.dig=new Excavation(job.engine,d.g,"excRecuperar",null,null,null,null);
+  }
+  if(!d.step(d.stage==1?512:4096,4000000L)){
+   if(job.ticks++%10!=0)return false;
+   r.progress=true;r.message=d.status();r.percent=d.percent();r.paused=d.paused;return true;
+  }
+  active=null;fill(r,job.engine);
+  if(d.preview){
+   r.digReview=d.s.id;r.digChanges=d.s.changes;r.digRock=d.s.rock;
+   r.digTiles=d.s.tiles.size();r.digMobs=d.s.mobs.size();
+   r.message="Se conservan "+r.digRock+" de bedrock · "+r.digTiles+" bloques con NBT";
+  }else r.message=d.recover?"Excavación recuperada":d.undo?"Sector restaurado":"Sector vacío · "+d.s.changes+" bloques";
+  return true;
+ }
+ static class Active {
+  Sweep sweep;boolean designCapture;String mark;
+  Excavation dig;
+  final MinecraftServer server;final EntityPlayerMP player;final Engine engine;final String id;
+  final WorldServer world;final Properties config;
+  int ticks;boolean cancel,restore;
+  Active(MinecraftServer srv,EntityPlayerMP p,Engine e,String key,Properties cfg){
+   server=srv;player=p;engine=e;id=key;world=p.func_71121_q();config=cfg;restore=e.batch!=null&&e.batch.recovery;
+  }
+  void checkAccess()throws IOException{
+   Properties now=new Properties();
+   try(InputStream f=Files.newInputStream(Paths.get("obra.properties"))){now.load(f);}
+   check(config.equals(now)&&player.func_184812_l_()&&server.func_71266_T()&&player.func_71121_q()==world&&
+      server.func_71218_a(engine.dim)==world&&player.field_71093_bK==engine.dim,"Cambió la sesión o autorización");
+  }
+ }
+ static void fill(Wire.Data r,Engine engine){
+  Engine.State s=engine.s;r.built=Ring.completed(engine);
+  r.pieces=new TreeSet<String>(s.parts.values()).stream().limit(512).toArray(String[]::new);
+  r.ring=s.ring;r.area=Engine.bounds(s);r.footprint=Bounds.of(s.design.keySet());
+  r.anchor=s.token;
+  Path dir=engine.dir.resolve("excavaciones");
+  r.digPending=Files.exists(dir.resolve("pending"));
+  try{r.canDigUndo=!Excavation.head(dir.resolve("head")).isEmpty();}catch(IOException ignored){}
+  r.a=s.a;r.b=s.b;r.mode=s.mode;r.count=s.design.size();r.dim=s.dim;
+ }
+ static String error(Exception ex){
+  String m=ex instanceof IllegalArgumentException?ex.getMessage():null;
+  return m==null?"No se pudo completar la operación. Revisá la configuración y la selección.":m.substring(0,Math.min(m.length(),120));
+ }
+ static class Cmd extends CommandBase {
+  public String func_71517_b(){return "obra";}
+  public String func_71518_a(ICommandSender x){return "/obra a|b|capturar|estado|aire|todo|ver|confirmar|deshacer|recuperar";}
+  public int func_82362_a(){return 0;}
+  public void func_184881_a(MinecraftServer server,ICommandSender sender,String[] args){
+   try{
+    check(sender instanceof EntityPlayerMP,"Solo jugadores");
+    Wire.Data q=new Wire.Data(),r=new Wire.Data();
+    q.op=args.length==1?args[0]:"estado";
+    if(args.length>0&&args[0].equals("pedir"))throw new IllegalArgumentException("Instalá Obra 0.10 en Prism y abrí el panel.");
+    process(server,(EntityPlayerMP)sender,q,r);
+    sender.func_145747_a(new TextComponentString(r.message));
+   }catch(Exception ex){sender.func_145747_a(new TextComponentString("Obra: "+error(ex)));}
+  }
+ }
+ static void process(MinecraftServer server,EntityPlayerMP p,Wire.Data q,Wire.Data r)throws IOException{
+    String op=q.op;
+    boolean wand=Wand.mark(op);
+    if(wand)op=op.equals("marcaA")?"a":"b";
+    Properties c=new Properties();
+    try(InputStream f=Files.newInputStream(Paths.get("obra.properties"))){c.load(f);}
+    check("1.12.2".equals(server.func_71249_w())&&server.func_71266_T(),"Requiere 1.12.2 online-mode");
+    check(p.func_184812_l_()&&p.func_110124_au().toString().equals(c.getProperty("player")),"Requiere creativo y UUID autorizado");
+    int primary=Integer.parseInt(c.getProperty("dim")),d=p.field_71093_bK;
+    boolean secondary=primary==0&&d==-1&&c.getProperty("zoneNether")!=null;
+    check(d==primary||secondary,"Dimensión no autorizada");
+    check(!secondary||Excavation.isJob(op)||Arrays.asList("estado","a","b","pausar","retomar","cancelar").contains(op),"Nether habilitado solo para Vaciar");
+    r.dim=d;
+    WorldServer w=p.func_71121_q();
+    check(p.field_71093_bK==d&&w==server.func_71218_a(d),"Dimensión incorrecta");
+    Path root=w.func_72860_G().func_75765_b().toPath().toRealPath();
+    check(root.equals(Paths.get(c.getProperty("world")).toRealPath()),"Mundo incorrecto");
+    int[] zone=Arrays.stream(c.getProperty(secondary?"zoneNether":"zone").split(",")).mapToInt(Integer::parseInt).toArray();
+    check(zone.length==6&&zone[1]>=0&&zone[4]<=255,"Zona inválida");
+    if(active!=null){
+     check(p==active.player&&active.id.equals(q.id),"Ya hay una edición activa");
+     check(active.engine.capture==null,"Leyendo terreno");
+     if(active.sweep!=null&&("pausar".equals(op)||"retomar".equals(op)))active.sweep.paused="pausar".equals(op);
+     else if(active.dig!=null&&("pausar".equals(op)||"retomar".equals(op)))active.dig.paused="pausar".equals(op);
+     else if("pausar".equals(op))active.engine.batch.paused=true;
+     else if("retomar".equals(op))active.engine.batch.paused=false;
+     else if("cancelar".equals(op)&&!active.restore)active.cancel=true;
+     active.ticks=0;r.progress=true;return;
+    }
+    int[] point=null;
+    
+    if(op.equals("a")||op.equals("b")||op.equals("cima")){
+     Vec3d eye=p.func_174824_e(1);
+     Vec3d end;
+     if(wand){
+      check(q.id!=null&&p.func_184614_ca().func_77973_b()==net.minecraft.init.Items.field_151053_p,"Equipá el hacha de madera en la mano principal");
+      double[] v=Wand.end(d,q.dim,q.a,q.hit,eye.field_72450_a,eye.field_72448_b,eye.field_72449_c);
+      check(w.func_175667_e(new BlockPos(q.a[0],q.a[1],q.a[2])),"Bloque sin cargar");
+      end=new Vec3d(v[0],v[1],v[2]);
+     }else end=eye.func_178787_e(p.func_70676_i(1).func_186678_a(48));
+     RayTraceResult hit=w.func_72933_a(eye,end);
+     check(hit!=null&&hit.field_72313_a==RayTraceResult.Type.BLOCK,"Apuntá a un bloque a menos de 48");
+     BlockPos b=hit.func_178782_a();
+     point=new int[]{b.func_177958_n(),b.func_177956_o(),b.func_177952_p()};
+     if(wand)check(Arrays.equals(q.a,point),"La mira quedó obstruida. Repetí el clic");
+    }
+    Engine engine=new Engine(new Engine.Grid(){
+     boolean extended;
+     final Set<Long> absent=new HashSet<>(),temporary=new HashSet<>();
+     public void extend(){extended=true;}
+     public void release(){
+      for(long key:temporary){
+       int cx=(int)(key>>32),cz=(int)key;
+       if(!w.func_184164_w().func_152621_a(cx,cz)){
+        net.minecraft.world.chunk.Chunk loaded=w.func_72863_F().func_186026_b(cx,cz);
+        if(loaded!=null)w.func_72863_F().func_189549_a(loaded);
+       }
+      }
+      temporary.clear();
+     }
+     boolean ensure(int x,int z){
+      int cx=x>>4,cz=z>>4;
+      long key=((long)cx<<32)|(cz&0xffffffffL);
+      if(absent.contains(key))return false;
+      // Load existing chunk data only. Never generate unseen land for a design.
+      if(w.func_72863_F().func_186028_c(cx,cz)==null){absent.add(key);return false;}
+      temporary.add(key);return true;
+     }
+     public String read(int x,int y,int z){
+      BlockPos b=new BlockPos(x,y,z);
+      if(!w.func_175667_e(b)&&(!extended||!ensure(x,z)))return "?";
+      try{
+       IBlockState st=w.func_180495_p(b);Block block=st.func_177230_c();
+       if(block==net.minecraft.init.Blocks.field_150350_a)return "0:0";
+       int m=block.func_176201_c(st);
+       return Block.func_149682_b(block)+":"+m+(w.func_175625_s(b)!=null||block.func_176203_a(m)!=st?"!":"");
+      }catch(RuntimeException ex){return "error";}
+     }
+     public boolean write(int x,int y,int z,int id,int m){
+      return w.func_180501_a(new BlockPos(x,y,z),Block.func_149729_e(id).func_176203_a(m),2);
+     }
+    },root,Paths.get(c.getProperty("box","obra-box")).resolve(secondary?"nether":""),d,zone);
+    if(engine.s!=null&&engine.s.columns!=null)engine.g.extend();
+    try{
+    if(wand)Wand.protect(engine.s,q.op);
+    r.digPending=Files.exists(engine.dir.resolve("excavaciones/pending"));
+    check(!r.digPending||"estado".equals(op)||"excRecuperar".equals(op),"Vaciar > Recuperar primero");
+    if(Excavation.isJob(op)){
+     check(q.id!=null,"Usá la pestaña Vaciar");
+     Active job=new Active(server,p,engine,q.id,c);
+     if("excTodo".equals(op)){
+      job.sweep=new Sweep(engine,new WorldDig(w),q.dig,q.dim,q.anchor,q.digConsent);
+      active=job;r.progress=true;return;
+     }
+     job.dig=new Excavation(engine,new WorldDig(w),op,q.dig,q.anchor,q.digReview,q.digConsent);
+     job.restore=job.dig.recover;active=job;r.progress=true;return;
+    }
+
+    if(Arrays.asList("perimetro","cima","salir","tramo","cercano").contains(op)){
+     check(q.id!=null&&engine.s!=null,"Marcá A en el centro del piso");
+     check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
+     if(op.equals("cima")){
+      r.height=point[1]-engine.s.a[1];check(r.height>=4&&r.height<=255,"Apuntá al borde superior");
+      fill(r,engine);r.message="Altura medida: "+r.height;return;
+     }
+     if(op.equals("salir")){
+      Ring.leave(engine);fill(r,engine);r.message="Tramos guardados · Centro A conservado";return;
+     }
+     if(op.equals("perimetro")||op.equals("cercano")){
+      Ring.validate(engine.s,q.ring);
+      if(op.equals("cercano"))q.ring[4]=Ring.nearest(q.ring,p.field_70165_t-engine.s.a[0],p.field_70161_v-engine.s.a[2]);
+      Ring.select(engine,q.ring);fill(r,engine);
+      r.message="Tramo "+(r.ring[4]+1)+"/"+Ring.count(r.ring)+" · Acercate al recuadro";return;
+     }
+     String problem=Ring.prepare(engine);
+     if(problem!=null){fill(r,engine);r.message=problem;return;}
+     op="ver";
+    }
+    if(engine.s!=null&&engine.s.ring!=null)check(!Arrays.asList("proponer","disenar","pieza").contains(op),"Cerrá el perímetro para usar el taller");
+    if("pieza".equals(op)||"restaurar".equals(op)){
+     check(engine.s!=null&&!Files.exists(engine.dir.resolve("pending")),"Revisá la selección o recuperá");
+     Engine.Plan plan="pieza".equals(op)?engine.piece(q.message):engine.reset();
+     engine.validatePlan(plan);Engine.save(engine.box.resolve("plan.json"),plan);op="ver";
+    }
+    if("proponer".equals(op)){
+     check(q.id!=null&&engine.s!=null&&q.plan!=null&&!q.plan.undo&&q.plan.blocks!=null&&
+       !q.plan.blocks.isEmpty(),"El diseño no tiene bloques.");
+     check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
+     engine.validatePlan(q.plan);
+     Engine.save(engine.box.resolve("plan.json"),q.plan);
+     op="ver";
+    }
+    if(q.id!=null&&op.equals("confirmar")){
+     Engine.Tx tx=Engine.load(engine.dir.resolve("review"),Engine.Tx.class);
+     check(q.review!=null&&q.review.equals(tx.review),"Revisá de nuevo el plano");
+    }
+    boolean capture="disenar".equals(op);
+    if(capture)op="capturar";
+    if(op.equals("estado")&&engine.s==null){r.message="Apuntá a un bloque y marcá A";return;}
+    boolean edit=op.equals("confirmar")||op.equals("deshacer")||op.equals("recuperar");
+    check(!edit||q.id!=null,"Para editar usá el cliente Obra 0.10");
+    if(q.id!=null&&engine.beginCapture(op,point,p.field_70177_z,p.field_70125_A)){
+     active=new Active(server,p,engine,q.id,c);active.designCapture=capture;
+     if(wand)active.mark=op.toUpperCase(Locale.ROOT)+" marcada en "+Arrays.toString(point);
+     r.progress=true;return;
+    }
+    engine.deferred=edit;
+    r.message=engine.run(op,point,p.field_70177_z,p.field_70125_A);
+    if(wand)r.message=op.toUpperCase(Locale.ROOT)+" marcada en "+Arrays.toString(point)+("a".equals(op)?" · Clic derecho para B":" · Selección lista");
+    if(engine.batch!=null){
+     active=new Active(server,p,engine,q.id,c);r.progress=true;return;
+    }
+    if(q.id!=null){
+
+     r.canReview=op.equals("ver")||(op.equals("estado")&&engine.hasPlan());
+     if(capture)r.site=engine.s;
+     fill(r,engine);
+     if(op.equals("ver")){
+      Engine.Tx tx=Engine.load(engine.dir.resolve("review"),Engine.Tx.class);
+      r.review=tx.review;r.footprint=Bounds.of(tx.after.design.keySet());
+     }
+    }
+    }finally{if(active==null||active.engine!=engine)engine.g.release();}
+ }
+}
