@@ -21,7 +21,6 @@ El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que s
 | `pruebas/` | `java/`, `python/`, `forge/` y los scripts que las corren |
 | `herramientas/` | Compilación, instalación del puente, paquete y galería |
 | `docs/` | Diseño, pruebas, estado, investigación |
-| `antiguo/` | Intercambio viejo por archivos y SFTP. No se compila ni se instala |
 
 | Parte | Archivos |
 |---|---|

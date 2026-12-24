@@ -15,7 +15,6 @@ abstract class Workshop extends Obra.Proxy {
  abstract boolean hasGhost();
  abstract void clearGhost();
  abstract void drawGhost(WallView view);
- abstract void enterRing();
  abstract void clearText();
  boolean running;
  static final Path ROOT=Paths.get(System.getProperty("user.home"),".local","share","obra2");
@@ -27,11 +26,6 @@ abstract class Workshop extends Obra.Proxy {
  Object session;
  DesignTask task;
  boolean resuming;
- int[] ring={150,64,0,0,0};
- void changeSector(int step){
-  int[] spec=site.ring.clone();spec[4]=Math.floorMod(spec[4]+step,Ring.count(spec));ring=spec;
-  send("perimetro");
- }
  final Palette palette=new Palette();
  final String[] labels={"Calidad","Detalle","Bloques","Terreno","Revisión","Captura","Crítica","Estilo","Recuadro"};
  final String[] tags={"quality","detail","budget","terrain","revision","vision","critique","style","box"};
@@ -95,7 +89,6 @@ abstract class Workshop extends Obra.Proxy {
    q.dim=site.dim;q.dig=dig;q.anchor=site.anchor;q.digReview=site.digReview;q.digConsent=Excavation.consent(dig);
   }
   site.digReview=null;
-  if(action.equals("perimetro")||action.equals("cercano"))q.ring=ring.clone();
   if(action.equals("pieza"))q.message=piece;
   if(!action.equals("estado")&&!action.equals("proponer"))preview=null;
   paused=false;percent=0;
@@ -123,7 +116,7 @@ abstract class Workshop extends Obra.Proxy {
  }
  void ask(String prompt){ask(prompt,null);}
  void ask(String prompt,String photo){
-  if(site.ring!=null){note("Salí del perímetro para usar el taller");return;}
+  if(site.ring!=null){note("Cerrá la pared por tramos en Construir");return;}
   if(busy()||prompt.trim().isEmpty())return;
   if(site.anchor==null){deferred=prompt;pendingPhoto=photo;send("estado");return;}
   if(site.partial){note("Recuperá primero la obra parcial");return;}
@@ -145,12 +138,11 @@ abstract class Workshop extends Obra.Proxy {
     if(r.progress){phase=r.message;paused=r.paused;percent=r.percent;return;}
     r=download.accept(r);if(r==null)return;
     pending=null;
-    if(r.error){deferred=null;if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;if(site.ring!=null)ring=site.ring.clone();pendingPhoto=null;note(r.message);return;}
+    if(r.error){deferred=null;if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
     if("estado".equals(op)){
      if(ReviewContext.keep(site,r,review,hasGhost()))r.footprint=site.footprint;
      else if(review!=null){clearGhost();preview=null;review=null;usage="";analysis="";}
     }else review=r.review;
-    boolean entering=site.ring==null&&r.ring!=null;
     if("a".equals(op)||"marcaA".equals(op)){dig.bottom=dig.roof=false;}
     site=r;
     if("estado".equals(op)&&deferred!=null){
@@ -159,8 +151,6 @@ abstract class Workshop extends Obra.Proxy {
      ask(prompt,photo);return;
     }
     if("estado".equals(op)&&r.partial){note("Obra interrumpida · Usá Recuperar");return;}
-    if(r.ring!=null){ring=r.ring.clone();if(entering)enterRing();}
-    if(r.height>0){ring[1]=r.height;save();}
     if("wallScan".equals(op)){
      if(r.brief==null||request==null){note("Falta el contorno");return;}
      wallBrief=r.brief;
@@ -193,7 +183,7 @@ abstract class Workshop extends Obra.Proxy {
      Engine.State state=r.site;r.site=null;generate(state,request);request=null;return;
     }
     if("estado".equals(op)&&review!=null)return;
-    if("estado".equals(op)&&r.ring!=null)r.message="Perímetro abierto · Solo aire";
+    if("estado".equals(op)&&r.ring!=null)r.message="Pared por tramos abierta";
     else if(showDig&&"estado".equals(op)&&r.a!=null)r.message=r.count>0?"Marcá A para iniciar un sitio nuevo":"Elegí una forma o pintá el área a vaciar";
     else if("estado".equals(op)&&r.a!=null)r.message=r.canReview?"Propuesta disponible · Pulsá Revisar":"Selección lista · Pulsá Diseñar";
     if(r.review!=null){

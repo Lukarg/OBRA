@@ -10,6 +10,8 @@ def family(v):
     elif i in (17,162):m%=4
     elif i in (44,126,182,205):m%=8
     elif i==155 and m>=2:m=2
+    # Mushroom metadata only says which faces show the cap. Pores and stem are the same in both.
+    elif i in (99,100):return '100:0' if m==0 else '100:15' if m in (10,15) else f'{i}:14'
     return f'{i}:{m}'
 
 @lru_cache(None)

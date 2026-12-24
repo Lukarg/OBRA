@@ -1,3 +1,4 @@
+# Varios jugadores: separados por comas. Los nuevos van al final.
 player=00000000-0000-0000-0000-000000000000
 dim=0
 world=C:/MC/world

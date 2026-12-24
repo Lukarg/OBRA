@@ -33,6 +33,7 @@ py=pruebas/python
 {
   prueba panel bash pruebas/panel.sh
   prueba caja bash pruebas/caja.sh
+  prueba iconos bash pruebas/iconos.sh
   prueba foto bash pruebas/foto.sh
   prueba tarea bash pruebas/tarea.sh
   for t in inicio direccion claude cupo profile etapas pedir arquitectura proyecto texturas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done

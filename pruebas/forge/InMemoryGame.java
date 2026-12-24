@@ -26,7 +26,7 @@ final class InMemoryGame extends Obra.Proxy {
  final ArrayDeque<Wire.Reply> replies=new ArrayDeque<>();
  final ForgeLab.Server server;
  final WorldServer world;
- final EntityPlayerMP player;
+ EntityPlayerMP player;
  final FMLEmbeddedChannel client=NetworkRegistry.INSTANCE.getChannel("obra20",Side.CLIENT);
  final FMLEmbeddedChannel remote=NetworkRegistry.INSTANCE.getChannel("obra20",Side.SERVER);
  Wire.Data site=new Wire.Data();
@@ -51,18 +51,48 @@ final class InMemoryGame extends Obra.Proxy {
     return attached&&player!=null&&player.func_110124_au().equals(id)?player:null;
    }
   });
-  GameProfile profile=new GameProfile(UUID.randomUUID(),"ObraLab");
-  PlayerInteractionManager interaction=new PlayerInteractionManager(w);
-  player=new EntityPlayerMP(s,w,profile,interaction);
-  NetworkManager n=new NetworkManager(EnumPacketDirection.SERVERBOUND);
-  NetHandlerPlayServer handler=new NetHandlerPlayServer(s,n,player);
-  remote.attr(NetworkRegistry.NET_HANDLER).set(handler);
+  use(join("ObraLab"));
   client.pipeline().addAfter("fml:outbound","obra:test-to-server",new Loop(remote));
   remote.pipeline().addAfter("fml:outbound","obra:test-to-client",new Loop(client));
   Obra.proxy=this;
+  authorize(player.func_110124_au().toString());
+ }
+ void authorize(String players)throws Exception{
+  Files.write(Paths.get("obra.properties"),("player="+players+"\nworld=lab\nbox=exchange\ndim=0\nzone=0,64,0,95,127,95\n").getBytes("UTF-8"));
+ }
+ EntityPlayerMP join(String name){
+  PlayerInteractionManager interaction=new PlayerInteractionManager(world);
+  EntityPlayerMP p=new EntityPlayerMP(server,world,new GameProfile(UUID.randomUUID(),name),interaction);
+  new NetHandlerPlayServer(server,new NetworkManager(EnumPacketDirection.SERVERBOUND),p);
   interaction.func_73076_a(GameType.CREATIVE);
-  player.func_184611_a(EnumHand.MAIN_HAND,new ItemStack(Items.field_151053_p));
-  Files.write(Paths.get("obra.properties"),("player="+profile.getId()+"\nworld=lab\nbox=exchange\ndim=0\nzone=0,64,0,95,127,95\n").getBytes("UTF-8"));
+  p.func_184611_a(EnumHand.MAIN_HAND,new ItemStack(Items.field_151053_p));
+  return p;
+ }
+ /** Whose screen we are at from here on. */
+ void use(EntityPlayerMP p){player=p;remote.attr(NetworkRegistry.NET_HANDLER).set(p.field_71135_a);}
+ void twoPlayers(int[] initial,Object nbt)throws Exception{
+  EntityPlayerMP first=player,second=join("Otro");
+  Path mine=Paths.get("lab/obra-0/current");byte[] before=Files.readAllBytes(mine);
+  use(second);site=new Wire.Data();Obra.proxy=this;
+  check(send(request("estado")).error,"Entró un jugador sin permiso");
+  authorize(first.func_110124_au()+", "+second.func_110124_au());
+  check(run(request("estado")).anchor==null,"Se mezclaron los proyectos");
+  Desktop app=new Desktop();app.click(0,48,64,48);app.ask("casa de prueba 1");app.settle();
+  app.send("confirmar");
+  for(int i=0;i<5000&&Obra.active==null;i++)app.step();
+  check(Obra.active!=null,"No empezó la obra");
+  Wire.Data q=request("estado");
+  try{Obra.process(server,first,q,new Wire.Data());throw new AssertionError("Dos obras a la vez");}
+  catch(IllegalArgumentException ex){check(ex.getMessage().startsWith("Otro jugador"),ex.getMessage());}
+  app.settle();check(app.info.contains("Listo")&&!Arrays.equals(initial,snapshot()),"No construyó el segundo: "+app.info);
+  check(Arrays.equals(before,Files.readAllBytes(mine)),"Cambió el proyecto del primero");
+  check(Files.exists(Paths.get("lab/obra-jugadores/"+second.func_110124_au()+"/obra-0/current")),"Falta la carpeta del segundo");
+  use(first);app=new Desktop();app.send("estado");app.settle();
+  check(new String(before,"UTF-8").contains(app.site.anchor),"El primero perdió su proyecto");
+  use(second);app=new Desktop();app.send("estado");app.settle();app.send("deshacer");app.settle();
+  compare(initial,nbt,"Falló deshacer del segundo: "+app.info);
+  use(first);
+  System.out.println("PASS dos jugadores, cada uno con su proyecto y su deshacer");
  }
  Wire.Data request(String op){Wire.Data q=new Wire.Data();q.id=Engine.uuid();q.op=op;q.anchor=site.anchor;q.dim=site.dim;return q;}
  Wire.Data send(Wire.Data q)throws Exception{
@@ -132,7 +162,6 @@ final class InMemoryGame extends Obra.Proxy {
   boolean hasGhost(){return ghost!=null;}
   void clearGhost(){ghost=null;}
   void drawGhost(WallView v){ghost=v;}
-  void enterRing(){}
   void clearText(){}
   void step()throws Exception{
    client.checkException();remote.checkException();
@@ -255,6 +284,7 @@ final class InMemoryGame extends Obra.Proxy {
    compare(expected,nbt,"Falló deshacer casa: "+app.info);
   }
   System.out.println("PASS casa, rotación de 90 grados y dos deshacer sobre el mismo suelo");
+  twoPlayers(initial,nbt);
   System.out.println("PASS Taller + Forge · "+received+" paquetes · A/B, chat en frío, Python, vista, reconexión, tres revisiones, agua, cofre y tres deshacer");
  }
 }

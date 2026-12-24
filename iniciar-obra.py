@@ -8,7 +8,7 @@ SERVER=ROOT/'server'
 INSTANCE='OBRA 2.0'
 PRISM=Path(os.environ.get('PRISM',Path.home()/'.local/share/PrismLauncher'))
 ADDRESS='127.0.0.1:25566'
-VERSION='2.0.1'
+VERSION='2.0.2'
 def require(ok,message):
     if not ok:raise ValueError(message)
 def settings(path):
@@ -36,7 +36,8 @@ def check(local=True):
         require(mc.get(key)==value,'Revisá '+key+' del servidor local.')
     cfg=settings(SERVER/'obra.properties')
     allowed=json.loads((SERVER/'whitelist.json').read_text())
-    require(cfg.get('player') and cfg['player'] in {p['uuid'] for p in allowed},'El jugador configurado no coincide con la lista blanca.')
+    players={p.strip() for p in cfg.get('player','').split(',')}
+    require(players<={p['uuid'] for p in allowed},'Algún jugador de obra.properties no está en la lista blanca.')
     require((SERVER/cfg['world']).resolve()==(SERVER/mc['level-name']).resolve(),'El nombre del mundo no coincide.')
     print('Servidor local verificado · '+ADDRESS+' · lista blanca y modo online · RCON apagado',flush=True)
 def running():

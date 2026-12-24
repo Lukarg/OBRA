@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="2.0.1";
+ public static final String VERSION="2.0.2";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -54,7 +54,7 @@ public class Obra {
      if(q.total!=0){
       Properties cfg=new Properties();
       try(InputStream f=Files.newInputStream(Paths.get("obra.properties"))){cfg.load(f);}
-      check(server.func_71266_T()&&player.func_184812_l_()&&player.func_110124_au().toString().equals(cfg.getProperty("player")),"Sin autorización");
+      check(server.func_71266_T()&&player.func_184812_l_()&&allowed(cfg).contains(player.func_110124_au().toString()),"Sin autorización");
       if(!upload.complete(q))return;
      }
      process(server,player,q,reply.value);
@@ -70,7 +70,7 @@ public class Obra {
   return !mods.containsKey("obra")||VERSION.equals(mods.get("obra"));
  }
  static Active active;
- @Mod.EventHandler public void stop(FMLServerStoppedEvent e){if(active!=null&&active.wall!=null)active.wall.stop();active=null;WallJob.recent=null;}
+ @Mod.EventHandler public void stop(FMLServerStoppedEvent e){if(active!=null&&active.wall!=null)active.wall.stop();active=null;WallJob.recent.clear();}
  @SubscribeEvent public void tick(TickEvent.ServerTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;WallJob.expire();if(active==null)return;
   Active job=active;
@@ -179,6 +179,7 @@ public class Obra {
   }else r.message=d.recover?"Excavación recuperada":d.undo?"Sector restaurado":"Sector vacío · "+d.s.changes+" bloques";
   return true;
  }
+ static List<String> allowed(Properties c){return Arrays.asList(c.getProperty("player","").trim().split("\\s*,\\s*"));}
  static class Active {
   WallJob wall; Sweep sweep;boolean designCapture;String mark;
   Excavation dig;
@@ -240,7 +241,8 @@ public class Obra {
     try(InputStream f=Files.newInputStream(Paths.get("obra.properties"))){c.load(f);}
     for(String key:new String[]{"world","dim","zone","player"})check(c.getProperty(key)!=null,"Falta "+key+" en obra.properties");
     check("1.12.2".equals(server.func_71249_w())&&server.func_71266_T(),"Requiere 1.12.2 online-mode");
-    check(p.func_184812_l_()&&p.func_110124_au().toString().equals(c.getProperty("player")),"Requiere creativo y UUID autorizado");
+    String who=p.func_110124_au().toString();int turn=allowed(c).indexOf(who);
+    check(p.func_184812_l_()&&turn>=0,"Requiere creativo y UUID autorizado");
     int primary=Integer.parseInt(c.getProperty("dim")),d=p.field_71093_bK;
     boolean secondary=primary==0&&d==-1&&c.getProperty("zoneNether")!=null;
     check(d==primary||secondary,"Dimensión no autorizada");
@@ -254,7 +256,8 @@ public class Obra {
     int[] zone=Arrays.stream(c.getProperty(secondary?"zoneNether":"zone").split(",")).map(String::trim).mapToInt(Integer::parseInt).toArray();
     check(zone.length==6&&zone[1]>=0&&zone[4]<=255&&zone[0]<=zone[3]&&zone[1]<=zone[4]&&zone[2]<=zone[5],"Zona inválida");
     if(active!=null){
-     check(p==active.player&&active.id.equals(q.id),"Ya hay una edición activa");
+     check(p==active.player,"Otro jugador está usando Obra. Probá cuando termine");
+     check(active.id.equals(q.id),"Ya hay una edición activa");
      if(active.wall!=null){active.wall.control(op);active.ticks=0;r.progress=true;return;}
      check(active.engine.capture==null,"Leyendo terreno");
      if(active.sweep!=null&&("pausar".equals(op)||"retomar".equals(op)))active.sweep.paused="pausar".equals(op);
@@ -281,6 +284,9 @@ public class Obra {
      point=new int[]{b.func_177958_n(),b.func_177956_o(),b.func_177952_p()};
      if(wand)check(Arrays.equals(q.a,point),"La mira quedó obstruida. Repetí el clic");
     }
+    // Each player keeps their own selection, proposal and undo. The first listed keeps the original folder.
+    Path project=turn==0?root:root.resolve("obra-jugadores").resolve(who);
+    Path exchange=Paths.get(c.getProperty("box","obra-box")).resolve(secondary?"nether":"");
     Engine engine=new Engine(new Engine.Grid(){
      boolean extended;
      final WallScan encoder=new WallScan();
@@ -330,7 +336,7 @@ public class Obra {
      public boolean write(int x,int y,int z,int id,int m){
       return w.func_180501_a(new BlockPos(x,y,z),Block.func_149729_e(id).func_176203_a(m),2);
      }
-    },root,Paths.get(c.getProperty("box","obra-box")).resolve(secondary?"nether":""),d,zone);
+    },project,turn==0?exchange:exchange.resolve(who),d,zone);
     if(engine.s!=null&&engine.s.columns!=null)engine.g.extend();
     try{
     ReviewContext.checkAction(engine,q);

@@ -46,9 +46,10 @@ final class WallJob {
    return e.s;
   }
  }
- static Survey recent;
+ /** One per project folder, so two players can design at once. */
+ static final Map<Path,Survey> recent=new HashMap<>();
  static void expire(){
-  if(recent!=null&&System.nanoTime()-recent.created>600000000000L)recent=null;
+  recent.values().removeIf(old->System.nanoTime()-old.created>600000000000L);
  }
  static boolean handles(Engine e,String op){
   return "wallScan".equals(op)||"wallPlan".equals(op)||
@@ -74,7 +75,7 @@ final class WallJob {
   check(q.protocol==2&&q.id!=null,"Instalá Obra 2.0 en cliente y servidor");
   if(op.equals("wallScan")){
    check(e.s.token.equals(q.anchor),"Cambió el sitio. Actualizá la selección");
-   recent=null;
+   recent.remove(e.dir);
    work("Localizando el borde",()->{
     WallTerrain capture=new WallTerrain(WallArea.of(e.s));
     String prior=WallArchive.find(e);
@@ -82,11 +83,11 @@ final class WallJob {
     return capture;
    });
   }else if(op.equals("wallPlan")){
-   expire();final Survey survey=recent;
+   expire();final Survey survey=recent.get(e.dir);
    check(survey!=null&&q.recipe!=null&&survey.brief.ticket.equals(q.recipe.ticket)
       &&e.s.token.equals(survey.brief.token)&&e.world.equals(survey.world)&&survey.path.a.same(WallArea.of(e.s)),
       "Cambió la selección. Volvé a diseñar");
-   recent=null;
+   recent.remove(e.dir);
    q.recipe.airOnly|=e.s.wallAir;
    q.recipe.validate();
    work("Componiendo y comprobando paños",()->{
@@ -150,7 +151,7 @@ final class WallJob {
     }
     future=null;
     if(result instanceof Survey){
-     recent=(Survey)result;r.brief=recent.brief;r.message="Contorno de "+r.brief.length+" bloques · Y"+r.brief.top;return true;
+     Survey found=(Survey)result;recent.put(e.dir,found);r.brief=found.brief;r.message="Contorno de "+r.brief.length+" bloques · Y"+r.brief.top;return true;
     }
     if(result instanceof Preview){
      Preview view=(Preview)result;

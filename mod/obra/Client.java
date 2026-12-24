@@ -65,15 +65,11 @@ public final class Client extends Workshop {
     String choice=p.getProperty(tags[i]);
     int n=Arrays.asList(choices[i]).indexOf(choice);if(n>=0)selected[i]=n;
    }
-   try{
-    int[] a=Arrays.stream(p.getProperty("ring","").split(",")).mapToInt(Integer::parseInt).toArray();
-    if(a.length==5&&a[0]>=16&&a[0]<=256&&a[1]>=4&&a[1]<=255&&a[2]>=0&&a[2]<=1&&a[3]>=0&&a[3]<4){a[4]=0;ring=a;}
-   }catch(RuntimeException ignored){}
    hud.load(p.getProperty("position","0,0"));pinned=Boolean.parseBoolean(p.getProperty("hud"));
   }catch(IOException ignored){}
  }
  void save(){
-  Properties p=new Properties();palette.save(p);p.setProperty("position",hud.toString());p.setProperty("ring",ring[0]+","+ring[1]+","+ring[2]+","+ring[3]+",0");p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
+  Properties p=new Properties();palette.save(p);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
   for(int i=0;i<tags.length;i++)p.setProperty(tags[i],choices[i][selected[i]]);
   try(OutputStream out=Files.newOutputStream(PREF)){p.store(out,"Obra");}
   catch(IOException e){info="No se guardaron las preferencias";}
@@ -190,6 +186,5 @@ public final class Client extends Workshop {
  @Override Object connection(){return mc.func_147114_u();}
  @Override boolean hasGhost(){return ghost!=null;}
  @Override void drawGhost(WallView view){ghost=new WallGhost(view);}
- @Override void enterRing(){if(mc.field_71462_r instanceof Panel)((Panel)mc.field_71462_r).tab=Panel.RING;}
  @Override void clearText(){if(mc.field_71462_r instanceof Panel)((Panel)mc.field_71462_r).entry.func_146180_a("");}
 }

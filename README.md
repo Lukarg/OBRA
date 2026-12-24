@@ -1,6 +1,6 @@
 # OBRA 2.0 · Taller de perímetros
 
-Versión **2.0.1** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
+Versión **2.0.2** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
 
 [Tareas](TASK.md) · [Guía para agentes](AGENTS.md) · [Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md) · [IA, velocidad y construcción](docs/investigacion/IA-y-construccion.md)
 
@@ -33,7 +33,7 @@ Podés combinar instrucciones conocidas en el mismo pedido, por ejemplo `subí l
 | `/obra deshacer`, `/obra recuperar` | Revertir la última revisión o recuperar una aplicación interrumpida |
 | `/obra vaciar` | Abrir la herramienta de excavación, separada de la construcción reversible |
 
-Si un bloque que iba a cambiar fue editado por alguien más, la operación se detiene con sus coordenadas. Revisá la discrepancia antes de recuperar. Mantené copias de seguridad del mundo completo, incluidos los directorios `obra-0` y `obra--1`. El diario local no sustituye un backup frente a corrupción de archivos o guardados parciales de Minecraft.
+Si un bloque que iba a cambiar fue editado por alguien más, la operación se detiene con sus coordenadas. Revisá la discrepancia antes de recuperar. Mantené copias de seguridad del mundo completo, incluidos los directorios `obra-0`, `obra--1` y `obra-jugadores`. El diario local no sustituye un backup frente a corrupción de archivos o guardados parciales de Minecraft.
 
 ## Instalación reproducible
 
@@ -43,10 +43,12 @@ El acceso directo y la carpeta `server` pertenecen a esta instalación local. El
 
 **Servidor Forge en Windows 10.** Instalá Forge 1.12.2-14.23.5.2859 en un directorio de pruebas y usá Java 8. Con el servidor detenido y una copia del mundo, dejá una sola versión de `Obra.jar` en `mods`, copiá `obra.properties.example` a `obra.properties` junto a `server.properties` y ajustá estos valores.
 
-- `player` contiene tu UUID con guiones, verificable en la lista blanca. Se exige ese jugador en creativo, sin necesidad de OP ni RCON.
+- `player` contiene los UUID con guiones de quienes pueden construir, separados por comas y verificables en la lista blanca. Se exige modo creativo, sin necesidad de OP ni RCON. Cada jugador tiene su propia selección, propuesta y deshacer. Agregá los nuevos **al final**: el primero usa la carpeta `obra-0` de siempre y los demás `obra-jugadores/<UUID>`. Se aplica de a una obra por vez. Vaciar no distingue de quién es lo que borra.
 - `world` es el directorio real del mundo cargado y `box` es una ruta local del servidor. Usá barras como en `C:/MC/world`. No se comparte esta carpeta.
 - `zone` tiene los límites inclusivos X mínima, Y mínima, Z mínima, X máxima, Y máxima, Z máxima. Reservá margen para la ladera. Por ejemplo, un cuadrado de 512 × 512 centrado en 0,0 con el margen completo requiere `zone=-272,0,-272,271,255,271`. El archivo de ejemplo arranca con una zona chica. `zoneNether` es opcional. No habilites dimensiones o terrenos ajenos a las pruebas.
 - Usá `online-mode=true`, `white-list=true` y `enable-rcon=false`. Arrancá Forge como de costumbre en su carpeta de trabajo. Limitá el puerto de juego en el firewall a tu red privada. En Prism agregá la IP privada de Windows con su puerto. El servidor de Windows no necesita Python, Codex, credenciales de ChatGPT ni el puente local.
+
+**Sin compilar.** Bajá `Obra.jar` de [Releases](https://github.com/Lukarg/OBRA/releases/latest), ponelo en la raíz del repo y ejecutá `bash instalar-cliente.sh`. En el servidor va el mismo archivo, en `mods`.
 
 **Compilar y verificar.** En esta máquina, con JDK 17 actualizado o posterior para compilar a Java 8, los artefactos de Prism ya descargados, Python 3, Pillow, unzip y xz, ejecutá `bash build.sh` y `bash verificar.sh`. Los registros quedan en `build/pruebas/`. Para actualizar repetí el instalador y reemplazá el JAR del servidor con el juego y el servidor cerrados. El ZIP no distribuye el juego, Forge, cuentas, el mundo ni la configuración privada.
 

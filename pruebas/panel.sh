@@ -94,9 +94,8 @@ class Client{Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe
  static void background(Runnable r){}void note(String m){}void invalidateDraft(){}void save(){}void profile(boolean b){}void pauseDesign(){}
  void send(String action){last=action;}void resumeDesign(String s){}void control(String s){}
  void ask(String s,String photo){last=s;} String status(){return "Selección lista";}
- void changeSector(int step){ring[4]=Math.floorMod(ring[4]+step,Ring.count(ring));}
 JAVA
-sed -n '/ static class Bar /,/^ }/p; / int\[\] ring=/p; / final String\[\] labels=/,/ final int\[\] selected=/p' mod/obra/Client.java mod/obra/Workshop.java >>"$tmp/PanelTest.java"
+sed -n '/ static class Bar /,/^ }/p; / final String\[\] labels=/,/ final int\[\] selected=/p' mod/obra/Client.java mod/obra/Workshop.java >>"$tmp/PanelTest.java"
 cat >>"$tmp/PanelTest.java" <<'JAVA'
 }
 class PanelTest{
@@ -172,12 +171,11 @@ class PanelTest{
    p.position();draw(p,"mover");p.func_73864_a(12,14,0);p.func_146273_a(width-5,230,0,30);p.func_146286_b(0,0,0);p.finishMove(true);
    check(c.pinned&&c.hud.u==10000&&c.hud.v==10000);
    p.position();c.hud.u=0;p.func_73869_a(' ',1);check(c.hud.u==10000);
-   c.review=null;c.site.ring=c.ring;c.site.built=new boolean[32];c.site.built[2]=true;click(p,"Perímetro");draw(p,"tramo");
-   p.func_73864_a(p.x+p.left+124,p.y+92,0);check(c.ring[4]==8);
-   click(p,"Construir");click(p,"Ir al perímetro");check(p.tab==Panel.RING);
+   c.review=null;c.site.ring=new int[]{150,64,0,0,0};draw(p,"tramo");click(p,"Cerrarla");check(c.last.equals("salir"));
+   c.site.partial=true;click(p,"Recuperar");check(c.last.equals("recuperar"));
   }
   System.out.println("cortados "+FontRenderer.cut);if(!FontRenderer.odd.isEmpty())throw new AssertionError("Sin letra "+FontRenderer.odd);
-  System.out.println("PASS panel simulado · 3 anchos, letra real, secciones, pedido largo, rueda, materiales, vaciar en dos toques, plano, piezas, HUD y tramos sin encimarse");
+  System.out.println("PASS panel simulado · 3 anchos, letra real, secciones, pedido largo, rueda, materiales, vaciar en dos toques, plano, piezas y HUD sin encimarse");
  }
 }
 JAVA

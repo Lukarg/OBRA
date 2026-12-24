@@ -7,11 +7,11 @@ import org.lwjgl.input.Keyboard;
 import net.minecraft.client.gui.*;
 import static obra.Theme.*;
 
-/** The screens. Six sections on the left, one primary action per screen, help and status at the bottom. */
+/** The screens. Five sections on the left, one primary action per screen, help and status at the bottom. */
 final class Panel extends Widgets {
- static final int BUILD=0,RING=1,DIG=2,MATERIALS=3,ACCOUNT=4,OPTIONS=5,H=228;
- static final String[] TITLES={"Construir","Perímetro","Vaciar","Materiales","Cuenta","Ajustes"};
- static final String[][] ICONS={HAMMER,WALL,PICK,BLOCKS,USER,GEAR};
+ static final int BUILD=0,DIG=1,MATERIALS=2,ACCOUNT=3,OPTIONS=4,H=228;
+ static final String[] TITLES={"Construir","Vaciar","Materiales","Cuenta","Ajustes"};
+ static final String[][] ICONS={HAMMER,PICK,BLOCKS,USER,GEAR};
  final Client c;
  GuiTextField entry;
  Photo photo;
@@ -23,7 +23,7 @@ final class Panel extends Widgets {
  int left,inner;
  String guard="";
  long guardEnd;
- Panel(Client client){c=client;if(c.showDig)tab=DIG;else if(c.site.ring!=null)tab=RING;}
+ Panel(Client client){c=client;if(c.showDig)tab=DIG;}
 
  // Life cycle and input
  public void func_73866_w_(){
@@ -135,7 +135,7 @@ final class Panel extends Widgets {
   int side=left-10;
   rect(x,y,side,H,SIDE);
   if(side>30){icon(HOUSE,x+10,y+9,ACCENT);label("§lOBRA",25,10,side-28,TEXT);}
-  for(int i=0;i<6;i++){
+  for(int i=0;i<TITLES.length;i++){
    final int section=i;int top=28+i*20;
    Hit h=area(hits,TITLES[i],0,top,side,19,()->open(section));
    boolean hover=h.in(mouseX,mouseY);
@@ -150,8 +150,8 @@ final class Panel extends Widgets {
   }
   label("§l"+TITLES[tab],left,10,inner-30,TEXT);
   int color=key("Cerrar",w-24,6,16,14,PLAIN,true,"Cerrar · Esc",this::close);icon(CLOSE,x+w-20,y+9,color);
-  if(tab==BUILD)build();else if(tab==RING)ring();else if(tab==DIG)dig();else if(tab==MATERIALS)materials();else if(tab==ACCOUNT)account();else options();
-  label(tip.isEmpty()?tab==DIG||tab==RING&&c.site.ring==null||c.busy()&&tab>DIG?c.status():"":tip,left,213,inner,tip.isEmpty()?TEXT:SOFT);
+  if(tab==BUILD)build();else if(tab==DIG)dig();else if(tab==MATERIALS)materials();else if(tab==ACCOUNT)account();else options();
+  label(tip.isEmpty()?tab==DIG||c.busy()&&tab>DIG?c.status():"":tip,left,213,inner,tip.isEmpty()?TEXT:SOFT);
   if(tab==BUILD&&photo!=null&&mx>=x+w-64&&mx<x+w-14&&my>=y+76&&my<y+112){
    rect(x+left+20,y+4,224,130,ACCENT);rect(x+left+21,y+5,222,128,SIDE);photo(left+26,9,212,119);
   }
@@ -166,7 +166,7 @@ final class Panel extends Widgets {
   }
  }
  void actions(){
-  boolean ring=c.site.ring!=null,free=!c.busy(),has=c.site.a!=null;
+  boolean free=!c.busy(),has=c.site.a!=null;
   int b=(inner-8)/3,second=left+b+4,third=left+2*b+8,last=inner-2*b-8;
   state();
   if(c.editing()){
@@ -182,10 +182,9 @@ final class Panel extends Widgets {
   button(guard.equals("undo")?"¿Deshacer?":"Deshacer",left,188,b,free&&has,"Volver a la revisión anterior",()->protect("undo","Pulsá otra vez para deshacer",()->c.send("deshacer")));
   if(c.review!=null&&c.preview!=null)button("Ver plano",second,188,b,free,"Abrir la vista en grande",this::project);
   else if(c.review!=null||c.site.canReview)button("Revisar",second,188,b,free,"Recuperar la propuesta",()->c.send("ver"));
-  else if(!ring)button("Retomar",second,188,b,free&&has&&!reading,"Continuar el borrador guardado",()->{c.resumeDesign(photo==null?null:photo.png);remove();});
+  else button("Retomar",second,188,b,free&&has&&!reading,"Continuar el borrador guardado",()->{c.resumeDesign(photo==null?null:photo.png);remove();});
   if(c.running)button("Pausar",third,188,last,MAIN,true,"Guardar las etapas completas",c::pauseDesign);
   else if(c.review!=null)button("Confirmar",third,188,last,MAIN,free,"Construir el plano revisado",()->c.send("confirmar"));
-  else if(ring)button("Preparar",third,188,last,MAIN,free,"Leer el tramo y armar su propuesta",()->c.send("tramo"));
   else button("Diseñar",third,188,last,MAIN,free&&has&&!reading&&(photo!=null||!c.text.trim().isEmpty()),has?"Pedir el diseño · Enter":"Primero marcá A",this::submit);
  }
 
@@ -198,8 +197,10 @@ final class Panel extends Widgets {
  }
  void build(){
   if(c.site.ring!=null){
-   label("Hay un perímetro abierto.",left,60,inner,TEXT);label("Salí de él para construir otra cosa acá.",left,72,inner,SOFT);
-   button("Ir al perímetro",left,90,inner,MAIN,true,"",()->open(RING));return;
+   // Older versions could leave a sector open. Offer the way out, or its pending work.
+   if(c.editing()||c.site.partial){actions();return;}
+   label("Quedó abierta una pared por tramos.",left,60,inner,TEXT);label("Lo construido no se toca.",left,72,inner,SOFT);
+   button("Cerrarla",left,90,inner,MAIN,!c.busy(),"Volver a la selección normal",()->c.send("salir"));return;
   }
   boolean free=!c.busy(),has=c.site.a!=null;
   int half=(inner-4)/2,far=left+half+4;
@@ -283,75 +284,6 @@ final class Panel extends Widgets {
  }
 
  // Perímetro
- int completed(){
-  int total=0;if(c.site.built!=null)for(boolean flag:c.site.built)if(flag)total++;
-  return total;
- }
- void adjust(int i,int delta){
-  c.ring[i]=Math.max(i==0?16:4,Math.min(i==0?256:255,c.ring[i]+delta));c.ring[4]=0;c.save();
- }
- void ring(){
-  if(c.site.ring!=null){sector();return;}
-  int[] r=c.ring;
-  boolean free=!c.busy(),ready=c.site.a!=null;
-  int half=(inner-4)/2,far=left+half+4;
-  point(guard.equals("a")?"?":"A",POINT_A,left,28,inner,c.site.a,free,"Apuntá al centro del piso",this::markA);
-  choice(new String[]{"Círculo","Cuadrado"},left,50,inner,r[2],free,"Forma de la pared",i->{r[2]=i;r[4]=0;c.save();});
-  for(int i=0;i<4;i++){
-   final int style=i;int from=inner*i/4,width=inner*(i+1)/4-from-(i<3?2:0);
-   int ink=key(Ring.STYLES[i],left+from,72,width,32,i==r[3]?CHOSEN:PLAIN,free,"Materiales de la pared",()->{r[3]=style;c.save();});
-   for(int k=0;k<6;k++){
-    int a=(width-6)*k/6,b=(width-6)*(k+1)/6;
-    rect(x+left+from+3+a,y+75,b-a,14,0xff000000|color(Ring.PALETTES[i][k]));
-   }
-   label(Ring.STYLES[i],left+from+Math.max(2,(width-wide(Ring.STYLES[i]))/2),93,width-3,ink);
-  }
-  stepper((r[2]==0?"Radio "+r[0]:"Lado "+2*r[0]),left,108,half,free,"Rueda o botones · Shift de a 16",d->adjust(0,d));
-  stepper("Alto "+r[1],far,108,inner-half-4,free,"Rueda o botones · Shift de a 16",d->adjust(1,d));
-  label("Pared sola, centro libre",left,135,half+20,SOFT);
-  button("Medir cima",far+20,130,inner-half-24,free&&ready,"Apuntá al borde de arriba y tomá el alto desde A",()->c.send("cima"));
-  label(Ring.count(r)+" tramos"+(ready?"  ·  Y "+(c.site.a[1]+1)+" a "+(c.site.a[1]+r[1]):""),left,154,inner,SOFT);
-  if(!ready)label("Marcá A en el centro para empezar",left,172,inner,ACCENT);
-  button("Empezar al norte",left,188,half,free&&ready,"Abrir el primer tramo sin construir",()->{r[4]=0;c.send("perimetro");});
-  button("Empezar acá",far,188,inner-half-4,MAIN,free&&ready,"Abrir el tramo más cercano sin construir",()->c.send("cercano"));
- }
- static int color(String key){for(Palette.Entry e:Palette.ALL)if(e.key.equals(key))return e.rgb;return 0x808080;}
- void sector(){
-  int[] r=c.site.ring;boolean free=!c.busy();
-  int n=Ring.count(r),cx=x+left+64,cy=y+92,rad=56;
-  boolean over=free&&Math.abs(mouseX-cx)<64&&Math.abs(mouseY-cy)<64;
-  int focus=Ring.nearest(r,mouseX-cx,mouseY-cy);
-  well(cx-64,cy-64,128,128,LINE);
-  rect(cx-3,cy,7,1,SOFT);rect(cx,cy-3,1,7,SOFT);
-  for(int i=0;i<n;i++){
-   boolean done=c.site.built!=null&&c.site.built[i];
-   int color=over&&i==focus?TEXT:i==r[4]?ACCENT:done?OK:0xff5d5950;
-   for(int j=0;j<10;j++){
-    double a=2*Math.PI*(i+(j+.5)/10)/n,u=Math.sin(a),v=-Math.cos(a);
-    double d=r[2]==0?rad:rad/Math.max(Math.abs(u),Math.abs(v));
-    rect(cx+(int)Math.round(u*d)-2,cy+(int)Math.round(v*d)-2,4,4,color);
-   }
-  }
-  if(over)tip="Ir al tramo "+(focus+1);
-  if(free)area(hits,"Mapa",left,28,128,128,()->c.changeSector(Ring.nearest(r,mouseX-cx,mouseY-cy)-r[4]));
-  int at=left+136,width=inner-136;
-  label("§lTramo "+(r[4]+1)+" de "+n,at,30,width,TEXT);
-  label(completed()+" colocados",at,42,width,SOFT);bar(x+at,y+53,width,100*completed()/n,OK);
-  label((r[2]==0?"Radio "+r[0]:"Lado "+2*r[0])+" · Alto "+r[1],at,62,width,SOFT);
-  int[] area=c.site.area;
-  if(area!=null){
-   label("X "+Math.floorDiv(area[0]+area[3],2)+"  Z "+Math.floorDiv(area[2]+area[5],2),at,74,width,TEXT);
-   label("Y "+area[1]+" a "+area[4],at,86,width,SOFT);
-  }
-  int half=(width-4)/2;
-  button("<",at,100,half,free,"Tramo anterior",()->c.changeSector(-1));button(">",at+half+4,100,width-half-4,free,"Tramo siguiente",()->c.changeSector(1));
-  button("El más cercano",at,120,width,free,"Elegir el tramo a tus pies",()->c.send("cercano"));
-  button("Salir",at,140,width,free,"Guardar los tramos y volver a la selección normal",()->c.send("salir"));
-  int[] colors={OK,ACCENT,0xff5d5950};String[] names={"Colocado","Activo","Falta"};
-  for(int i=0,to=left;i<3;i++){rect(x+to,y+161,5,5,colors[i]);label(names[i],to+8,160,60,SOFT);to+=14+wide(names[i]);}
-  actions();
- }
-
  // Vaciar
  void invalidateDig(){c.site.digReview=null;guard="";}
  void resizeDig(int axis,int delta){
