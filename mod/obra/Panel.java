@@ -523,13 +523,14 @@ final class Panel extends Widgets {
  void edit(String order){c.edit(order);}
  /** First block marked in Materiales, or stone. */
  Palette.Entry material(){
+  for(Palette.Entry e:Palette.ALL)if(e.key.equals(t.picked))return e;
   for(Palette.Entry e:Palette.ALL)if(c.palette.use.contains(e.key))return e;
   for(Palette.Entry e:Palette.ALL)if(e.key.equals("1:0"))return e;
   return Palette.ALL.get(0);
  }
  void swatch(int left,int top,int width){
   Palette.Entry e=material();
-  key("Material",left,top,width,18,PLAIN,true,"Se usa el primer bloque elegido en Materiales",()->open(MATERIALS));
+  key("Material",left,top,width,18,PLAIN,true,"El primero elegido en Materiales · En el mundo, clic del medio",()->{t.picked=null;open(MATERIALS);});
   rect(x+left+1,y+top+1,16,16,CARD);String name=Icons.draw(e,x+left+1,y+top+1);label(name,left+21,top+5,width-24,TEXT);
  }
  void pieces(){
@@ -572,8 +573,9 @@ final class Panel extends Widgets {
   button("Girar",right,111,third,free,"Un cuarto de vuelta",()->edit("girar "+t.chosen+" 90"));
   button("Espejar",right+third+2,111,third,free,"Dar vuelta de izquierda a derecha",()->edit("espejar "+t.chosen+" "+(Hold.toward(c.yaw(),0)[0]==0?"x":"z")));
   button("Copiar",right+2*third+4,111,wide-2*third-4,free,"Una copia al lado, hacia la derecha",()->copy());
-  button("Pedir cambio",right,131,wide/2+4,free&&!t.chosen.equals("todo"),"El próximo pedido a la IA cambia sólo esta pieza",()->{open(BUILD);c.text="@"+t.chosen+" ";entry.func_146180_a(c.text);});
-  button("Borrar",right+wide/2+6,131,wide-wide/2-6,free,"Muestra el holograma antes de borrarla",()->edit("borrar "+t.chosen));
+  button("Pedir a IA",right,131,third+6,free&&!t.chosen.equals("todo"),"El próximo pedido a la IA cambia sólo esta pieza",()->{open(BUILD);c.text="@"+t.chosen+" ";entry.func_146180_a(c.text);});
+  button("Pegar",right+third+8,131,third-3,free,"Una copia en la mano · La rueda gira, clic derecho la deja",()->c.take(Hold.stamp(t.chosen)));
+  button("Borrar",right+2*third+7,131,wide-2*third-7,free,"Se deshace con un clic",()->edit("borrar "+t.chosen));
  }
  void nudge(int k){
   int[] d=Hold.toward(c.yaw(),0),side=Hold.cross(d);int s=k<3?t.step:-t.step;
@@ -585,13 +587,14 @@ final class Panel extends Widgets {
  }
  void shapes(boolean free){
   String[] names=Hold.NAMES;int third=(inner-4)/3;
-  for(int i=0;i<6;i++){final int k=i;button(names[i],left+(third+2)*(i%3),50+i/3*20,i%3==2?inner-2*third-4:third,i==t.shape?CHOSEN:PLAIN,true,"",()->t.shape=k);}
+  for(int i=0;i<8;i++){final int k=i;button(names[i],left+(third+2)*(i%3),48+i/3*19,i%3==2?inner-2*third-4:third,i==t.shape?CHOSEN:PLAIN,true,"",()->t.shape=k);}
   int half=(inner-4)/2;
-  stepper("Ancho "+t.across,left,94,half,true,"También con la rueda · Shift de a 16",d->t.across=Math.max(1,Math.min(128,t.across+d)));
-  stepper("Alto "+(t.shape==1?t.across:t.tall),left+half+4,94,inner-half-4,t.shape!=1,"También con la rueda · Shift de a 16",d->t.tall=Math.max(1,Math.min(128,t.tall+d)));
-  swatch(left,116,half);toggle("Hueca",left+half+8,119,inner-half-8,t.hollow,true,"Sólo la cáscara, de un bloque",()->t.hollow=!t.hollow);
-  button("Colocar con la mano",left,140,inner,MAIN,free,"La forma sigue a la mira · Clic derecho la coloca",
-   ()->c.take(Hold.shape(t.shape,material().key,t.across,t.shape==1?t.across:t.tall,t.hollow)));
+  boolean line=t.shape>5;
+  stepper((line?"Grosor "+Math.min(16,t.thick):"Ancho "+t.across),left,107,half,true,"También con la rueda · Shift de a 16",d->{if(line)t.thick=Math.max(1,Math.min(16,t.thick+d));else t.across=Math.max(1,Math.min(128,t.across+d));});
+  stepper("Alto "+(t.shape==1?t.across:t.tall),left+half+4,107,inner-half-4,t.shape!=1&&t.shape!=6,"También con la rueda · Shift de a 16",d->t.tall=Math.max(1,Math.min(128,t.tall+d)));
+  swatch(left,128,half);if(!line)toggle("Hueca",left+half+8,131,inner-half-8,t.hollow,true,"Sólo la cáscara, de un bloque",()->t.hollow=!t.hollow);
+  button(line?"Trazar con la mano":"Colocar con la mano",left,150,inner,MAIN,free,line?"Un clic derecho empieza, otro termina y sigue desde ahí":"La forma sigue a la mira · Clic derecho la coloca",
+   ()->c.take(Hold.shape(t.shape,material().key,line?t.thick:t.across,t.shape==1?t.across:t.tall,t.hollow)));
  }
  void picking(boolean free){
   int half=(inner-4)/2;int[] look=c.target();boolean aim=free&&look!=null;
@@ -622,15 +625,14 @@ final class Panel extends Widgets {
 
  // Terreno: brushes
  static final String[] ABOUT={"Levanta una loma mientras apretás","Hunde el terreno mientras apretás","Quita escalones y puntas","Lleva todo a la altura del primer clic",
-  "Lomas y pozos irregulares","Cambia la capa de arriba · Con poca fuerza el borde se mezcla","Pasto y flores sobre el pasto","Dibuja en el aire, a la misma distancia","Borra bloques simples · Nunca cofres ni tus piezas"};
+  "Lomas y pozos irregulares","Cambia la capa de arriba · Con poca fuerza el borde se mezcla","Pasto y flores sobre el pasto","Un bosque mientras arrastrás · Con un tronco en Materiales, de esa madera","Cambia el material de lo que toca","Dibuja en el aire, a la misma distancia","Borra bloques simples · Nunca cofres ni tus piezas","Desgasta las puntas y los bordes"};
  void land(){
   boolean free=!c.busy()&&!c.site.partial;int third=(inner-4)/3,half=(inner-4)/2;
-  for(int i=0;i<9;i++){final int k=i;button(Hold.BRUSHES[i],left+(third+2)*(i%3),28+i/3*20,i%3==2?inner-2*third-4:third,i==t.brush?CHOSEN:PLAIN,true,ABOUT[i],()->t.brush=k);}
-  stepper("Radio "+t.radius,left,94,half,true,"También con la rueda",d->t.radius=Math.max(1,Math.min(24,t.radius+d)));
-  stepper("Fuerza "+t.power,left+half+4,94,inner-half-4,t.brush!=7&&t.brush!=8,"También con Shift y la rueda",d->t.power=Math.max(1,Math.min(10,t.power+d)));
-  if(t.brush==5||t.brush==7)swatch(left,116,half);
-  button("Tomar el pincel",left,140,inner,MAIN,free,"Mantené apretado el clic derecho y arrastrá",()->c.take(Hold.brush(t.brush,t.radius,t.power,material().key)));
-  label("No hace falta marcar A. Lo construido no se toca.",left,161,inner,SOFT);
+  for(int i=0;i<12;i++){final int k=i;button(Hold.BRUSHES[i],left+(third+2)*(i%3),28+i/3*19,i%3==2?inner-2*third-4:third,i==t.brush?CHOSEN:PLAIN,true,ABOUT[i],()->t.brush=k);}
+  stepper("Radio "+t.radius,left,107,half,true,"También con la rueda",d->t.radius=Math.max(1,Math.min(24,t.radius+d)));
+  stepper("Fuerza "+t.power,left+half+4,107,inner-half-4,t.brush<8||t.brush==11,"También con Shift y la rueda",d->t.power=Math.max(1,Math.min(10,t.power+d)));
+  if(t.brush==5||t.brush>6&&t.brush<10)swatch(left,128,half);else label("No hace falta marcar A.",left,133,inner,SOFT);
+  button("Tomar el pincel",left,150,inner,MAIN,free,"Mantené apretado el clic derecho y arrastrá",()->c.take(Hold.brush(t.brush,t.radius,t.power,material().key)));
   state();
   if(c.editing()||c.site.partial){actions();return;}
   history(left,188,half,free);

@@ -20,6 +20,10 @@ final class Icons {
   }
   return key;
  }
+ static String name(String key){
+  Item item=Item.func_150898_a(Block.func_149729_e(Editor.id(key)));
+  return item==null?key:new ItemStack(item,1,Editor.meta(key)).func_82833_r();
+ }
  static String draw(Palette.Entry e,int x,int y){
   String look=lookalike(e.key);
   if(look.startsWith("mushroom")){

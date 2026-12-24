@@ -18,7 +18,7 @@ apretar 5
 tomar 6 12 7 1:0
 apretar 10
 foto t3
-tomar 7 1 5 98:0
+tomar 9 1 5 98:0
 mirar -30 10
 apretar 40 1.5
 foto t4

@@ -43,6 +43,12 @@ class BrushTest {
   id++;new Brush(e).paint("pincel lapiz 3 5 0 90 0 98:0 "+id);check("98:0".equals(world.get(k(0,92,0)))&&!world.containsKey(k(2,92,2)),"Lápiz");
   id++;new Brush(e).paint("pincel goma 3 5 0 90 0 98:0 "+id);check("0:0".equals(world.get(k(0,92,0))),"Goma");
   id++;new Brush(e).paint("pincel goma 9 5 4 64 0 98:0 "+id);chest=false;for(String v:now().values())chest|=v.equals("54:2!");check(chest,"La goma borró un cofre");
+  Map<Long,String> wood=now();hold("arboles",12,9,-25,20,"1:0",30);int logs=0,leaves=0;
+  for(Map.Entry<Long,String> c:now().entrySet())if(!c.getValue().equals(wood.get(c.getKey()))){String v=c.getValue();if(v.startsWith("17:"))logs++;else if(v.startsWith("18:"))leaves++;else check(false,"El bosque cambió "+v);}
+  check(logs>20&&leaves>logs*3,"Bosque "+logs+" "+leaves);wood=now();
+  id++;new Brush(e).paint("pincel cambiar 4 5 30 45 0 98:0 "+id);check("98:0".equals(world.get(k(30,45,0))),"No reemplazó");check(now().size()==wood.size(),"Reemplazar agregó o quitó");
+  id++;int sharp=now().size();new Brush(e).paint("pincel lapiz 1 5 -40 90 -40 98:0 "+id);id++;new Brush(e).paint("pincel derretir 4 5 -40 90 -40 98:0 "+id);check(now().size()==sharp,"No derritió");
+  for(int kind=0;kind<6;kind++){id++;sharp=now().size();for(int i=0;i<8;i++)new Brush(e).paint("pincel arboles 9 9 "+(-40+kind*16)+" 62 40 "+(kind<4?"17:"+kind:"162:"+(kind-4))+" "+id);check(now().size()>sharp+20,"Especie "+kind);}
   reject("pincel subir 25 5 0 60 0 1:0 9");reject("pincel subir 5 5 90 60 0 1:0 9");reject("pincel pintar 5 5 0 60 0 54:0 9");reject("pincel nada 5 5 0 60 0 1:0 9");
   while(new Brush(e).next(true)!=null)step(true);check(start.equals(now()),"Deshacer todo");
   // Strokes made before a revision wait until that revision is undone.
@@ -59,6 +65,6 @@ class BrushTest {
   Map<Long,String> last=now();for(int i=0;i<4;i++)e.run("deshacer",null,0,0);check(undone.equals(now()),"Cuatro deshacer");
   for(int i=0;i<4;i++)e.run("rehacer",null,0,0);check(last.equals(now())&&!e.canRedo(),"Cuatro rehacer");
   long t=System.nanoTime();int n=hold("subir",24,10,0,-20,"1:0",10);
-  System.out.println("PASS pinceles · subir, bajar, suavizar, aplanar, ruido, pintar, plantar, lápiz, goma, deshacer y rehacer en cadena · radio 24: "+n+" bloques, "+(System.nanoTime()-t)/10000000+" ms por pasada");
+  System.out.println("PASS pinceles · subir, bajar, suavizar, aplanar, ruido, pintar, plantar, árboles, reemplazar, lápiz, goma, derretir, deshacer y rehacer en cadena · radio 24: "+n+" bloques, "+(System.nanoTime()-t)/10000000+" ms por pasada");
  }
 }

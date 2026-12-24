@@ -67,7 +67,7 @@ final class Editor {
  /** Orders that can open a project by themselves, with A where the player aims. */
  static int[] opening(String order){
   String[] a=order==null?new String[0]:order.trim().split(" +");
-  if(a.length<4||!a[0].equals("forma")&&!a[0].equals("pegar"))return null;
+  if(a.length<4||!Arrays.asList("forma","pegar","linea").contains(a[0]))return null;
   int[] p=new int[3];
   for(int i=0;i<3;i++){String v=a[a.length-3+i];check(v.matches("-?[0-9]{1,8}"),"Orden inválida");p[i]=Integer.parseInt(v);}
   return p;
@@ -85,11 +85,15 @@ final class Editor {
  /** pegar NOMBRE giro x y z: centered on that block, standing on it. */
  void paste()throws IOException{
   size(5);name(a[0]);int turns=number(1,0,3);int[] at=target(2);
-  check(Files.exists(clip(e)),"Elegí un archivo primero");
-  Map<String,String> from=Engine.load(clip(e),Plan.class).blocks;int[] b=Bounds.of(from.keySet());
+  Map<String,String> from;
+  if(op.equals("estampar")){
+   from=new TreeMap<>();Map<String,String> own=group(a[0]);int[] low=Bounds.of(own.keySet());
+   for(Map.Entry<String,String> c:own.entrySet()){int[] p=pos(c.getKey());from.put(key(p[0]-low[0],p[1]-low[1],p[2]-low[2]),c.getValue());}
+  }else{check(Files.exists(clip(e)),"Elegí un archivo primero");from=Engine.load(clip(e),Plan.class).blocks;}
+  int[] b=Bounds.of(from.keySet());
   int w=b[3]+1,l=b[5]+1;boolean side=turns%2==1;int x0=at[0]-(side?l:w)/2,z0=at[2]-(side?w:l)/2;
   check(blocks.size()+from.size()<=MAX,"Supera los "+MAX+" bloques");
-  String label=fresh(a[0]);
+  String label=fresh(a[0].equals("todo")?"copia":a[0]);
   for(Map.Entry<String,String> c:from.entrySet()){
    int[] p=pos(c.getKey());String v=c.getValue();for(int i=0;i<turns;i++)v=transform(v,'r');
    int x=turns==0?p[0]:turns==1?l-1-p[2]:turns==2?w-1-p[0]:p[2],z=turns==0?p[2]:turns==1?p[0]:turns==2?l-1-p[2]:w-1-p[0];
@@ -104,7 +108,8 @@ final class Editor {
    case "borrar":size(1);for(String k:group(a[0]).keySet())leave(k);break;
    case "cambiar":swap();break;
    case "forma":shape();break;
-   case "pegar":paste();break;
+   case "pegar":case "estampar":paste();break;
+   case "linea":line();break;
    default:throw new IllegalArgumentException("Orden desconocida: "+op);
   }
   check(!blocks.equals(s.design),"Ese cambio no modifica nada");
@@ -174,6 +179,31 @@ final class Editor {
   for(Map.Entry<String,String> b:group(a[0]).entrySet())
    if(!Nature.sensitive(b.getValue())&&!Nature.bed(b.getValue())&&family(b.getValue()).equals(from)){blocks.put(b.getKey(),recolor(b.getValue(),a[2]));n++;}
   check(n>0,"Esa pieza no tiene ese material");
+ }
+ /** linea linea|muro BLOQUE grosor alto x y z x y z, from the top of one block to another. A wall reaches down to the ground. */
+ void line(){
+  size(10);boolean wall=a[0].equals("muro");check(wall||a[0].equals("linea"),"Línea desconocida");
+  check(material(a[1])&&!Nature.sensitive(a[1])&&!Nature.bed(a[1]),"Ese material no sirve para una línea");
+  int w=number(2,1,16),h=number(3,1,64);int[] from=target(4),to=target(7);
+  double dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],flat=Math.hypot(dx,dz);
+  double length=wall?Math.max(Math.abs(dx),Math.abs(dz)):Math.max(Math.abs(dy),Math.max(Math.abs(dx),Math.abs(dz)));check(length<=512,"Es más larga que 512 bloques");
+  int n=(int)Math.max(1,length*2);String label=fresh(a[0]);double r=w/2.0;int reach=w/2+1;
+  for(int i=0;i<=n;i++){
+   double t=i/(double)n,x=from[0]+dx*t,y=from[1]+1+dy*t,z=from[2]+dz*t;int X=(int)Math.round(x),Y=(int)Math.round(y),Z=(int)Math.round(z);
+   for(int u=-reach;u<=reach;u++)for(int v=-reach;v<=reach;v++){
+    if(wall){
+     if(w==1?u!=0||v!=0:(X+u-x)*(X+u-x)+(Z+v-z)*(Z+v-z)>=r*r)continue;
+     int low=Y;while(low>1&&Y-low<16&&Brush.open(e.read(key(X+u,low-1,Z+v))))low--;
+     for(int j=low;j<Y+h;j++)lay(X+u,j,Z+v,label);
+    }else for(int j=-reach;j<=reach;j++)if(w==1?u==0&&v==0&&j==0:(X+u-x)*(X+u-x)+(Z+v-z)*(Z+v-z)+(Y+j-y)*(Y+j-y)<r*r)lay(X+u,Y+j,Z+v,label);
+   }
+  }
+ }
+ /** Lines meet at their corners, so what is already there stays. */
+ void lay(int x,int y,int z,String label){
+  String k=key(x,y,z),old=value(s,k);if(old==null)old=e.read(k);
+  if(blocks.containsKey(k)&&!AIR.equals(blocks.get(k))||!AIR.equals(old)&&!Brush.plant(old))return;
+  check(blocks.size()<MAX,"Supera los "+MAX+" bloques");put(new int[]{x,y,z},a[1],label);
  }
  /** forma TIPO BLOQUE ancho alto hueca(0|1) x y z: sits on that block. */
  void shape(){
