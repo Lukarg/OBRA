@@ -107,7 +107,7 @@ class Builder:
         self.variant=opt.get('variant',-1);self.doorways=[]
         self.styled=opt.get('styled',False) and (not s['design'] or self.rebuild) and not opt.get('focus')
         matlib.init(self,opt.get('theme','bosque'))
-        self.reliefs=[];self.grid=None
+        self.reliefs=[];self.grid=None;self.houses=set()
         self.names=s.get('parts',{})
         if not self.rebuild:
             for k,v in s['design'].items():self.data[sub(parse(k),self.origin)]=(v,self.names.get(k,'obra'))
@@ -186,6 +186,7 @@ class Builder:
             post,base,stair=a[6:] or ('viga','cimiento','escalera')
             relieve.add(self,*map(number,a[:6]),post,base,self.stair if stair=='escalera' else number(stair));return
         if '9:0' in a:raise ValueError('Para agua usá estanque o cascada')
+        if op in ('wall','fachada','tower','vivienda','barrio'):self.houses.add(self.name)
         if op=='mueble':matlib.cabinet(self,a);return
         if op=='barrio':matlib.district(self,a);return
         if op=='vivienda':
@@ -328,9 +329,11 @@ class Builder:
             self.put((i,j,k),'cut' if op=='cut' else mat)
     def support(self):
         if self.terrain=='ignorar':return
+        # Only buildings get a footing. Under a tree, a plane or a statue it is a stone pillar nobody asked for.
+        houses=self.houses|{m.name for m in self.grid.built if m.name}if self.grid else self.houses
         cols={}
-        for (x,y,z),(v,_) in self.data.items():
-            if v!=AIR:cols[x,z]=min(cols.get((x,z),y),y)
+        for (x,y,z),(v,name) in self.data.items():
+            if v!=AIR and (self.terrain=='nivelar' or name in houses):cols[x,z]=min(cols.get((x,z),y),y)
         if not cols:return
         base=Counter(cols.values()).most_common(1)[0][0]
         if self.terrain=='nivelar' and self.s['mode']!='todo':raise ValueError('Nivelar requiere Todo seguro')
@@ -347,7 +350,7 @@ class Builder:
                 if old!=AIR:
                     if old and ground(old):
                         for t in range(j+1,y):
-                            if (x,t,z) not in self.data:self.put((x,t,z),'4:0')
+                            if (x,t,z) not in self.data:self.put((x,t,z),'cimiento')
                     break
     def finish(self):
         if not self.data or len(self.data)>self.max:raise ValueError('Fuera de presupuesto')

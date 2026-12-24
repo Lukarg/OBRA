@@ -1,0 +1,29 @@
+chat /time set 6000
+chat /tp 0 26 -22 0 40
+volar
+esperar 30
+chat /fill -14 4 0 -4 9 8 minecraft:wool 0
+chat /fill -3 4 2 2 7 7 minecraft:wool 0
+chat /fill 8 4 2 14 17 8 minecraft:wool 14
+esperar 15
+mirar 38.7 42.7
+esperar 4
+obra a
+mirar -27.9 31.5
+esperar 4
+obra b
+obra todo
+esperar 6
+decir
+foto cajas0
+obra pedir convertí las cajas en casas
+esperar 30
+decir
+foto cajas1
+confirmar
+esperar 30
+decir
+limpio
+mirar 0 28
+esperar 10
+foto cajas2

@@ -91,28 +91,51 @@ abstract class Workshop extends Obra.Proxy {
  boolean far(){return false;}
  abstract java.nio.file.Path files();
  abstract String resolve(Map<String,Object> state);
- List<String> shelf=new ArrayList<>();long shelved;
- /** Files the player can place. Read again every couple of seconds while the list is open. */
+ List<String> shelf=new ArrayList<>();long shelved;Map<String,Path> found=new HashMap<>();
+ /** Files the player can place. Read again every few seconds while the list is open. */
  List<String> shelf(){
-  if(now()-shelved>2000){
-   shelved=now();List<String> found=new ArrayList<>();
-   try(DirectoryStream<Path> all=Files.newDirectoryStream(files(),"*.{schematic,litematic}")){for(Path p:all)found.add(p.getFileName().toString());}catch(IOException ignored){}
-   Collections.sort(found,String.CASE_INSENSITIVE_ORDER);shelf=found;
+  if(now()-shelved>5000){
+   shelved=now();found=scan(files().toAbsolutePath().normalize());
+   List<String> names=new ArrayList<>(found.keySet());Collections.sort(names,String.CASE_INSENSITIVE_ORDER);shelf=names;
   }
   return shelf;
  }
+ /** The folder Litematica uses, with its subfolders, and the same one in the launcher's other instances. Those are only read. */
+ static Map<String,Path> scan(Path own){
+  Map<String,Path> all=new HashMap<>();gather(own,"",all);
+  Path game=own.getParent(),instance=game==null?null:game.getParent();
+  if(instance!=null&&instance.getParent()!=null&&Files.isRegularFile(instance.resolve("instance.cfg")))
+   try(DirectoryStream<Path> near=Files.newDirectoryStream(instance.getParent())){
+    for(Path other:near)if(!other.equals(instance)&&Files.isRegularFile(other.resolve("instance.cfg")))
+     for(String home:new String[]{"minecraft",".minecraft"})gather(other.resolve(home).resolve("schematics"),other.getFileName()+"/",all);
+   }catch(IOException|DirectoryIteratorException ignored){}
+  return all;
+ }
+ static void gather(Path root,String prefix,Map<String,Path> all){
+  if(!Files.isDirectory(root))return;
+  try{
+   Files.walkFileTree(root,EnumSet.of(FileVisitOption.FOLLOW_LINKS),8,new SimpleFileVisitor<Path>(){
+    @Override public FileVisitResult visitFile(Path p,java.nio.file.attribute.BasicFileAttributes a){
+     if(a.isRegularFile()&&p.getFileName().toString().toLowerCase(Locale.ROOT).matches(".*\\.(schematic|litematic)"))all.put(prefix+root.relativize(p).toString().replace('\\','/'),p);
+     return all.size()<5000?FileVisitResult.CONTINUE:FileVisitResult.TERMINATE;
+    }
+    @Override public FileVisitResult visitFileFailed(Path p,IOException e){return FileVisitResult.CONTINUE;}
+    @Override public FileVisitResult postVisitDirectory(Path p,IOException e){return FileVisitResult.CONTINUE;}
+   });
+  }catch(IOException ignored){}
+ }
  void place(String file){
-  if(busy())return;
+  final Path source=found.get(file);if(busy()||source==null)return;
   running=true;since=now();phase="Leyendo el archivo";
   background(()->{
    Schematic read=null;String problem=null;
-   try(InputStream in=Files.newInputStream(files().resolve(file))){read=Schematic.read(in,this::resolve);}
+   try(InputStream in=Files.newInputStream(source)){read=Schematic.read(in,this::resolve);}
    catch(IllegalArgumentException ex){problem=ex.getMessage();}catch(Exception|OutOfMemoryError ex){problem="No se pudo leer "+file;}
    final Schematic s=read;final String error=problem;
    clientThread(()->{
     running=false;
     if(error!=null){note(error);return;}
-    loaded=s;loadedName=file;Engine.Plan p=new Engine.Plan();p.token="archivo";p.blocks=s.blocks;send("cargar",p);
+    loaded=s;loadedName=source.getFileName().toString();Engine.Plan p=new Engine.Plan();p.token="archivo";p.blocks=s.blocks;send("cargar",p);
    });
   });
  }
@@ -120,7 +143,7 @@ abstract class Workshop extends Obra.Proxy {
  /** Last order previewed from the hand. It stays after placing, so the result is not covered by a preview of the same spot. */
  String sent;
  static String slug(String file){
-  String s=java.text.Normalizer.normalize(file.replaceFirst("\\.[a-z]+$","").toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","").replaceAll("[^a-z0-9]+","_").replaceAll("^[^a-z]+|_+$","");
+  String s=java.text.Normalizer.normalize(file.replaceFirst("(?i)\\.[a-z]+$","").toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","").replaceAll("[^a-z0-9]+","_").replaceAll("^[^a-z]+|_+$","");
   return s.isEmpty()?"archivo":s.substring(0,Math.min(14,s.length())).replaceAll("_+$","");
  }
  void store(String name,String data){
@@ -326,6 +349,8 @@ abstract class Workshop extends Obra.Proxy {
       note("Orden inválida "+r.body.trim()+" · Retomá la etapa");return;
      }
      if(r.code==23){note("Apuntá al paño y abrí el Taller de nuevo");return;}
+     if(r.code==29){note("No encontré cajas entre A y B. Tienen que medir 3 o más por lado");return;}
+     if(r.code==30){note("Para convertir las cajas elegí Terreno: Se puede cambiar");return;}
      if(r.code==28){note("Sin respuesta de IA para ese cambio · Se conservó la muralla");return;}
      if(r.code==27){note("El ritmo y la cota se editan en toda la muralla");return;}
      if(r.code==26){note("El espacio por paño debe ser de 7 a 48 bloques");return;}

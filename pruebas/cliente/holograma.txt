@@ -1,0 +1,18 @@
+chat /time set 6000
+chat /tp 3000 12 2986 0 35
+volar
+esperar 40
+chat /fill 2994 4 2994 3005 15 3005 minecraft:planks 5
+limpio
+esperar 10
+recubrir 2994 4 2994 12 155
+mirar 0 10
+esperar 8
+foto holo1
+mirar 28 -4
+esperar 6
+foto holo2
+mirar -55 5
+chat /tp 2991 9 2992
+esperar 14
+foto holo3

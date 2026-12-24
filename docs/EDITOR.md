@@ -31,6 +31,7 @@ OBRA es MIT y público. **No se descompila ni se copia código, texturas ni text
 | Pinceles de terreno (elevar, suavizar, aplanar) | sí | no figura | **sí** | `Brush.java` |
 | Bosques | esparcir | sí | **sí**, a mano y con la orden `arbol` | `Brush.trees`, `paisaje.py` |
 | Cámara libre | sí | noclip | **sí**, tecla G | `Camera.java` |
+| Cajas que se vuelven edificios | sin comprobar | sin comprobar | **sí**, sin IA | `cajas.py` |
 | Guardar y cargar `.schematic` | sí | sí | **sí**, y lee `.litematic` | `Schematic.java` |
 | Colocar en el aire y reemplazar al clic | sin comprobar | sí | **sí**, Lápiz y Reemplazar con radio 1 | `Brush.ball` |
 | Espejo en vivo | sin comprobar | sí, como «Mirror & Array» | **sí**, en todos los pinceles | `Hold.places`, `Brush.paint` |

@@ -46,10 +46,13 @@ final class Ghost implements IBlockAccess {
 
  static int id(IBlockState s){return Block.func_149682_b(s.func_177230_c());}
  void mesh(Minecraft mc,List<BlockPos> cells){
+  // Far from the world origin a float cannot hold the position. Everything is relative to the section.
+  BlockPos o=cells.get(0);
   Tessellator t=Tessellator.func_178181_a();BufferBuilder b=t.func_178180_c();
   b.func_181668_a(GL11.GL_QUADS,DefaultVertexFormats.field_176600_a);
+  b.func_178969_c(-o.func_177958_n(),-o.func_177956_o(),-o.func_177952_p());
   for(BlockPos p:cells){IBlockState s=next.get(p);if(id(s)!=0&&id(s)!=26)mc.func_175602_ab().func_175018_a(s,p,this,b);}
-  t.func_78381_a();
+  t.func_78381_a();b.func_178969_c(0,0,0);
   // Beds are drawn by an entity in 1.12, and air has no model.
   GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glBegin(GL11.GL_QUADS);
   for(BlockPos p:cells){
@@ -59,7 +62,8 @@ final class Ghost implements IBlockAccess {
    for(int[] d:SIDE){
     IBlockState near=next.get(p.func_177982_a(d[0],d[1],d[2]));
     if(kind==0&&near!=null&&id(near)==0)continue;
-    face(p.func_177958_n()-e,p.func_177956_o()-e,p.func_177952_p()-e,p.func_177958_n()+1+e,p.func_177956_o()+top,p.func_177952_p()+1+e,d);
+    int x=p.func_177958_n()-o.func_177958_n(),y=p.func_177956_o()-o.func_177956_o(),z=p.func_177952_p()-o.func_177952_p();
+    face(x-e,y-e,z-e,x+1+e,y+top,z+1+e,d);
    }
   }
   GL11.glEnd();GL11.glEnable(GL11.GL_TEXTURE_2D);
@@ -76,7 +80,6 @@ final class Ghost implements IBlockAccess {
   mc.func_110434_K().func_110577_a(TextureMap.field_110575_b);
   GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);GL11.glPushMatrix();
   try{
-   GL11.glTranslated(-camera.field_78730_l,-camera.field_78731_m,-camera.field_78728_n);
    GL13.glActiveTexture(GL13.GL_TEXTURE1);GL11.glDisable(GL11.GL_TEXTURE_2D);
    GL13.glActiveTexture(GL13.GL_TEXTURE0);GL11.glEnable(GL11.GL_TEXTURE_2D);
    GL11.glDisable(GL11.GL_LIGHTING);GL11.glDisable(GL11.GL_CULL_FACE);GL11.glEnable(GL11.GL_DEPTH_TEST);
@@ -90,9 +93,11 @@ final class Ghost implements IBlockAccess {
      budget-=sections.get(i).size();
      lists[i]=GL11.glGenLists(1);GL11.glNewList(lists[i],GL11.GL_COMPILE);mesh(mc,sections.get(i));GL11.glEndList();
     }
-    GL11.glCallList(lists[i]);
+    BlockPos o=sections.get(i).get(0);
+    GL11.glPushMatrix();GL11.glTranslated(o.func_177958_n()-camera.field_78730_l,o.func_177956_o()-camera.field_78731_m,o.func_177952_p()-camera.field_78728_n);
+    GL11.glCallList(lists[i]);GL11.glPopMatrix();
    }
-   if(ahead!=null&&box[0]<=box[3])arrows(ahead);
+   if(ahead!=null&&box[0]<=box[3]){GL11.glTranslated(-camera.field_78730_l,-camera.field_78731_m,-camera.field_78728_n);arrows(ahead);}
   }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
  }
  /** Red X, green Y, blue Z. The axis the wheel would use now is thick. */

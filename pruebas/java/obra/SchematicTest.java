@@ -50,6 +50,15 @@ class SchematicTest {
   for(int id=0;id<256;id++)for(int m=0;m<16;m++){String v=Schematic.fit(id,m);check(v==null||v.equals("0:0")||Engine.material(v),"fit "+id+":"+m+" "+v);}
   check(Workshop.slug("Casa del Lago (v2).schematic").equals("casa_del_lago")&&Workshop.slug("123.litematic").equals("archivo")&&Workshop.slug("Ñandú.schematic").equals("nandu"),"Nombre "+Workshop.slug("Casa del Lago (v2).schematic"));
 
+  // The same folders as Litematica: subfolders here, and other instances of the launcher.
+  Path box=Files.createTempDirectory("instancias");
+  for(String f:new String[]{"OBRA/instance.cfg","OBRA/minecraft/schematics/casas/Una.LITEMATIC","OBRA/minecraft/schematics/dos.schematic","OBRA/minecraft/schematics/nota.txt","Otra/instance.cfg","Otra/.minecraft/schematics/granjas/tres.litematic","suelta/minecraft/schematics/no.litematic"}){
+   Path at=box.resolve(f);Files.createDirectories(at.getParent());Files.write(at,new byte[0]);
+  }
+  Files.createSymbolicLink(box.resolve("OBRA/minecraft/schematics/vuelta"),box.resolve("OBRA/minecraft/schematics"));
+  Set<String> files=new TreeSet<>(Workshop.scan(box.resolve("OBRA/minecraft/schematics")).keySet());
+  check(files.toString().equals("[Otra/granjas/tres.litematic, casas/Una.LITEMATIC, dos.schematic]"),"Carpetas "+files);
+
   Map<String,String> world=new HashMap<>();for(int x=-40;x<=40;x++)for(int z=-40;z<=40;z++)world.put(x+",60,"+z,"2:0");
   Engine.Grid g=new Engine.Grid(){
    public String read(int x,int y,int z){return world.getOrDefault(Engine.key(x,y,z),"0:0");}

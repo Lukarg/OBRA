@@ -1,6 +1,6 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron todos los grupos con el JAR 2.7.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.8.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
@@ -10,6 +10,10 @@ El 24/12/2026 pasaron todos los grupos con el JAR 2.7.0. Ejecutá `bash verifica
 | Líneas, muros y pegar | Esquinas compartidas, pozos bajo el muro, grosor, copias giradas y deshacer. En el cliente real, con los botones del mouse simulados: `pruebas/cliente/trazos.txt` |
 | Pinceles | Los doce sobre una ladera con una casa y un cofre. Nada construido cambia, no quedan huecos, y deshacer todo devuelve el terreno exacto. Radio 24: unos 15 ms por pasada |
 | Cámara libre | En el cliente real: vuela 32 bloques, el jugador no se mueve, se coloca una forma desde la cámara y al salir vuelve la vista. `pruebas/cliente/camara.txt` |
+| Cajas | `test_cajas.py`: tres edificios, caja hueca, redonda, en L, apilada, ocho estilos y rechazo de piedra natural. En el cliente real, `pruebas/cliente/cajas.txt` |
+| Apoyos | `test_apoyos.py`: casa en pendiente con cimiento, y avión, estatua y árbol sin piedra |
+| Holograma | `pruebas/cliente/holograma.txt` a 3000 bloques del origen, comparado con la 2.7.0 |
+| Otros mods | `MODS=carpeta bash pruebas/cliente.sh guion` copia los mods de una instancia. Probado con Litematica, OptiFine, MiniHUD, Tweakeroo e Item Scroller |
 | Archivos | `.schematic` ida y vuelta, `.litematic` con paletas de 2 a 33 estados y medidas negativas, dañados y gigantes rechazados, los cuatro giros. En el cliente real se leyeron 60 `.litematic` ajenos en menos de 0,1 s cada uno |
 | Cliente real sin pantalla | `bash pruebas/cliente.sh pruebas/cliente/editor.txt` abre Minecraft con gamescope, corre un guion y deja capturas en `build/cliente/`. No forma parte de `verificar.sh` |
 | Buhardillas y postigos | En las dos orientaciones, con vidrio a la vista y cada postigo apoyado contra una pared |

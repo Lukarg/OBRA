@@ -31,6 +31,8 @@ Decisiones y datos que no se ven en el código. La leen las personas y los agent
 - **Las puertas son dos bloques, como las camas.** `Nature.paired` y `PAIRED` las tratan juntas. El servidor lee una puerta abierta como cerrada, si no usarla contaría como cambio externo.
 - **Si detrás de la puerta hay una escalera o un tabique, queda el vano abierto.** Con la puerta angosta no se podía entrar en 4 de 240 croquis.
 - **La cámara libre vive sólo en el cliente.** El mouse sigue girando al jugador, así cada herramienta apunta igual con o sin cámara.
+- **El holograma se dibuja relativo a su sección.** Con coordenadas del mundo un float pierde precisión y aparecen triángulos del bloque viejo. Prueba: `pruebas/cliente/holograma.txt`.
+- **Sólo los edificios llevan cimiento.** `Builder.support` mira `houses` y los volúmenes, nunca árboles ni `box` sueltos.
 - **Los archivos ajenos no son de fiar.** `Schematic.java` acota tamaño y profundidad, y el servidor vuelve a validar cada bloque.
 - **Kryxiom, Forma y Axiom son cerrados.** Miramos qué hacen, no su código.
 

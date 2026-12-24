@@ -34,7 +34,7 @@ public class ClienteLab {
    }
    if(!started||mc.field_71439_g==null||mc.field_71441_e==null)return;
    if(ticks>0){ticks=0;wait=60;
-    Files.write(Paths.get("obra.properties"),("player="+mc.field_71439_g.func_110124_au()+"\nworld="+Paths.get("saves/lab").toAbsolutePath()+"\nbox=exchange\ndim=0\nzone=-3000,0,-3000,3000,255,3000\n").getBytes("UTF-8"));}
+    Files.write(Paths.get("obra.properties"),("player="+mc.field_71439_g.func_110124_au()+"\nworld="+Paths.get("saves/lab").toAbsolutePath()+"\nbox=exchange\ndim=0\nzone=-4000,0,-4000,4000,255,4000\n").getBytes("UTF-8"));}
    if(!c().info.equals(dicho)){dicho=c().info;say("aviso="+dicho);}
    if(wait-->0)return;
    if(hasta>0){hasta--;p().field_70177_z+=giro;if(hasta==0){c().painting=false;wait=6;}return;}
@@ -69,12 +69,15 @@ public class ClienteLab {
    case "tecla":net.minecraft.client.settings.KeyBinding.func_74510_a(Integer.parseInt(n[0]),true);apretada=Integer.parseInt(n[0]);wait=Integer.parseInt(n[1]);break;
    case "donde":{net.minecraft.util.math.Vec3d e=c().eye();int[] t=c().target();say("jugador "+Math.round(p().field_70165_t)+" "+Math.round(p().field_70163_u)+" "+Math.round(p().field_70161_v)+" · ojo "+Math.round(e.field_72450_a)+" "+Math.round(e.field_72448_b)+" "+Math.round(e.field_72449_c)+" · mira "+java.util.Arrays.toString(t));break;}
    case "archivos":say(c().shelf().size()+" archivos");break;
-   case "colocar":c().place(v);wait=10;break;
-   case "leer":for(String f:c().shelf()){long t=System.nanoTime();try(java.io.InputStream in=Files.newInputStream(c().files().resolve(f))){Schematic q=Schematic.read(in,c()::resolve);say(f+" · "+q.w+"×"+q.h+"×"+q.l+" · "+q.blocks.size()+" bloques, "+q.skipped+" sin equivalente · "+(System.nanoTime()-t)/1000000+" ms");}catch(IllegalArgumentException x){say(f+" · "+x.getMessage());}}break;
+   case "colocar":c().shelf();c().place(v);wait=10;break;
+   case "leer":for(String f:c().shelf()){long t=System.nanoTime();try(java.io.InputStream in=Files.newInputStream(c().found.get(f))){Schematic q=Schematic.read(in,c()::resolve);say(f+" · "+q.w+"×"+q.h+"×"+q.l+" · "+q.blocks.size()+" bloques, "+q.skipped+" sin equivalente · "+(System.nanoTime()-t)/1000000+" ms");}catch(IllegalArgumentException x){say(f+" · "+x.getMessage());}}break;
    case "sello":c().take(Hold.stamp(v));wait=12;break;
    case "raton":{net.minecraftforge.client.event.MouseEvent m=new net.minecraftforge.client.event.MouseEvent();
     java.lang.reflect.Field b=m.getClass().getDeclaredField("button"),d=m.getClass().getDeclaredField("buttonstate");b.setAccessible(true);d.setAccessible(true);b.setInt(m,Integer.parseInt(v));d.setBoolean(m,true);
     MinecraftForge.EVENT_BUS.post(m);wait=20;break;}
+   // A cube of another material over blocks that already exist: the preview must cover them without flickering.
+   case "recubrir":{int[] q=new int[5];for(int i=0;i<5;i++)q[i]=Integer.parseInt(n[i]);int[][] cells=new int[q[3]*q[3]*q[3]][];int k=0;
+    for(int i=0;i<q[3];i++)for(int j=0;j<q[3];j++)for(int l=0;l<q[3];l++)cells[k++]=new int[]{q[0]+i,q[1]+j,q[2]+l,q[4],0};c().enabled=true;c().drawShape(cells);c().review="prueba";break;}
    case "soltar":c().drop();wait=4;break;
    case "medir":{long t=System.nanoTime();c().edit(v);medida=t;break;}
    case "foto":shot=v;wait=3;break;

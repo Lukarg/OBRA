@@ -36,7 +36,7 @@ py=pruebas/python
   prueba iconos bash pruebas/iconos.sh
   prueba foto bash pruebas/foto.sh
   prueba tarea bash pruebas/tarea.sh
-  for t in inicio direccion claude cupo profile etapas pedir volumen croquis arquitectura proyecto texturas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
+  for t in inicio direccion claude cupo profile etapas pedir volumen croquis arquitectura proyecto texturas apoyos cajas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
   prueba editor bash pruebas/editor.sh
   prueba pinceles bash pruebas/unidad.sh BrushTest
   prueba archivos bash pruebas/unidad.sh SchematicTest

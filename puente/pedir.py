@@ -1,6 +1,6 @@
 """One local Minecraft request on stdin. Only a validated block plan goes to stdout."""
-import json, re, subprocess, sys, tempfile, signal
-import etapas, texturas, columnas, muralla, claude, croquis
+import json, re, subprocess, sys, tempfile, signal, time
+import etapas, texturas, columnas, muralla, claude, croquis, cajas
 from consumo import usage
 from taller import BRIEFS
 from proyecto import compact
@@ -158,6 +158,11 @@ if __name__=='__main__':
         elif not req.get('resume') and req['prompt'].strip().lower()=='isla de prueba':
             from isla import demo
             quick=demo(req['site'],opt)
+        elif not (req.get('photo') or req.get('resume')) and cajas.matches(req['site'],req['prompt']):
+            # Three looks per style. Asking again gives the next one.
+            try:quick,_=cajas.build(req['site'],dict(opt,variant=int(time.time())%3))
+            except cajas.NoBoxes:sys.exit(29)
+            except cajas.Fixed:sys.exit(30)
         else:quick=shortcut(req['site'],req['prompt'],opt) if not (req.get('photo') or req.get('resume')) else None
         if quick:
             texturas.verify(req['site'],quick,opt)
