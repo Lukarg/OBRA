@@ -12,7 +12,6 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 ## Después
 
 - [ ] **Permitir más de un jugador.** Hoy `obra.properties` acepta un solo UUID, así que no podemos construir los dos.
-- [ ] **Pedir confirmación en Vaciar.** Hoy borra todo con un clic y no se puede deshacer.
 - [ ] Publicar el JAR en Releases de GitHub para no tener que compilar.
 - [ ] Probar el servidor en Windows 10.
 
@@ -20,7 +19,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 - [ ] Murallas en terreno plano, sin un hueco excavado.
 - [ ] Repetir y mover edificios enteros ya construidos.
-- [ ] Mover las pruebas a una carpeta propia y borrar lo viejo que no se use (`obra.py`, `remoto.py`, `test06.sh` a `test11.sh`).
+- [ ] Decidir si se borra `antiguo/` (intercambio por archivos y SFTP, ya no se usa).
 - [ ] Pruebas automáticas en GitHub.
 
 ## Fallas encontradas
@@ -31,6 +30,9 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] Interfaz nueva, Vaciar pide confirmar (themortamc)
+- [x] Repo ordenado en carpetas (themortamc)
+- [x] Diseños más rápidos: se corrige sólo la orden rota y el relieve lo hace el compilador (themortamc)
 - [x] OBRA 2.0.1: murallas curvas, Nether, revisión por paño (Lukarg)
 - [x] Claude además de Codex dentro del juego (themortamc)
 - [x] Repo con contexto para Codex y Claude Code (themortamc)

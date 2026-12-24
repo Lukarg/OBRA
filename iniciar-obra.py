@@ -23,9 +23,9 @@ def check(local=True):
     mod=(ROOT/'Obra.jar').read_bytes()
     require((profile/'minecraft/mods/Obra.jar').read_bytes()==mod,'El cliente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
     bridge=Path.home()/'.local/share/obra2'
-    modules=('muralla texturas columnas pedir cupo arquitectura etapas proyecto vistas materiales isla paisaje taller consumo claude direccion').split()
-    for path in [*(ROOT/(name+'.py') for name in modules),ROOT/'colores.tsv',*sorted((ROOT/'criterios').glob('*.txt'))]:
-        require((bridge/path.relative_to(ROOT)).read_bytes()==path.read_bytes(),'El puente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
+    source=ROOT/'puente'
+    for path in [*source.glob('*.py'),source/'colores.tsv',*(source/'criterios').glob('*.txt')]:
+        require((bridge/path.relative_to(source)).read_bytes()==path.read_bytes(),'El puente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
     require(shutil.which('prismlauncher'),'Falta el ejecutable prismlauncher.')
     print('Prism y puente verificados · '+INSTANCE+' · Forge 1.12.2 · JAR '+hashlib.sha256(mod).hexdigest()[:12],flush=True)
     if not local:return

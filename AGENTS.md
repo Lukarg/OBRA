@@ -14,18 +14,26 @@ Obra.java (servidor) → valida, guarda la revisión → holograma → Confirmar
 
 El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que se validan en Python y otra vez en Java.
 
+| Carpeta | Qué hay |
+|---|---|
+| `mod/obra/` | El mod en Java |
+| `puente/` | Python que corre en la PC del jugador y habla con la IA |
+| `pruebas/` | `java/`, `python/`, `forge/` y los scripts que las corren |
+| `herramientas/` | Compilación, instalación del puente, paquete y galería |
+| `docs/` | Diseño, pruebas, estado, investigación |
+| `antiguo/` | Intercambio viejo por archivos y SFTP. No se compila ni se instala |
+
 | Parte | Archivos |
 |---|---|
-| Entrada del mod, permisos, ticks | `obra/Obra.java` |
-| Interfaz | `obra/Client.java`, `Panel.java`, `Workshop.java` (lógica del cliente sin gráficos) |
-| Red | `obra/Wire.java` |
-| Casas y conjuntos (hasta 131.072 bloques) | `obra/Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `texturas.py`, `materiales.py` |
-| Murallas de perímetro (hasta 5 millones) | `obra/Wall*.java`, `direccion.py`, `criterios/` |
-| Vaciar perímetros (**irreversible**) | `obra/Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
+| Entrada del mod, permisos, ticks | `Obra.java` |
+| Interfaz | `Panel.java` (pantallas), `Widgets.java` (controles), `Theme.java` (colores e iconos), `Hud.java` |
+| Cliente | `Client.java` (teclas, eventos), `Workshop.java` (lógica sin gráficos), `Wire.java` (red) |
+| Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `relieve.py`, `texturas.py`, `materiales.py` |
+| Murallas de perímetro (hasta 5 millones) | `Wall*.java`, `direccion.py`, `criterios/` |
+| Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
 | Proveedores de IA | `pedir.py` y `direccion.py` (Codex), `claude.py` (Claude), `cupo.py` (cuenta), `consumo.py` (uso) |
-| Pruebas | `*Test.java`, `*Lab.java`, `test_*.py`, `*-test.sh`, `qa/forge/` |
 
-Más detalle: [README](README.md), [diseño](docs/DISENO.md), [pruebas](docs/PRUEBAS.md), [investigación](docs/investigacion). `HISTORICO-0.12.1.md` describe la versión anterior.
+Más detalle: [README](README.md), [diseño](docs/DISENO.md), [pruebas](docs/PRUEBAS.md), [investigación](docs/investigacion). `docs/HISTORICO-0.12.1.md` describe la versión anterior.
 
 ## Compilar y probar
 
@@ -34,7 +42,9 @@ Hacen falta Linux, un JDK entre 17 y 21 en el `PATH`, Python 3 con Pillow, `unzi
 ```bash
 bash build.sh        # genera Obra.jar
 bash verificar.sh    # todas las pruebas, unos 4 minutos, sin consultas reales a la IA
-python3 test_claude.py   # una sola prueba de Python
+PYTHONPATH=puente python3 pruebas/python/test_claude.py   # una de Python
+bash pruebas/unidad.sh DigTest                            # una de Java
+bash pruebas/panel.sh                                     # la interfaz, deja capturas en build/ui-*.png
 ```
 
 - `OBRA_JAVA8=/ruta/bin/java` si Prism no tiene Azul 8.
@@ -51,14 +61,17 @@ Si tocás el pedido, el esquema o la foto, mantené los dos caminos funcionando.
 
 ## Reglas
 
-- Java 8 en `obra/` (`--release 8`). Se compila contra nombres SRG (`func_…`, `field_…`), no hay Gradle ni MCP.
+- Java 8 en `mod/obra/` (`--release 8`). Se compila contra nombres SRG (`func_…`, `field_…`), no hay Gradle ni MCP.
 - El mundo se lee y escribe **sólo en el hilo del servidor**, por tandas dentro del tick. Los hilos aparte trabajan con copias.
 - No aflojes validaciones: jugador autorizado, creativo, zona, dimensión, bloques protegidos (cofres, redstone, bedrock) y comparación antes de escribir.
 - Todo lo del Taller y las murallas tiene que poder deshacerse. Vaciar es la única excepción.
 - Las IA se usan con la suscripción. `consumo.py` saca las claves de API del entorno a propósito.
 - Los registros guardan sólo números: nunca pedidos, fotos, nombres ni rutas.
-- Un módulo Python nuevo del puente se agrega en `instalar-puente.sh` y en `iniciar-obra.py`.
-- La versión está en `obra/Obra.java` e `iniciar-obra.py`. Cliente y servidor necesitan el mismo JAR.
+- Lo que esté en `puente/` se instala solo. No hay listas que mantener.
+- La versión está en `mod/obra/Obra.java` e `iniciar-obra.py`. Cliente y servidor necesitan el mismo JAR.
+- `INSTRUCTIONS` en `pedir.py` es fijo a propósito: el proveedor lo reutiliza de caché. Lo que cambia por pedido va en los datos.
+- Lo que el compilador puede hacer solo (relieve, vetas, apoyos) no se le pide al modelo. Cada token de salida es tiempo de espera.
+- En la interfaz hay una sola acción amarilla (`MAIN`) por pantalla. Rojo (`RISK`) es para lo que borra. Mirá las capturas de `panel.sh` antes de dar por buena una pantalla.
 - Textos del juego en castellano rioplatense y cortos: el panel es chico.
 - **El repo es público.** No subas `server/`, mundos, `obra.properties`, UUID, capturas privadas, JAR de Minecraft o Forge ni credenciales.
 

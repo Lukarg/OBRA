@@ -1,6 +1,6 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron 24 grupos con el JAR 2.0.1. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.0.1. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
@@ -29,10 +29,10 @@ La prueba de arranque dedicado cargó Forge 14.23.5.2859. El entorno de ejecuci�
 
 | Desde la raíz | Escenario |
 |---|---|
-| `bash forge-lab.sh` | Desnivel, agua, cofre, revisiones, recuperación, casa y giro |
-| `bash forge-lab.sh -1` | Nether con piso y techo protegidos |
-| `bash forge-lab.sh 300` | Círculo de radio 150 y cliente de Codex simulado |
-| `bash forge-lab.sh 512` | Excavación y paredes del cuadrado grande |
+| `bash pruebas/forge-lab.sh` | Desnivel, agua, cofre, revisiones, recuperación, casa y giro |
+| `bash pruebas/forge-lab.sh -1` | Nether con piso y techo protegidos |
+| `bash pruebas/forge-lab.sh 300` | Círculo de radio 150 y cliente de Codex simulado |
+| `bash pruebas/forge-lab.sh 512` | Excavación y paredes del cuadrado grande |
 
 El laboratorio levanta el cargador de Forge y el JAR de producción con dos canales Netty en memoria, un jugador de prueba, mundos temporales y un directorio de usuario aislado. El controlador del Taller ejecuta `pedir.py`. Un adaptador sustituye el teclado y la ventana. Se entregan eventos de tick al mod sin esperar los 50 ms de una partida normal ni simular el paso completo del mundo. Las mediciones de tiempo no predicen la espera en juego. Los casos grandes vuelven a comprobar todo el volumen excavado después de retirar las dos revisiones. Deshacer la pared deja el hueco vacío. Vaciar sigue siendo irreversible.
 
@@ -40,7 +40,7 @@ La verificación de captura parcial compara los mismos planes con y sin lectura 
 
 ## Galería reproducible
 
-Usá `bash galeria.sh` para regenerar los ocho perfiles de este círculo sintético de 128 bloques. Las vistas se calculan con el renderizador del cliente sin pantalla. Los planos de integración quedan en `build/vistas` y pueden compararse en [la galería](galeria.html#ensayos). Compará el remate de cada pilar, el peso de la base y el ritmo de los motivos.
+Usá `bash herramientas/galeria.sh` para regenerar los ocho perfiles de este círculo sintético de 128 bloques. Las vistas se calculan con el renderizador del cliente sin pantalla. Los planos de integración quedan en `build/vistas` y pueden compararse en [la galería](galeria.html#ensayos). Compará el remate de cada pilar, el peso de la base y el ritmo de los motivos.
 
 | Clásico | Gótico |
 |---|---|

@@ -41,7 +41,7 @@ if not (game/'servers.dat').exists():
     (game/'servers.dat').write_bytes(b'\x0a'+s('')+b'\x09'+s('servers')+b'\x0a'+struct.pack('>i',1)+
         string('name','OBRA 2.0 local')+string('ip','127.0.0.1:25566')+b'\x00\x00')
 PY
-bash instalar-puente.sh "$root"
+bash herramientas/instalar-puente.sh "$root"
 mods="$inst/minecraft/mods"
 install -m644 Obra.jar "$mods/Obra.jar.new"
 mv "$mods/Obra.jar.new" "$mods/Obra.jar"
