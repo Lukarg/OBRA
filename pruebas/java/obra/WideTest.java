@@ -39,7 +39,7 @@ public class WideTest {
   for(Wire.Reply frame:frames)received=down.accept(transfer(frame,new Wire.Reply()));
   ok(received.site.columns.equals(e.s.columns)&&received.site.design.equals(p.blocks));
   p.blocks.put("0,61,0","98:0");p.blocks.remove(p.blocks.keySet().iterator().next());p.parts.clear();
-  try{e.validatePlan(p);throw new AssertionError();}catch(IllegalArgumentException expected){ok(expected.getMessage().contains("Protegido"));}
+  try{e.validatePlan(p);throw new AssertionError();}catch(IllegalArgumentException expected){ok(expected.getMessage().contains("no está cargada"));}
   System.out.println("PASS cobertura 256×256 + márgenes, 131072 bloques, "+frames.size()+" paquetes y rechazo de columnas desconocidas");
   Palette palette=new Palette();
   for(Palette.Entry en:Palette.ALL)ok(Engine.material(en.key));

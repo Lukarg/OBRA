@@ -23,6 +23,8 @@ public class Engine {
   int dim; int[] a,b,zone,ring; float yaw,pitch;
   Map<String,String> parts=new TreeMap<>();
   Map<String,String> columns;Integer low;
+  /** World blocks that joined the work. Their base is the block itself. */
+  Set<String> taken=new TreeSet<>();
   Map<String,String> scan=new TreeMap<>(),base=new TreeMap<>(),design=new TreeMap<>();
  }
  static class Plan {WallRecipe recipe; String usage;boolean undo,localEdit; String summary,preview; String token; Map<String,String> parts=new TreeMap<>(),blocks;}
@@ -149,7 +151,7 @@ public class Engine {
    // Populate only the design positions required by the network frames.
    for(String k:target.design.keySet()){
     String state=observed(target,k);
-    check(state!=null,"Obra fuera de la captura");
+    if(state==null)state=read(k);
     target.scan.put(k,state);
    }
    return true;
@@ -191,6 +193,8 @@ public class Engine {
   t.scan.clear();
   for(int x=lo[0];x<=hi[0];x++)for(int z=lo[2];z<=hi[2];z++)for(int y=lo[1];y<=hi[1];y++)
    t.scan.put(key(x,y,z),stable(g.read(x,y,z)));
+  // Pieces moved by hand can end up outside the area around A.
+  for(String k:t.design.keySet())if(!t.scan.containsKey(k))t.scan.put(k,read(k));
  }
  void publish(State t)throws IOException{
   t.token=uuid();save(dir.resolve("current"),t);s=t;save(box.resolve("site.json"),t);
@@ -200,12 +204,13 @@ public class Engine {
   c.wall=t.wall;c.wallAir=t.wallAir;c.hollow=t.hollow;c.wallCount=t.wallCount;c.wallFoot=t.wallFoot;
   c.ring=t.ring==null?null:t.ring.clone();c.mode=t.mode;c.a=t.a;c.b=t.b;c.yaw=t.yaw;c.pitch=t.pitch;
   c.columns=t.columns;c.low=t.low;
-  c.scan.putAll(t.scan);c.design.putAll(t.design);c.base.putAll(t.base);c.parts.putAll(t.parts);return c;
+  c.scan.putAll(t.scan);c.design.putAll(t.design);c.base.putAll(t.base);c.parts.putAll(t.parts);c.taken.addAll(t.taken);return c;
  }
  static final int MAX=131072;
  static final java.util.regex.Pattern EXTRA=java.util.regex.Pattern.compile(
     "(26:([0-3]|[89]|1[01])|(2|14|15|16|21|56|73|82|87|88|91|103|110|123|129|152|153|165|174):0|3:[012]|19:1|(99|100):([0-9]|10|14|15)|(107|18[3-7]|23[5-9]|24[0-9]|250):[0-3]|167:([0-3]|[89]|1[01])|170:[048]|198:[0-5]|9:0|18:[4-7]|161:[45]|31:[12]|37:0|38:[0-8]|(22|41|42|57|173|206|213|214|215):0|(24|168|179):[012]|(182|205):[08]|(202|216):[048]|162:[014589]|(53|67|108|109|114|128|134|135|136|156|163|164|180|203):[0-7]|(47|48|85|101|102|113|121|133|169|172|173|201|188|189|190|191|192|162):0|(44|95|96|159|160|251):([0-9]|1[0-5])|126:([0-5]|[89]|1[0-3])|139:[01]|155:[0-4])");
  static final java.util.regex.Pattern PART=java.util.regex.Pattern.compile("[a-z][a-z0-9_]{0,19}");
+ static String blocks(int n){return n+(n==1?" bloque":" bloques");}
  static boolean material(String v){
   if(v!=null&&EXTRA.matcher(v).matches())return true;
   return v!=null&&v.matches("((1:[0-6])|(5:[0-5])|(98:[0-3])|(17:([0-9]|1[01]))|(35:([0-9]|1[0-5]))|((4|20|45|49|80|89|112):0))");
@@ -242,6 +247,7 @@ public class Engine {
   State t=copy(s);t.prev=s.token;t.design=p.blocks;t.parts=p.parts;
   for(String k:keys(s,t)){
    String old=observed(s,k);
+   check(!"?".equals(old),"Esa parte del mundo no está cargada. Acercate");
    check(old!=null&&(AIR.equals(old)||terrain(old)||s.design.containsKey(k)&&material(old)),"Protegido o desconocido "+k);
    if(s.design.containsKey(k))check(s.design.get(k).equals(old),"Cambio externo "+k);
    else {
@@ -256,7 +262,7 @@ public class Engine {
   Nature.validate(t);return t;
  }
  State undo()throws IOException{
-  check(s.prev!=null,"Sin revisión");
+  check(s.prev!=null&&Files.exists(dir.resolve(s.prev+".json")),"No hay nada para deshacer");
   State prior=load(dir.resolve(s.prev+".json"),State.class);
   State committed=load(dir.resolve(s.prev+".after"),State.class);
   for(String k:keys(prior,committed))
@@ -272,6 +278,7 @@ public class Engine {
   final boolean recovery;
   Set<String> touched;
   int cursor,phase,limit;
+  Redo redone;String older;boolean redoing;
   boolean paused;
   int reserved,firstWater;
   Batch(State a,State b,boolean restore)throws IOException{
@@ -329,7 +336,7 @@ public class Engine {
     if(phase==0){
      boolean validSource=actual.equals(a)&&(!recovery||touched.contains(k));
      check(validSource||(recovery&&actual.equals(b)),"Conflicto "+k);
-     check(AIR.equals(b)||terrain(b)||to.design.containsKey(k)&&(Nature.sensitive(b)||Nature.bed(b)),"Destino protegido");
+     check(AIR.equals(b)||terrain(b)||to.design.containsKey(k)&&material(b),"Destino protegido");
     }else if(phase==1){
      if(!recovery||!actual.equals(b)){
       check(actual.equals(a)&&(!recovery||touched.contains(k)),"Cambio durante edición "+k);
@@ -365,6 +372,7 @@ public class Engine {
    if(++phase<3){cursor=0;return false;}
    if(to.columns==null){
     Map<String,String> expected=new HashMap<>(to.scan);scan(to);
+    for(String k:order)if(!to.scan.containsKey(k))to.scan.put(k,read(k));
     for(String k:order)check(expected.get(k).equals(observed(to,k)),"Cambio final "+k);
    }else{
     for(String k:order){
@@ -372,18 +380,52 @@ public class Engine {
      to.scan.put(k,actual);
     }
    }
-   publish(to);Files.delete(dir.resolve("pending"));Files.deleteIfExists(dir.resolve("progress"));
+   publish(to);if(!recovery)remember(from.token);
+   if(redoing){Files.deleteIfExists(redo(from.token));carry(older);}
+   else if(redone!=null)save(redo(to.token),redone);
+   else forget(from.token);
+   Files.delete(dir.resolve("pending"));Files.deleteIfExists(dir.resolve("progress"));
    return true;
   }
  }
  static class Cursor {String token;int limit;boolean soilFirst;}
+ /** What undo took away. "next" is the token of an older redo, so several can be redone in a row. */
+ static class Redo {State after;String next;}
+ static final int KEEP=100;
+ Path redo(String token){return dir.resolve("redo-"+token);}
+ boolean canRedo(){return s!=null&&Files.exists(redo(s.token));}
+ static class History {List<String> tokens=new ArrayList<>();}
+ /** Bounded, because a hand edit is one click and each revision is a whole file. */
+ void remember(String token)throws IOException{
+  Path file=dir.resolve("history");
+  History h=Files.exists(file)?load(file,History.class):new History();
+  h.tokens.remove(token);h.tokens.add(token);
+  while(h.tokens.size()>KEEP){
+   String old=h.tokens.remove(0);
+   for(String ext:new String[]{".json",".after"})Files.deleteIfExists(dir.resolve(old+ext));
+  }
+  save(file,h);
+ }
+ Redo redone;String older;boolean redoing;
+ /** Same blocks, new token: whatever could be redone still can. */
+ void carry(String token)throws IOException{
+  if(token!=null&&Files.exists(redo(token)))Files.move(redo(token),redo(s.token),StandardCopyOption.REPLACE_EXISTING);
+ }
+ void forget(String token)throws IOException{
+  while(token!=null&&Files.exists(redo(token))){Path old=redo(token);token=load(old,Redo.class).next;Files.delete(old);}
+ }
  void change(State from,State to,boolean recovery,boolean preview)throws IOException{
+  // A capture only covers the area around A. Read the rest now, and take the old terrain from the work itself.
+  for(String k:keys(from,to)){
+   if(value(from,k)==null)from.scan.put(k,read(k));
+   if(value(to,k)==null)to.scan.put(k,from.base.getOrDefault(k,value(from,k)));
+  }
   if(preview){
    validate(from);validate(to);
    for(String k:keys(from,to))check(read(k).equals(value(from,k)),"Conflicto "+k);
    return;
   }
-  batch=new Batch(from,to,recovery);
+  batch=new Batch(from,to,recovery);batch.redone=redone;batch.older=older;batch.redoing=redoing;redone=null;older=null;redoing=false;
   if(!deferred)while(!batch.step(512,4000000L)){}
  }
  Plan reset(){
@@ -424,14 +466,14 @@ public class Engine {
   }
   if(op.equals("a")){
    State t=marked(point,yaw,pitch);
-   scan(t);publish(t);
+   scan(t);if(s!=null)forget(s.token);publish(t);
   }else{
    check(s!=null,"Primero /obra a");
    State t=copy(s);
    switch(op){
     case "b":check(s.prev==null,"Hay un diseño activo. Iniciá otra selección con A");t.b=point;t.hollow=null;scan(t);publish(t);break;
-    case "aire":case "todo":t.mode=op;t.wallAir=op.equals("aire");publish(t);break;
-    case "capturar":scan(t);publish(t);break;
+    case "aire":case "todo":t.mode=op;t.wallAir=op.equals("aire");{String was=s.token;publish(t);carry(was);}break;
+    case "capturar":{String was=s.token;scan(t);publish(t);carry(was);break;}
     case "ver":
      t=plan();change(s,t,false,true);
      Tx review=new Tx();review.review=uuid();review.before=s;review.after=t;save(dir.resolve("review"),review);
@@ -446,8 +488,16 @@ public class Engine {
     case "confirmar":
      Tx approved=load(dir.resolve("review"),Tx.class);
      check(s.token.equals(approved.before.token),"Repetí /obra ver");
-     change(s,approved.after,false,false);break;
-    case "deshacer":change(s,undo(),false,false);break;
+     change(approved.before,approved.after,false,false);break;
+    case "deshacer":{
+     State prior=undo();Redo r=new Redo();r.after=s;if(canRedo())r.next=s.token;
+     redone=r;change(s,prior,false,false);break;
+    }
+    case "rehacer":{
+     check(canRedo(),"No hay nada para rehacer");
+     Redo r=load(redo(s.token),Redo.class);r.after.prev=s.token;
+     older=r.next;redoing=true;change(s,r.after,false,false);break;
+    }
     case "estado":break;
     default:throw new IllegalArgumentException("a b capturar aire todo estado ver confirmar deshacer recuperar");
    }

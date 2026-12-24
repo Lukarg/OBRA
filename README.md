@@ -1,12 +1,26 @@
 # OBRA 2.0 · Taller de perímetros
 
-Versión **2.2.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
+Versión **2.3.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
 
 [Tareas](TASK.md) · [Memoria del proyecto](MEMORY.md) · [Plan del editor](docs/EDITOR.md) · [Guía para agentes](AGENTS.md) · [Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md) · [IA, velocidad y construcción](docs/investigacion/IA-y-construccion.md)
 
 ![Panel de construcción](docs/interfaz.png)
 
 ![Ejemplo local industrial](docs/ejemplos/industrial.png)
+
+## Construir a mano
+
+No usa IA ni gasta cupo. Lo que se hace con botones se aplica al instante y se deshace con un clic.
+
+- **O → Piezas → Pieza.** Elegí una parte de la obra y movela, girala, espejala, copiala o borrala. **Rueda** te la da en la mano: la rueda la mueve hacia donde mirás, clic derecho la deja, clic izquierdo la suelta.
+- **O → Piezas → Formas.** Caja, esfera, cúpula, cilindro, cono o pirámide, llena o hueca. Sigue a la mira y la rueda cambia el tamaño.
+- **O → Piezas → Selección.** Convertí en pieza los bloques iguales que mirás, o todo lo que hay entre A y B, aunque lo haya construido otro. También cambia un material por otro.
+- **O → Piezas → Archivos.** Coloca construcciones `.schematic` y `.litematic` de la carpeta `schematics` del juego y guarda cualquier pieza como `.schematic`. La rueda gira y Shift con rueda sube o baja. Omite lo que OBRA no puede restaurar, como redstone, cofres, puertas y líquidos, y dice cuántos bloques quedaron afuera.
+- **O → Terreno.** Nueve pinceles: subir, bajar, suavizar, aplanar, ruido, pintar, plantar, lápiz y goma. Mantené apretado el clic derecho y arrastrá. Rueda cambia el radio y Shift con rueda la fuerza. No hace falta marcar A. Lo construido y los cofres no se tocan.
+- **Cámara libre.** G despega la vista del jugador, que queda quieto. WASD, espacio y agacharse vuelan, correr acelera, y atraviesa bloques. Todas las herramientas apuntan desde la cámara. Un clic sin herramienta no rompe nada. Sólo en creativo.
+- **Teclas.** Z deshace, Y rehace, V devuelve a la mano la última herramienta. Se cambian en Controles → Obra.
+
+La propuesta de la IA también se ve ahora como holograma en el mundo, con los bloques reales. En rojo, lo que se va.
 
 ## Prueba rápida en este equipo
 
@@ -31,6 +45,9 @@ Podés combinar instrucciones conocidas en el mismo pedido, por ejemplo `subí l
 | `/obra ver`, `/obra confirmar` | Recuperar la vista vigente y aplicar el identificador revisado |
 | `/obra pausar`, `/obra retomar`, `/obra cancelar` | Controlar la aplicación de una muralla en curso. Cancelar revierte el trabajo parcial |
 | `/obra deshacer`, `/obra recuperar` | Revertir la última revisión o recuperar una aplicación interrumpida |
+| `/obra editar …` | Una orden a mano, por ejemplo `/obra editar mover torre 3 0 0`, `girar torre 90`, `repetir torre 1 0 0 3` o `nombrar seleccion_1 muro` |
+| `/obra camara` | Entrar y salir de la cámara libre |
+| `/obra rehacer` | Volver a aplicar lo que se deshizo |
 | `/obra vaciar` | Abrir la herramienta de excavación, separada de la construcción reversible |
 
 Si un bloque que iba a cambiar fue editado por alguien más, la operación se detiene con sus coordenadas. Revisá la discrepancia antes de recuperar. Mantené copias de seguridad del mundo completo, incluidos los directorios `obra-0`, `obra--1` y `obra-jugadores`. El diario local no sustituye un backup frente a corrupción de archivos o guardados parciales de Minecraft.

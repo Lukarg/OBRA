@@ -15,6 +15,7 @@ abstract class Workshop extends Obra.Proxy {
  abstract boolean hasGhost();
  abstract void clearGhost();
  abstract void drawGhost(WallView view);
+ abstract void drawShape(int[][] cells);
  abstract void clearText();
  boolean running;
  static final Path ROOT=Paths.get(System.getProperty("user.home"),".local","share","obra2");
@@ -66,14 +67,74 @@ abstract class Workshop extends Obra.Proxy {
  String preview,piece;boolean fallback;String reason="";
  int percent;
  boolean paused;
- boolean editing(){return pending!=null&&(Excavation.isJob(op)||"confirmar".equals(op)||"deshacer".equals(op)||"recuperar".equals(op));}
+ boolean editing(){return pending!=null&&(Excavation.isJob(op)||"confirmar".equals(op)||"deshacer".equals(op)||"rehacer".equals(op)||"recuperar".equals(op));}
  void control(String action){
   if(!editing())return;
   Wire.Request w=new Wire.Request();w.value.id=pending;w.value.op=action;
   Obra.channel.sendToServer(w);
  }
  boolean busy(){return pending!=null||running||wantScreen||rendering!=null;}
- String status(){return busy()?phase+" · "+Math.max(0,(now()-since)/1000)+"s":info;}
+ String status(){return busy()&&!"pincel".equals(op)?phase+" · "+Math.max(0,(now()-since)/1000)+"s":info;}
+ String order;
+ /** A piece or shape in hand, or null. */
+ Hold hold;
+ final Tools tools=new Tools();
+ abstract void take(Hold h);
+ abstract int[] target();
+ abstract float yaw();
+ /** One message is enough, so the drag ends there. */
+ abstract void brushFailed();
+ /** Material under the crosshair, as id:meta. */
+ abstract String seen();
+ boolean far(){return false;}
+ abstract java.nio.file.Path files();
+ abstract String resolve(Map<String,Object> state);
+ List<String> shelf=new ArrayList<>();long shelved;
+ /** Files the player can place. Read again every couple of seconds while the list is open. */
+ List<String> shelf(){
+  if(now()-shelved>2000){
+   shelved=now();List<String> found=new ArrayList<>();
+   try(DirectoryStream<Path> all=Files.newDirectoryStream(files(),"*.{schematic,litematic}")){for(Path p:all)found.add(p.getFileName().toString());}catch(IOException ignored){}
+   Collections.sort(found,String.CASE_INSENSITIVE_ORDER);shelf=found;
+  }
+  return shelf;
+ }
+ void place(String file){
+  if(busy())return;
+  running=true;since=now();phase="Leyendo el archivo";
+  background(()->{
+   Schematic read=null;String problem=null;
+   try(InputStream in=Files.newInputStream(files().resolve(file))){read=Schematic.read(in,this::resolve);}
+   catch(IllegalArgumentException ex){problem=ex.getMessage();}catch(Exception|OutOfMemoryError ex){problem="No se pudo leer "+file;}
+   final Schematic s=read;final String error=problem;
+   clientThread(()->{
+    running=false;
+    if(error!=null){note(error);return;}
+    loaded=s;loadedName=file;Engine.Plan p=new Engine.Plan();p.token="archivo";p.blocks=s.blocks;send("cargar",p);
+   });
+  });
+ }
+ Schematic loaded;String loadedName;
+ /** Last order previewed from the hand. It stays after placing, so the result is not covered by a preview of the same spot. */
+ String sent;
+ static String slug(String file){
+  String s=java.text.Normalizer.normalize(file.replaceFirst("\\.[a-z]+$","").toLowerCase(Locale.ROOT),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","").replaceAll("[^a-z0-9]+","_").replaceAll("^[^a-z]+|_+$","");
+  return s.isEmpty()?"archivo":s.substring(0,Math.min(14,s.length())).replaceAll("_+$","");
+ }
+ void store(String name,String data){
+  background(()->{
+   String done;
+   try{
+    Files.createDirectories(files());Path out=files().resolve(name+".schematic");
+    for(int i=2;Files.exists(out);i++)out=files().resolve(name+"_"+i+".schematic");
+    Path tmp=Files.createTempFile(files(),"obra",".tmp");
+    try(OutputStream o=Files.newOutputStream(tmp)){Schematic.write(o,Diff.decode(data));}
+    Files.move(tmp,out);done="Guardado en schematics/"+out.getFileName();
+   }catch(Exception ex){done="No se pudo guardar el archivo";}
+   final String message=done;clientThread(()->{shelved=0;note(message);});
+  });
+ }
+ void edit(String what){order=what;usage="";send("editar");}
  void send(String action){send(action,null);}
  void send(String action,Engine.Plan plan){send(action,plan,null);}
  void send(String action,Engine.Plan plan,Wand click){
@@ -81,19 +142,22 @@ abstract class Workshop extends Obra.Proxy {
   if(action.equals("confirmar")){
    checkDraft();if(review==null){note("Revisá el diseño antes de confirmar");return;}
   }
-  if(action.equals("ver")||action.equals("pieza")||action.equals("restaurar"))draft=new ReviewContext(text,options());
+  if(action.equals("ver")||action.equals("pieza")||action.equals("restaurar")||action.equals("editar"))draft=new ReviewContext(text,options());
   if(!action.equals("proponer")&&!action.equals("wallPlan"))since=now();
   Wire.Request w=new Wire.Request();Wire.Data q=w.value;
   queuedB=null;q.dim=dimension;q.anchor=site.anchor;
   if(action.equals("wallScan")){q.anchor=site.anchor;q.hit=look;q.dim=site.dim;}
   if(action.equals("wallPlan")){q.recipe=plan.recipe;plan=null;}
-  if(!action.equals("estado"))clearGhost();
+  if(!action.equals("estado")&&(hold==null||!action.equals("editar")))clearGhost();
+  // The server only knows where the player stands, so from the camera the block travels in the request.
+  if(far()&&(action.equals("a")||action.equals("b")))q.a=target();
   if(click!=null){q.dim=click.dim;q.a=click.block;q.hit=click.hit;}
   if(Excavation.isJob(action)){
    q.dim=site.dim;q.dig=dig;q.anchor=site.anchor;q.digReview=site.digReview;q.digConsent=Excavation.consent(dig);
   }
   site.digReview=null;
-  if(action.equals("pieza"))q.message=piece;
+  q.shape=true;
+  if(action.equals("pieza"))q.message=piece;else if(action.equals("editar")||action.equals("pincel"))q.message=order;
   if(!action.equals("estado")&&!action.equals("proponer"))preview=null;
   paused=false;percent=0;
   q.op=op=action;q.id=pending=Engine.uuid();q.plan=plan;q.review=review;
@@ -142,7 +206,14 @@ abstract class Workshop extends Obra.Proxy {
     if(r.progress){phase=r.message;paused=r.paused;percent=r.percent;return;}
     r=download.accept(r);if(r==null)return;
     pending=null;
-    if(r.error){deferred=null;if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
+    if("pincel".equals(op)){if(r.error){brushFailed();note(r.message);}else if(r.count>0){info=r.message;site.canUndo=true;site.canRedo=false;}return;}
+    if(r.error){deferred=null;if(!"estado".equals(op))clearGhost();if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
+    if("cargar".equals(op)){
+     take(Hold.paste(slug(loadedName),loaded.w,loaded.h,loaded.l,loaded.blocks.size()));
+     info=loaded.w+"×"+loaded.h+"×"+loaded.l+" · "+Engine.blocks(loaded.blocks.size())+(loaded.skipped>0?" · "+loaded.skipped+" afuera":"");
+     loaded=null;return;
+    }
+    if(r.ghost!=null&&r.ghost.startsWith(Diff.FILE)){store(r.message,r.ghost);r.ghost=null;site=r;return;}
     if("estado".equals(op)){
      if(ReviewContext.keep(site,r,review,hasGhost()))r.footprint=site.footprint;
      else if(review!=null){clearGhost();preview=null;review=null;usage="";analysis="";}
@@ -160,6 +231,12 @@ abstract class Workshop extends Obra.Proxy {
      wallBrief=r.brief;
      Engine.State compact=new Engine.State();compact.token=wallBrief.token;
      generate(compact,request);request=null;return;
+    }
+    if(r.ghost!=null&&r.review!=null&&r.ghost.startsWith(Diff.MARK)){
+     int[][] cells=Diff.decode(r.ghost);drawShape(cells);r.ghost=null;
+     int gone=0;for(int[] cell:cells)if(cell[3]==0)gone++;
+     r.message=Engine.blocks(cells.length-gone)+(gone>0?" · deja "+gone+" vacíos":"");
+     if(preview==null)analysis=r.message;
     }
     if(r.ghost!=null&&r.review!=null){
      final String encoded=r.ghost,key=r.review;final Object currentSession=session;
@@ -194,8 +271,11 @@ abstract class Workshop extends Obra.Proxy {
      review=r.review;
      if("proponer".equals(op)||"wallPlan".equals(op))r.message=(fallback?reason+" · ":lastLocal?"Local ":"")+(now()-since)/1000+"s · "+r.message;
     }
+    if("aire".equals(op)||"todo".equals(op))r.message="todo".equals(op)?"El terreno se puede cambiar":"El terreno no se toca";
     if("confirmar".equals(op)){text="";clearText();}
     note(r.message);
+    // A button edits at once, since one click undoes it. In the hand, the hologram comes first.
+    if("editar".equals(op)&&review!=null&&hold==null)send("confirmar");
     if("marcaA".equals(op)&&queuedB!=null&&axe)send("marcaB",null,queuedB);
    }catch(Exception ex){ObraTrace.failure("reply",ex);pending=null;rendering=null;running=false;review=null;clearGhost();note("Respuesta de Obra inválida");}
   });

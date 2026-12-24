@@ -17,3 +17,5 @@ A=$L/org/ow2/asm
 V=$(ls $A/asm-commons|sort -V|tail -1)
 A=$A/asm/$V/asm-$V.jar:$A/asm-commons/$V/asm-commons-$V.jar
 mkdir -p build
+# Test worlds are left behind by the JVM. In /tmp they filled the disk quota.
+mkdir -p build/tmp;export JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$PWD/build/tmp"

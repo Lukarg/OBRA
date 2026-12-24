@@ -17,19 +17,19 @@ OBRA es MIT y público. **No se descompila ni se copia código, texturas ni text
 | Herramienta | Forma | Kryxiom | OBRA hoy | Dónde engancha |
 |---|---|---|---|---|
 | Vista previa antes de aplicar | sí | sí | **sí** | `Engine.plan`, holograma |
-| Deshacer | 50 pasos | sí | **sí**, guardado en disco | `Engine.undo` |
+| Deshacer y rehacer | 50 pasos | sí | **sí**, 100 pasos en disco | `Engine.undo`, `Brush.Replay` |
 | Pedir con palabras | no figura | no figura | **sí** | `pedir.py` |
-| Mover, girar, espejar, repetir | sí | sí | **sólo piezas de la obra**, como órdenes | `arquitectura.edit` |
-| Mover con flechas | sí | sí | no | nuevo, sobre `edit` |
+| Mover, girar, espejar, repetir | sí | sí | **sí**, también lo que ya estaba construido | `Editor.java` |
+| Mover con flechas | sí | sí | **sí**, con la rueda | `Hold.java`, `Ghost.java` |
 | Selección por caja | sí | sí | A y B | `Selection.java`, `Wand.java` |
-| Selección mágica (bloques iguales vecinos) | sí | sí | no | servidor, sobre la captura |
-| Rellenar, reemplazar, borrar | sí | sí | reemplazar por paleta | `arquitectura.py` |
-| Formas (esfera, cilindro, cubo) | sí | sí | cubo, torre, arco | `arquitectura.py` |
-| Lápiz, camino | sí | sí | orden `line` | `arquitectura.py` |
-| Pinceles de terreno (elevar, suavizar, aplanar) | sí | no figura | no | nuevo |
+| Selección mágica (bloques iguales vecinos) | sí | sí | **sí** | `Editor.flood` |
+| Reemplazar, borrar | sí | sí | **sí** | `Editor.swap` |
+| Formas (esfera, cilindro, cubo) | sí | sí | **sí**, seis | `Editor.filled` |
+| Lápiz, goma | sí | sí | **sí** | `Brush.ball` |
+| Pinceles de terreno (elevar, suavizar, aplanar) | sí | no figura | **sí** | `Brush.java` |
 | Bosques | esparcir | sí | orden `arbol` | `paisaje.py` |
-| Cámara libre con paneles | sí | noclip | no | cliente, nuevo |
-| Guardar y cargar `.schematic` | sí | sí | no | nuevo |
+| Cámara libre | sí | noclip | **sí**, tecla G | `Camera.java` |
+| Guardar y cargar `.schematic` | sí | sí | **sí**, y lee `.litematic` | `Schematic.java` |
 | Alcance largo, colocar en el aire, reemplazar al clic | no figura | sí | no | servidor, con permiso |
 
 ## Lo que OBRA suma
@@ -42,13 +42,16 @@ OBRA es MIT y público. **No se descompila ni se copia código, texturas ni text
 
 Cada paso se puede usar solo y se sube cuando pasa `verificar.sh`.
 
-1. **Editar piezas sin IA.** Botones en Piezas: mover en los tres ejes, girar, espejar, duplicar, borrar. Las órdenes ya existen. Cero tokens y respuesta inmediata.
-2. **Formas y reemplazo.** Esfera, cilindro, cúpula y "cambiar este material por este otro" en la obra.
-3. **Selección mágica** y pedir a la IA sólo sobre lo seleccionado.
-4. **Flechas 3D** sobre el holograma, con la rueda o arrastrando.
-5. **Guardar y cargar `.schematic`.** El formato es público.
-6. **Pinceles de terreno.** Requiere decidir qué bloques naturales se pueden tocar. Hoy se protegen a propósito.
-7. **Cámara libre y paneles.** Va último: es lo más grande y lo que menos se puede probar sin abrir el juego.
+1. ~~Editar piezas sin IA.~~ Hecho en 2.3.0.
+2. ~~Formas y reemplazo.~~ Hecho en 2.3.0.
+3. ~~Selección mágica.~~ Hecho en 2.3.0. "Pedir cambio" manda a la IA sólo la pieza elegida.
+4. ~~Flechas 3D con la rueda.~~ Hecho en 2.3.0. Arrastrar con el mouse queda para la cámara libre.
+5. ~~Guardar y cargar `.schematic`.~~ Hecho en 2.3.0. Falta redstone, puertas y bloques con datos.
+6. ~~Pinceles de terreno.~~ Hecho en 2.3.0.
+7. ~~Cámara libre.~~ Hecho en 2.3.0.
+8. **Constructor rápido.** Alcance largo, colocar en el aire, reemplazar al clic, cuentagotas y simetría.
+9. **Copiar y pegar a mano.** Tomar una pieza y pegarla varias veces, con giro.
+10. **Líneas, caminos y muros** entre puntos marcados.
 
 ## Reglas para cada herramienta
 

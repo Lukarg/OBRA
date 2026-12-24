@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="2.2.0";
+ public static final String VERSION="2.3.0";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -118,6 +118,12 @@ public class Obra {
     }
     channel.sendTo(out,job.player);return;
    }
+   if(job.replay!=null){
+    if(!job.replay.step(12000000L))return;
+    active=null;if(engine.s!=null)fill(r,engine);else history(r,engine);
+    r.message=(job.replay.undo?"Pincelada deshecha":"Pincelada rehecha")+(job.replay.kept>0?" · "+job.replay.kept+" bloques cambiados después quedaron como están":"");
+    channel.sendTo(out,job.player);return;
+   }
    if(job.dig!=null){
     if(tickDig(job,r))channel.sendTo(out,job.player);
     return;
@@ -131,9 +137,10 @@ public class Obra {
     }
    }
    if(active!=null){
-    if(engine.batch.step(384,4000000L)){
+    // A quarter of a tick. A house takes a blink and the server keeps its 20 ticks.
+    if(engine.batch.step(4096,12000000L)){
      active=null;fill(r,engine);
-     r.message=job.restore?"Restaurado":"Listo · "+r.count+" bloques";
+     r.message=job.restore?"Restaurado":job.message!=null?job.message:"Listo · "+Engine.blocks(r.count);
     }else{
      if(job.ticks++%10!=0)return;
      r.percent=engine.batch.percent();r.progress=true;r.paused=engine.batch.paused;r.message=engine.batch.status();
@@ -185,12 +192,12 @@ public class Obra {
  }
  static List<String> allowed(Properties c){return Arrays.asList(c.getProperty("player","").trim().split("\\s*,\\s*"));}
  static class Active {
-  WallJob wall; Sweep sweep;boolean designCapture;String mark;
+  WallJob wall; Sweep sweep;Brush.Replay replay;boolean designCapture;String mark;
   Excavation dig;
   final MinecraftServer server;final EntityPlayerMP player;final Engine engine;final String id;
   final WorldServer world;final Properties config;
   final long started=System.nanoTime();
-  int ticks,totalTicks;boolean cancel,restore;
+  int ticks,totalTicks;boolean cancel,restore;String message;
   Active(MinecraftServer srv,EntityPlayerMP p,Engine e,String key,Properties cfg){
    server=srv;player=p;engine=e;id=key;world=p.func_71121_q();config=cfg;restore=e.batch!=null&&e.batch.recovery;
   }
@@ -200,6 +207,13 @@ public class Obra {
    check(config.equals(now)&&player.func_184812_l_()&&server.func_71266_T()&&player.func_71121_q()==world&&
       server.func_71218_a(engine.dim)==world&&player.field_71093_bK==engine.dim,"Cambió la sesión o autorización");
   }
+ }
+ /** Works without A too, since brushes do not need one. */
+ static void history(Wire.Data r,Engine engine){
+  try{
+   Brush b=new Brush(engine);Engine.State s=engine.s;
+   r.canUndo=s!=null&&(s.prev!=null||s.wall!=null)||b.next(true)!=null;r.canRedo=engine.canRedo()||b.next(false)!=null;
+  }catch(IOException ignored){}
  }
  static void fill(Wire.Data r,Engine engine){
   Engine.State s=engine.s;r.built=Ring.completed(engine);
@@ -215,6 +229,7 @@ public class Obra {
   Path dir=engine.dir.resolve("excavaciones");
   r.digPending=Files.exists(dir.resolve("pending"));
   try{r.canDigUndo=!Excavation.head(dir.resolve("head")).isEmpty();}catch(IOException ignored){}
+  history(r,engine);
   r.a=s.a;r.b=s.b;r.mode=s.mode;r.count=s.wall==null?s.design.size():s.wallCount;r.dim=s.dim;
  }
  static String error(Exception ex){
@@ -263,7 +278,7 @@ public class Obra {
      check(p==active.player,"Otro jugador está usando Obra. Probá cuando termine");
      check(active.id.equals(q.id),"Ya hay una edición activa");
      if(active.wall!=null){active.wall.control(op);active.ticks=0;r.progress=true;return;}
-     check(active.engine.capture==null,"Leyendo terreno");
+     check(active.engine.capture==null&&active.replay==null,"Esperá un momento");
      if(active.sweep!=null&&("pausar".equals(op)||"retomar".equals(op)))active.sweep.paused="pausar".equals(op);
      else if(active.dig!=null&&("pausar".equals(op)||"retomar".equals(op)))active.dig.paused="pausar".equals(op);
      else if("pausar".equals(op))active.engine.batch.paused=true;
@@ -273,7 +288,10 @@ public class Obra {
     }
     int[] point=null;
     
-    if(op.equals("a")||op.equals("b")||op.equals("cima")){
+    if(!wand&&q.a!=null&&(op.equals("a")||op.equals("b"))){
+     check(q.dim==d&&q.a.length==3&&q.a[1]>=0&&q.a[1]<256&&w.func_175667_e(new BlockPos(q.a[0],q.a[1],q.a[2])),"Apuntá a un bloque cargado");
+     point=q.a;
+    }else if(op.equals("a")||op.equals("b")||op.equals("cima")){
      Vec3d eye=p.func_174824_e(1);
      Vec3d end;
      if(wand){
@@ -351,6 +369,18 @@ public class Obra {
     r.digPending=Files.exists(engine.dir.resolve("excavaciones/pending"));
     check(!r.digPending||"estado".equals(op)||"excRecuperar".equals(op),"Vaciar > Recuperar primero");
     check(!WallArchive.pending(engine)||"recuperar".equals(op)||"estado".equals(op),"Obra parcial. Usá /obra recuperar");
+    if("pincel".equals(op)){
+     check(q.id!=null&&q.dim==d,"Cambiaste de dimensión. Volvé a tomar el pincel");
+     check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
+     r.count=new Brush(engine).paint(q.message);r.message=Engine.blocks(r.count);return;
+    }
+    if(q.id!=null&&("deshacer".equals(op)||"rehacer".equals(op))&&!Files.exists(engine.dir.resolve("pending"))){
+     Path stroke=new Brush(engine).next("deshacer".equals(op));
+     if(stroke!=null){
+      Active job=new Active(server,p,engine,q.id,c);
+      job.replay=new Brush.Replay(engine,stroke,"deshacer".equals(op));active=job;r.progress=true;return;
+     }
+    }
     if(WallJob.handles(engine,op)){
      Active job=new Active(server,p,engine,q.id,c);
      job.wall=new WallJob(engine,q);active=job;r.progress=true;return;
@@ -404,7 +434,27 @@ public class Obra {
      if(problem!=null){fill(r,engine);r.message=problem;return;}
      op="ver";
     }
-    if(engine.s!=null&&engine.s.ring!=null)check(!Arrays.asList("proponer","disenar","pieza").contains(op),"Cerrá el perímetro para usar el taller");
+    if(engine.s!=null&&engine.s.ring!=null)check(!Arrays.asList("proponer","disenar","pieza","editar").contains(op),"Cerrá el perímetro para usar el taller");
+    if("cargar".equals(op)){
+     check(q.id!=null,"Usá el panel");Editor.load(engine,q.plan);
+     r.count=q.plan.blocks.size();r.message=r.count+" bloques listos para colocar";return;
+    }
+    if("editar".equals(op)&&engine.s==null&&Editor.opening(q.message)!=null){
+     int[] here=Editor.opening(q.message);check(engine.inside(here),"Fuera de la zona permitida");
+     engine.g.extend();engine.run("a",here,p.field_70177_z,p.field_70125_A);
+    }
+    if("editar".equals(op)&&q.message!=null&&q.message.matches("guardar [a-z0-9_]{1,20}")){
+     check(q.id!=null&&engine.s!=null,"Primero marcá A");
+     r.ghost=Diff.FILE+Diff.pack(new Editor(engine,q.message).group(q.message.substring(8)));
+     fill(r,engine);r.message=q.message.substring(8);return;
+    }
+    if("editar".equals(op)){
+     check(q.id!=null&&engine.s!=null&&!Files.exists(engine.dir.resolve("pending")),"Revisá la selección o recuperá");
+     Editor editor=new Editor(engine,q.message);
+     if(Editor.instant(q.message)){r.message=editor.rename();fill(r,engine);return;}
+     Engine.Plan plan=editor.plan();
+     engine.validatePlan(plan);Engine.save(engine.box.resolve("plan.json"),plan);op="ver";
+    }
     if("pieza".equals(op)||"restaurar".equals(op)){
      check(engine.s!=null&&!Files.exists(engine.dir.resolve("pending")),"Revisá la selección o recuperá");
      Engine.Plan plan="pieza".equals(op)?engine.piece(q.message):engine.reset();
@@ -414,6 +464,7 @@ public class Obra {
      check(q.id!=null&&engine.s!=null&&q.plan!=null&&!q.plan.undo&&q.plan.blocks!=null&&
        !q.plan.blocks.isEmpty(),"El diseño no tiene bloques.");
      check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
+     Editor.complete(engine.s,q.plan);
      engine.validatePlan(q.plan);WallArchive.replaceDraft(engine,null);
      Engine.save(engine.box.resolve("plan.json"),q.plan);
      op="ver";
@@ -424,8 +475,8 @@ public class Obra {
     }
     boolean capture="disenar".equals(op);
     if(capture)op="capturar";
-    if(op.equals("estado")&&engine.s==null){r.message="Apuntá a un bloque y marcá A";return;}
-    boolean edit=op.equals("confirmar")||op.equals("deshacer")||op.equals("recuperar");
+    if(op.equals("estado")&&engine.s==null){history(r,engine);r.message="Apuntá a un bloque y marcá A";return;}
+    boolean edit=op.equals("confirmar")||op.equals("deshacer")||op.equals("rehacer")||op.equals("recuperar");
     check(!edit||q.id!=null,"Para editar usá el cliente Obra 2.0");
     if(q.id!=null&&engine.beginCapture(op,point,p.field_70177_z,p.field_70125_A)){
      active=new Active(server,p,engine,q.id,c);active.designCapture=capture;
@@ -436,7 +487,7 @@ public class Obra {
     r.message=engine.run(op,point,p.field_70177_z,p.field_70125_A);
     if(wand)r.message=op.toUpperCase(Locale.ROOT)+" marcada en "+Arrays.toString(point)+("a".equals(op)?" · Clic derecho para B":" · Selección lista");
     if(engine.batch!=null){
-     active=new Active(server,p,engine,q.id,c);r.progress=true;return;
+     active=new Active(server,p,engine,q.id,c);active.message="deshacer".equals(op)?"Deshecho":"rehacer".equals(op)?"Rehecho":null;r.progress=true;return;
     }
     if(q.id!=null){
 
@@ -446,6 +497,7 @@ public class Obra {
      if(op.equals("ver")){
       Engine.Tx tx=Engine.load(engine.dir.resolve("review"),Engine.Tx.class);
       r.review=tx.review;r.footprint=Bounds.of(tx.after.design.keySet());
+      if(q.shape)r.ghost=Diff.encode(tx.before,tx.after);
      }
     }
     }finally{if(active==null||active.engine!=engine)engine.g.release();}

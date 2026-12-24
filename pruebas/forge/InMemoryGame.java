@@ -163,6 +163,15 @@ final class InMemoryGame extends Obra.Proxy {
   void clearGhost(){ghost=null;}
   void drawGhost(WallView v){ghost=v;}
   void clearText(){}
+  int[][] cells;
+  void drawShape(int[][] c){cells=c;}
+  void take(Hold h){hold=h;}
+  int[] target(){return null;}
+  float yaw(){return 0;}
+  void brushFailed(){}
+  Path files(){return Paths.get("schematics");}
+  String resolve(java.util.Map<String,Object> s){return null;}
+  String seen(){return null;}
   void step()throws Exception{
    client.checkException();remote.checkException();
    if(Obra.active!=null)MinecraftForge.EVENT_BUS.post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
@@ -228,6 +237,51 @@ final class InMemoryGame extends Obra.Proxy {
   app.send("deshacer");app.settle();compare(initial,nbt,"Falló deshacer la cama");
   check(world.func_175625_s(new BlockPos(48,65,50))==null,"Quedaron datos de la cama");
   System.out.println("PASS camas reales, media cama rechazada, giro y dos deshacer");
+ }
+ void order(Desktop app,String what,boolean moves)throws Exception{
+  // In the hand nothing is written until the click. A button applies at once.
+  int[] was=snapshot();app.cells=null;app.hold=Hold.move("prueba");app.edit(what);app.settle();app.hold=null;
+  check(Arrays.equals(was,snapshot()),"Escribió antes de confirmar: "+what);
+  check((app.review!=null&&app.cells!=null)==moves,what+" · "+app.info);
+  if(moves)app.commit();
+ }
+ /** By hand and without AI: a shape, stairs somebody else built, both moved and undone in the real game. */
+ void editor(Desktop app,Object nbt)throws Exception{
+  use(player);app=new Desktop();
+  for(int x=60;x<63;x++)for(int y=65;y<67;y++)set(x,y,60,y==66?53:5,y==66?2:0);
+  int[] start=snapshot();app.click(0,48,64,48);
+  order(app,"forma cupula 98:0 9 5 1 40 64 40",true);check(app.cells.length>60,"Cúpula chica");int[] dome=snapshot();
+  order(app,"repetir cupula_1 1 0 0",true);int[] twin=snapshot();app.edit("mover cupula_2 0 3 1");app.settle();check(app.review==null&&!Arrays.equals(twin,snapshot()),"El botón no aplicó: "+app.info);
+  app.send("deshacer");app.settle();compare(twin,nbt,"Falló deshacer el botón: "+app.info);check(app.site.canRedo,"Sin rehacer");
+  app.send("rehacer");app.settle();check(!Arrays.equals(twin,snapshot())&&!app.site.canRedo,"No rehizo: "+app.info);
+  app.edit("mover cupula_1 0 -1 0");app.settle();check(app.review==null&&app.info.contains("Ocupado"),"Atravesó el piso: "+app.info);
+  app.send("todo");app.settle();
+  order(app,"separar 61 65 60",false);order(app,"separar 61 66 60",false);order(app,"unir seleccion_2 seleccion_1",false);
+  check(Arrays.asList(app.site.pieces).contains("seleccion_1"),"Falta la pieza tomada");
+  order(app,"girar seleccion_1 90",true);
+  net.minecraft.block.state.IBlockState st=world.func_180495_p(new BlockPos(61,66,59));
+  check(st.func_177230_c().func_176201_c(st)==1&&world.func_175623_d(new BlockPos(60,66,60)),"No giró la escalera tomada · "+st);
+  for(int i=0;i<3;i++){app.send("deshacer");app.settle();}
+  compare(dome,nbt,"Falló deshacer lo tomado: "+app.info);
+  app.send("deshacer");app.settle();compare(start,nbt,"Falló deshacer la cúpula: "+app.info);
+  for(int x=60;x<63;x++)for(int y=65;y<67;y++)set(x,y,60,0,0);
+  // One drag with a brush, next to the chest and the water, taken back as a single step.
+  int[] ground=snapshot();
+  for(int i=0;i<12;i++){app.order="pincel subir 8 9 30 "+(65+i/3)+" 34 1:0 77";app.send("pincel");app.settle();}
+  check(!Arrays.equals(ground,snapshot())&&app.site.canUndo,"No subió el terreno: "+app.info);
+  app.send("deshacer");app.settle();compare(ground,nbt,"Falló deshacer el pincel: "+app.info);
+  app.send("rehacer");app.settle();check(!Arrays.equals(ground,snapshot()),"No rehizo el pincel");app.send("deshacer");app.settle();compare(ground,nbt,"Falló deshacer otra vez");
+  // A file bigger than one packet.
+  Engine.Plan file=new Engine.Plan();file.token="archivo";file.blocks=new TreeMap<>();
+  for(int i=0;i<1200;i++)file.blocks.put(i%10+","+i/100+","+i/10%10,i%3==0?"98:0":"5:1");
+  app.loaded=new Schematic();app.loaded.w=10;app.loaded.h=12;app.loaded.l=10;app.loaded.blocks.putAll(file.blocks);app.loadedName="Cubo.schematic";
+  app.send("cargar",file);app.settle();check(app.hold!=null&&"cubo".equals(app.hold.file),"No llegó el archivo: "+app.info);
+  String place=app.hold.order(new int[]{48,64,48});app.hold=null;app.edit(place);app.settle();
+  check(app.site.count>=1200,"No colocó el archivo: "+app.info);app.edit("guardar cubo_1");app.settle();
+  Path saved=Paths.get("schematics/cubo_1.schematic");for(int i=0;i<200&&!Files.exists(saved);i++)Thread.sleep(20);
+  try(java.io.InputStream in=Files.newInputStream(saved)){check(Schematic.read(in,m->null).blocks.equals(file.blocks),"El archivo guardado es otro");}
+  app.send("deshacer");app.settle();compare(ground,nbt,"Falló deshacer el archivo: "+app.info);
+  System.out.println("PASS editor a mano, holograma, bloques tomados del mundo, pincel, archivo, deshacer y rehacer");
  }
  void bed(int x,int z,int meta){
   BlockPos p=new BlockPos(x,65,z);net.minecraft.block.state.IBlockState st=world.func_180495_p(p);
@@ -310,6 +364,7 @@ final class InMemoryGame extends Obra.Proxy {
   }
   System.out.println("PASS casa, rotación de 90 grados y dos deshacer sobre el mismo suelo");
   beds(app,initial,nbt);
+  editor(app,nbt);
   twoPlayers(initial,nbt);
   System.out.println("PASS Taller + Forge · "+received+" paquetes · A/B, chat en frío, Python, vista, reconexión, tres revisiones, agua, cofre y tres deshacer");
  }

@@ -87,6 +87,37 @@ final class Selection {
   }
   GL11.glEnd();
  }
+ /** Brush edge. On the ground it follows the relief. */
+ static void ring(Minecraft mc,int[] c,int r,boolean ball){
+  RenderManager camera=mc.func_175598_ae();
+  GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);GL11.glPushMatrix();
+  try{
+   GL11.glTranslated(c[0]+.5-camera.field_78730_l,-camera.field_78731_m,c[2]+.5-camera.field_78728_n);
+   GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);GL11.glDisable(GL11.GL_FOG);GL11.glDisable(GL11.GL_DEPTH_TEST);
+   GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+   GL11.glLineWidth(2.5f);GL11.glColor4f(1,.74f,.3f,.95f);
+   for(int axis=0;axis<(ball?3:1);axis++){
+    GL11.glBegin(GL11.GL_LINE_LOOP);
+    for(int i=0;i<64;i++){
+     double a=Math.PI*i/32,u=(r-(ball?.5:0))*Math.cos(a),v=(r-(ball?.5:0))*Math.sin(a);
+     if(ball)GL11.glVertex3d(axis==1?0:u,c[1]+.5+(axis==0?0:axis==1?u:v),axis==2?0:v);
+     else GL11.glVertex3d(u,floor(mc,(int)Math.floor(c[0]+.5+u),c[1],(int)Math.floor(c[2]+.5+v))+1.06,v);
+    }
+    GL11.glEnd();
+   }
+  }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
+ }
+ static int floor(Minecraft mc,int x,int y,int z){
+  for(int d=0;d<=16;d++)for(int s=-1;s<=1;s+=2){
+   int at=y+d*s;if(at<1||at>254)continue;
+   if(solid(mc,x,at,z)&&!solid(mc,x,at+1,z))return at;
+  }
+  return y;
+ }
+ static boolean solid(Minecraft mc,int x,int y,int z){
+  net.minecraft.block.material.Material m=mc.field_71441_e.func_180495_p(new net.minecraft.util.math.BlockPos(x,y,z)).func_185904_a();
+  return m.func_76220_a()&&m!=net.minecraft.block.material.Material.field_151584_j&&m!=net.minecraft.block.material.Material.field_151575_d;
+ }
  static void outline(int[] b,int rgb,float alpha,boolean grid){
   if(b==null||b.length!=6)return;
   double x=b[0]-.008,y=b[1]-.008,z=b[2]-.008,X=b[3]+1.008,Y=b[4]+1.008,Z=b[5]+1.008;

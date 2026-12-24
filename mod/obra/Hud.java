@@ -12,7 +12,7 @@ final class Hud {
   int state=c.busy()?ACCENT:c.review!=null?OK:LINE;
   rect(x,y,w,HudPosition.H,0xe62b2a27);rect(x,y,w,16,0xe61f1e1c);rect(x,y,2,HudPosition.H,state);
   icon(HOUSE,x+7,y+4,ACCENT);text(f,"OBRA",x+20,y+4,32,TEXT);
-  text(f,c.site.ring!=null?"Tramo "+(c.site.ring[4]+1)+"/"+Ring.count(c.site.ring):c.model.isEmpty()?"Automático":c.model,x+56,y+4,w-62,SOFT);
+  text(f,c.hold!=null?c.hold.title():c.site.ring!=null?"Tramo "+(c.site.ring[4]+1)+"/"+Ring.count(c.site.ring):c.model.isEmpty()?"Automático":c.model,x+56,y+4,w-62,SOFT);
   text(f,!c.busy()&&!c.usage.isEmpty()&&c.now()/3500%2==1?c.usage:c.status(),x+8,y+21,w-14,c.review!=null?ACCENT:TEXT);
   Client.Bar[] rows=c.account.bars;
   if(c.editing()){text(f,c.paused?"En pausa":"Colocando "+c.percent+"%",x+8,y+34,w-14,SOFT);bar(x+8,y+46,w-16,c.percent,ACCENT);}

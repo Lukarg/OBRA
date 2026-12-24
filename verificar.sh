@@ -4,7 +4,7 @@ set -uo pipefail
 cd "$(dirname "$(realpath "$0")")"
 export PRISM="${PRISM:-$HOME/.local/share/PrismLauncher}" PYTHONPATH="$PWD/puente"
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+rm -rf build/tmp;trap 'rm -rf "$tmp" build/tmp' EXIT
 export HOME="$tmp"
 mkdir -p build/pruebas
 prueba(){
@@ -37,6 +37,9 @@ py=pruebas/python
   prueba foto bash pruebas/foto.sh
   prueba tarea bash pruebas/tarea.sh
   for t in inicio direccion claude cupo profile etapas pedir volumen croquis arquitectura proyecto texturas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
+  prueba editor bash pruebas/editor.sh
+  prueba pinceles bash pruebas/unidad.sh BrushTest
+  prueba archivos bash pruebas/unidad.sh SchematicTest
   for t in Safety NatureTest BatchTest DigTest SweepTest RingTest HeightTest WideTest WallLab WallTxTest WallBandTest; do prueba $t bash pruebas/unidad.sh $t; done
   prueba red bash pruebas/unidad.sh WireTest build/fixture.json
   if [[ -f pruebas/privado/hueco.json ]]; then prueba paquetes bash pruebas/unidad.sh WireTest pruebas/privado/hueco.json; fi

@@ -4,7 +4,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
-- [ ] **Probarlo jugando.** Nunca se probó en una partida real, sólo en laboratorio. Marcar A y B, pedir una muralla, confirmar y deshacer.
+- [ ] **Probarlo jugando.** El cliente real ya se probó con guiones, falta una persona. Probar Piezas, Terreno y las teclas Z, Y y V. Marcar A y B, pedir una muralla, confirmar y deshacer.
 - [ ] Agregar el UUID de Lukarg a `obra.properties` y a la lista blanca, y probar los dos conectados.
 - [ ] Probar el panel con Codex y con Claude (O → Cuenta → Modelo).
 - [ ] Anotar acá abajo lo que falle.
@@ -17,8 +17,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Más adelante
 
+- [ ] Redstone, puertas, tolvas y cofres vacíos en los archivos `.schematic` y `.litematic`. Hoy se omiten.
 - [ ] Murallas en terreno plano, sin un hueco excavado.
-- [ ] Repetir y mover edificios enteros ya construidos.
 - [ ] Pruebas automáticas en GitHub.
 - [ ] Interiores: paredes que dividan ambientes grandes y naves de doble altura.
 
@@ -30,6 +30,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.3.0: editar piezas y formas a mano, pinceles de terreno, archivos `.schematic` y `.litematic`, cámara libre, holograma con bloques reales, rehacer y teclas rápidas (themortamc)
 - [x] OBRA 2.2.0: croquis en unos 3 segundos, escaleras que se suben sin saltar, interiores amueblados con camas reales (themortamc)
 - [x] OBRA 2.1.0: edificios coherentes por volúmenes, árboles grandes naturales, plano con formas reales y Piezas en la barra (themortamc)
 - [x] Varios jugadores, cada uno con su proyecto (themortamc)

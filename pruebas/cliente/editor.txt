@@ -1,0 +1,31 @@
+chat /time set 6000
+chat /gamerule doDaylightCycle false
+chat /tp 0 24 -26 0 35
+volar
+esperar 30
+mirar 0 40
+obra a
+obra pedir casa de prueba 1
+esperar 20
+decir
+foto casa_holo
+confirmar
+decir
+medir mover todo 20 0 0
+esperar 10
+decir
+medir girar todo 90
+esperar 10
+foto casa_giro
+decir
+panel
+clic Piezas
+clic Todo
+clic Rueda
+mirar 90 10
+rueda 26
+mirar 0 35
+esperar 14
+decir
+foto casa_flechas
+soltar

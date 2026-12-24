@@ -31,6 +31,8 @@ class MouseTest {
  RayTraceResult field_71476_x=new RayTraceResult();
  int field_71093_bK;
  String pending,op;
+ Object camera;MouseTest site=this;int count;void send(String s){}
+ Hold hold;boolean held(MouseEvent e){return false;}
  boolean busy(){return blocked;} void note(String msg){}
  void send(String action,Object plan,Wand click){op=action;pending="sent";blocked=true;}
 JAVA

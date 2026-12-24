@@ -25,14 +25,23 @@ public final class Client extends Workshop {
  }
  static final Path PREF=Paths.get("config","obra2-client.properties");
  final Minecraft mc=Minecraft.func_71410_x();
- final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra");
+ final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra"),again=new KeyBinding("Obra - Última herramienta",47,"Obra"),undo=new KeyBinding("Obra - Deshacer",44,"Obra"),redo=new KeyBinding("Obra - Rehacer",21,"Obra"),fly=new KeyBinding("Obra - Cámara libre",34,"Obra");
  Profile account=new Profile();
  void toggleAxe(){
-  axe=!axe;queuedB=null;enabled=true;
+  axe=!axe;queuedB=null;hold=null;enabled=true;
   note(axe?"Hacha de madera · Izquierdo A / Derecho B":"Hacha de Obra desactivada");
  }
  @SubscribeEvent(priority=net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
  public void mouse(MouseEvent event){
+  if(held(event))return;
+  // From the camera a normal click would break or place something the player is not looking at.
+  if(camera!=null){
+   if(event.getButton()<0||!event.isButtonstate())return;
+   event.setCanceled(true);
+   if(!axe||event.getButton()>1||busy())return;
+   if(event.getButton()==0&&site.count>0)note("Hay una obra activa. Usá A en el panel para iniciar otra");else send(event.getButton()==0?"a":"b");
+   return;
+  }
   if(!axe||mc.field_71439_g==null)return;
   int button=event.getButton();
   if(!Wand.handles(axe,mc.field_71462_r==null&&mc.field_71415_G,
@@ -57,7 +66,7 @@ public final class Client extends Workshop {
  final HudPosition hud=new HudPosition();
  boolean pinned=false,loading=false,enabled=false;
  public void init(){
-  ClientRegistry.registerKeyBinding(key);MinecraftForge.EVENT_BUS.register(this);
+  for(KeyBinding k:new KeyBinding[]{key,again,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
   Properties p=new Properties();
   try(InputStream in=Files.newInputStream(PREF)){
    p.load(in);palette.load(p);model=p.getProperty("model","");
@@ -75,10 +84,86 @@ public final class Client extends Workshop {
   catch(IOException e){info="No se guardaron las preferencias";}
  }
  WallGhost ghost;
- void clearGhost(){if(ghost!=null){ghost.release();ghost=null;}}
+ Ghost shape;
+ void clearGhost(){if(ghost!=null){ghost.release();ghost=null;}if(shape!=null){shape.release();shape=null;}}
+ @Override void drawShape(int[][] cells){if(shape!=null)shape.release();shape=new Ghost(mc.field_71441_e,cells);}
+ long lastEdit,stroke;boolean painting;double far;
+ int[] aim(){
+  if(!hold.ball()||!painting)return target();
+  net.minecraft.util.math.Vec3d p=eye().func_178787_e(mc.field_71439_g.func_70676_i(1).func_186678_a(far));
+  return new int[]{(int)Math.floor(p.field_72450_a),(int)Math.floor(p.field_72448_b),(int)Math.floor(p.field_72449_c)};
+ }
+ Camera camera;
+ @Override boolean far(){return camera!=null;}
+ net.minecraft.util.math.Vec3d eye(){return camera!=null?new net.minecraft.util.math.Vec3d(camera.field_70165_t,camera.field_70163_u,camera.field_70161_v):mc.field_71439_g.func_174824_e(1);}
+ void camera(){
+  if(camera!=null){camera.stop();camera=null;note("Cámara normal");return;}
+  if(mc.field_71439_g==null)return;
+  if(!mc.field_71439_g.field_71075_bZ.field_75098_d){note("La cámara libre es para modo creativo");return;}
+  camera=Camera.start(mc);mc.func_147108_a(null);note("Cámara libre · Tu jugador queda quieto · "+net.minecraft.client.settings.GameSettings.func_74298_c(fly.func_151463_i())+" vuelve");
+ }
+ @SubscribeEvent public void view(EntityViewRenderEvent.CameraSetup e){
+  if(camera==null||mc.field_71439_g==null)return;
+  camera.turn();if(mc.field_71474_y.field_74320_O==0){e.setYaw(mc.field_71439_g.field_70177_z+180);e.setPitch(mc.field_71439_g.field_70125_A);}
+ }
+ @SubscribeEvent public void hand(RenderHandEvent e){if(camera!=null)e.setCanceled(true);}
+ /** Block under the crosshair, far beyond arm's reach. */
+ @Override int[] target(){
+  if(mc.field_71439_g==null)return null;
+  net.minecraft.util.math.Vec3d eye=eye();
+  RayTraceResult hit=mc.field_71441_e.func_147447_a(eye,eye.func_178787_e(mc.field_71439_g.func_70676_i(1).func_186678_a(camera==null?100:200)),false,false,true);
+  if(hit==null||hit.field_72313_a!=RayTraceResult.Type.BLOCK)return null;
+  BlockPos p=hit.func_178782_a();return new int[]{p.func_177958_n(),p.func_177956_o(),p.func_177952_p()};
+ }
+ @Override Path files(){return Paths.get("schematics");}
+ @Override String resolve(Map<String,Object> state){
+  net.minecraft.block.Block b=net.minecraft.block.Block.func_149684_b(String.valueOf(state.get("Name")));if(b==null)return null;
+  net.minecraft.block.state.IBlockState s=b.func_176223_P();
+  if(state.get("Properties") instanceof Map)for(Map.Entry<?,?> p:((Map<?,?>)state.get("Properties")).entrySet())s=with(s,String.valueOf(p.getKey()),String.valueOf(p.getValue()));
+  return net.minecraft.block.Block.func_149682_b(b)+":"+b.func_176201_c(s);
+ }
+ private static <T extends Comparable<T>> net.minecraft.block.state.IBlockState with(net.minecraft.block.state.IBlockState s,String name,String value){
+  @SuppressWarnings("unchecked") net.minecraft.block.properties.IProperty<T> p=(net.minecraft.block.properties.IProperty<T>)s.func_177230_c().func_176194_O().func_185920_a(name);
+  if(p==null)return s;
+  com.google.common.base.Optional<T> v=p.func_185929_b(value);return v.isPresent()?s.func_177226_a(p,v.get()):s;
+ }
+ String waiting;long still;
+ @Override void brushFailed(){painting=false;}
+ @Override float yaw(){return mc.field_71439_g==null?0:mc.field_71439_g.field_70177_z;}
+ @Override String seen(){
+  int[] t=target();if(t==null)return null;
+  net.minecraft.block.state.IBlockState s=mc.field_71441_e.func_180495_p(new BlockPos(t[0],t[1],t[2]));
+  String v=net.minecraft.block.Block.func_149682_b(s.func_177230_c())+":"+s.func_177230_c().func_176201_c(s);
+  return Engine.material(v)||Brush.GROUND.contains(v)?v:null;
+ }
+ @Override void take(Hold h){
+  if(busy())return;
+  clearGhost();preview=null;review=null;hold=last=h;sent=null;painting=false;enabled=true;mc.func_147108_a(null);
+  if(h.brush>=0&&site.anchor==null)send("estado");
+  note(h.file!=null?"Rueda gira · Shift+rueda sube o baja · Derecho coloca · Izquierdo suelta":h.brush>=0?"Derecho pinta · Rueda radio · Shift+rueda fuerza · Izquierdo suelta":h.piece!=null?"Rueda mueve hacia donde mirás · Derecho confirma · Izquierdo suelta":"Rueda cambia el tamaño · Derecho coloca · Izquierdo suelta");
+ }
+ Hold last;
+ void drop(){hold=null;painting=false;sent=null;clearGhost();review=null;note("Mano libre");}
+ /** True when the hand tool used the event. */
+ boolean held(MouseEvent event){
+  if(hold==null||mc.field_71439_g==null||mc.field_71462_r!=null)return false;
+  int button=event.getButton();
+  if(event.getDwheel()!=0){hold.wheel(event.getDwheel()>0?1:-1,mc.field_71439_g.field_70177_z,mc.field_71439_g.field_70125_A,mc.field_71439_g.func_70093_af());if(hold.brush>=0){tools.radius=hold.w;tools.power=hold.h;}}
+  else if(button==1&&!event.isButtonstate()){painting=false;return false;}
+  else if(button!=0&&button!=1||!event.isButtonstate())return false;
+  else if(button==0)drop();
+  else if(hold.brush>=0){
+   // The pencil keeps the distance of the first click, or it would climb onto its own line.
+   int[] at=target();far=at==null?12:eye().func_72438_d(new net.minecraft.util.math.Vec3d(at[0]+.5,at[1]+.5,at[2]+.5))-(hold.brush==7?1:0);
+   stroke=now();painting=true;
+  }
+  else if(busy()||review==null)note("Esperá la vista previa");
+  else{boolean again=hold.piece==null;send("confirmar");if(!again)hold=null;}
+  event.setCanceled(true);return true;
+ }
  void rememberLook(){
   if(mc.field_71439_g==null)return;
-  net.minecraft.util.math.Vec3d pos=mc.field_71439_g.func_174824_e(1),dir=mc.field_71439_g.func_70676_i(1);
+  net.minecraft.util.math.Vec3d pos=eye(),dir=mc.field_71439_g.func_70676_i(1);
   look=new double[]{pos.field_72450_a,pos.field_72448_b,pos.field_72449_c,dir.field_72450_a,dir.field_72448_b,dir.field_72449_c};
  }
  void open(){
@@ -91,28 +176,47 @@ public final class Client extends Workshop {
  @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;
   Object current=mc.func_147114_u();
+  if(mc.field_71439_g==null)camera=null;
   if(session!=current||mc.field_71439_g!=null&&mc.field_71439_g.field_71093_bK!=dimension){
    if(mc.field_71439_g!=null)dimension=mc.field_71439_g.field_71093_bK;
    if(session!=current)axe=false;queuedB=null;
    showDig=false;dig=new DigSpec();
    if(task!=null)task.pause();task=null;resuming=false;
-   clearGhost();draft=null;rendering=null;deferred=null;wallRequest=false;wallBrief=null;look=null;usage="";session=current;preview=null;download=new Wire.Download();site=new Wire.Data();pending=null;running=false;enabled=false;review=null;
+   clearGhost();hold=null;draft=null;rendering=null;deferred=null;wallRequest=false;wallBrief=null;look=null;usage="";session=current;preview=null;download=new Wire.Download();site=new Wire.Data();pending=null;running=false;enabled=false;review=null;
    request=null;pendingPhoto=null;wantScreen=false;text="";phase="";visible=0;info="Buscando selección";
   }
   if(mc.field_71439_g==null)return;
   if(review!=null&&mc.field_71462_r instanceof Panel)checkDraft();
+  if(mc.field_71462_r!=null)painting=false;
+  if(hold!=null&&hold.brush>=0){
+   int[] at=painting&&!busy()&&now()-lastEdit>70?aim():null;
+   if(at!=null){lastEdit=now();order=hold.stroke(at,stroke);send("pincel");}
+  }else if(hold!=null&&mc.field_71462_r==null&&!busy()&&now()-lastEdit>250){
+   String next=hold.order(target());
+   // While the aim still moves, asking would only pile up previews. A big file waits longer.
+   if(!Objects.equals(next,waiting)){waiting=next;still=now();}
+   if(next!=null&&!next.equals(sent)&&now()-still>(hold.count>8000?300:60)){sent=next;lastEdit=now();edit(next);}
+  }
+  while(fly.func_151468_f())if(mc.field_71462_r==null)camera();
+  if(camera!=null){if(camera.lost()){camera.stop();camera=null;}else camera.fly();}
   if(pinned&&!enabled){enabled=true;profile(false);}
   if(key.func_151468_f()&&mc.field_71462_r==null)open();
+  while(again.func_151468_f())if(mc.field_71462_r==null&&!busy()){if(hold!=null)drop();else if(last!=null)take(last.piece==null?last:Hold.move(last.piece));else note("Todavía no usaste ninguna herramienta");}
+  while(undo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canUndo&&enabled)send("deshacer");
+  while(redo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canRedo&&enabled)send("rehacer");
   if(wantScreen&&now()>expiry){wantScreen=false;note("Vista no disponible. Activá la interfaz o desactivá Visión.");}
   if(pending!=null&&now()>expiry){pending=null;deferred=null;pendingPhoto=null;running=false;note("Sin respuesta. Revisá Obra 2.0 en el servidor.");}
   if(enabled&&(pinned||mc.field_71462_r instanceof Panel||running)&&now()-lastProfile>90000)profile(false);
  }
  @SubscribeEvent public void selection(RenderWorldLastEvent e){
-  if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u()){Selection.draw(mc,site,showDig?dig:null);if(ghost!=null&&review!=null&&!showDig&&site.dim==dimension)ghost.draw(mc);}
+  if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u()){Selection.draw(mc,site,showDig?dig:null);if(ghost!=null&&review!=null&&!showDig&&site.dim==dimension)ghost.draw(mc);
+   if(hold!=null&&hold.brush>=0){int[] at=aim();if(at!=null)Selection.ring(mc,at,hold.w,hold.ball());}
+   if(shape!=null&&(review!=null||hold!=null)&&!showDig&&site.dim==dimension)
+    shape.draw(mc,hold==null||hold.piece==null?null:Hold.toward(mc.field_71439_g.field_70177_z,mc.field_71439_g.field_70125_A));}
  }
  @SubscribeEvent public void draw(RenderGameOverlayEvent.Post e){
   if(enabled&&e.getType()==RenderGameOverlayEvent.ElementType.ALL&&mc.field_71462_r==null&&
-     (pinned||busy()||now()<visible))Hud.draw(this);
+     (pinned||hold!=null||busy()||now()<visible))Hud.draw(this);
  }
  @SubscribeEvent public void chat(ClientChatEvent e){
   String s=e.getMessage().trim();
@@ -125,8 +229,10 @@ public final class Client extends Workshop {
   if(Excavation.isJob(a[1])){note("Usá la pestaña Vaciar");return;}
   switch(a[1]){
    case "hacha":toggleAxe();break;
+   case "camara":camera();break;
    case "vaciar":showDig=true;open();break;
    case "pieza":if(a.length==3&&!busy()){piece=a[2];send("pieza");}else note("Usá /obra pieza nombre");break;
+   case "editar":if(a.length==3&&!busy())edit(a[2]);else note("Usá /obra editar mover torre 3 0 0");break;
    case "pausar":pauseDesign();break;
    case "retomar":resumeDesign(null);break;
    case "pedir":rememberLook();if(a.length==3)ask(a[2]);else open();break;
@@ -139,7 +245,7 @@ public final class Client extends Workshop {
  }
  void note(String msg){
   info=msg;visible=now()+9000;
-  if(mc.field_71439_g!=null&&!(mc.field_71462_r instanceof Panel))
+  if(hold==null&&mc.field_71439_g!=null&&!(mc.field_71462_r instanceof Panel))
    mc.field_71439_g.func_145747_a(new TextComponentString("§bObra §8» §f"+msg));
  }
  @SubscribeEvent public void screenshot(RenderGameOverlayEvent.Pre e){

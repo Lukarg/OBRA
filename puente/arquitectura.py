@@ -38,12 +38,12 @@ def ground(v):
 
 def transform(v,op):
     i,m=map(int,v.split(':'))
-    if i in STAIRS or i==96:
+    if i in STAIRS or i in (96,167):
         table={'r':[2,3,1,0],'x':[1,0,2,3],'z':[0,1,3,2]}
-        if i==96:table={'r':[3,2,0,1],'x':[0,1,3,2],'z':[1,0,2,3]}
+        if i in (96,167):table={'r':[3,2,0,1],'x':[0,1,3,2],'z':[1,0,2,3]}
         m=(m&~3)+table[op][m&3]
-    elif i==26:m=m&8|{'r':[1,2,3,0],'x':[0,3,2,1],'z':[2,1,0,3]}[op][m&3]
-    elif i in (17,162,202,216) and m>=4 and op=='r':m^=12
+    elif i==26 or i==107 or 183<=i<=187 or 235<=i<=250:m=m&~3|{'r':[1,2,3,0],'x':[0,3,2,1],'z':[2,1,0,3]}[op][m&3]
+    elif i in (17,162,202,216,170) and m>=4 and op=='r':m^=12
     elif i==155 and m in (3,4) and op=='r':m=7-m
     return f'{i}:{m}'
 

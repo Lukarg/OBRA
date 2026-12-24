@@ -7,11 +7,11 @@ import org.lwjgl.input.Keyboard;
 import net.minecraft.client.gui.*;
 import static obra.Theme.*;
 
-/** The screens. Six sections on the left, one primary action per screen, help and status at the bottom. */
+/** The screens. Seven sections on the left, one primary action per screen, help and status at the bottom. */
 final class Panel extends Widgets {
- static final int BUILD=0,PIECES=1,DIG=2,MATERIALS=3,ACCOUNT=4,OPTIONS=5,H=228;
- static final String[] TITLES={"Construir","Piezas","Vaciar","Materiales","Cuenta","Ajustes"};
- static final String[][] ICONS={HAMMER,PENCIL,PICK,BLOCKS,USER,GEAR};
+ static final int BUILD=0,PIECES=1,LAND=2,DIG=3,MATERIALS=4,ACCOUNT=5,OPTIONS=6,H=228;
+ static final String[] TITLES={"Construir","Piezas","Terreno","Vaciar","Materiales","Cuenta","Ajustes"};
+ static final String[][] ICONS={HAMMER,PENCIL,HILL,PICK,BLOCKS,USER,GEAR};
  final Client c;
  GuiTextField entry;
  Photo photo;
@@ -23,7 +23,8 @@ final class Panel extends Widgets {
  int left,inner;
  String guard="";
  long guardEnd;
- Panel(Client client){c=client;if(c.showDig)tab=DIG;}
+ final Tools t;
+ Panel(Client client){c=client;t=c.tools;tab=c.showDig?DIG:t.tab;}
 
  // Life cycle and input
  public void func_73866_w_(){
@@ -62,7 +63,11 @@ final class Panel extends Widgets {
    return;
   }
   if(code==1){if(project)release();else close();return;}
-  if(!writing())return;
+  if(!writing()){
+   if(!c.busy()&&code==44&&c.site.canUndo)c.send("deshacer");
+   if(!c.busy()&&code==21&&c.site.canRedo)c.send("rehacer");
+   return;
+  }
   if(code==28||code==156){submit();return;}
   if(func_175279_e(code)){paste(true);return;}
   if(code==200||code==208){moveLine(code==200?-1:1);return;}
@@ -75,7 +80,7 @@ final class Panel extends Widgets {
   else{guard=id;guardEnd=c.now()+4500;c.info=msg;}
  }
  void open(int section){
-  tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
+  tab=t.tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
  }
  void submit(){
   if(c.busy()||reading||c.site.a==null)return;
@@ -148,11 +153,11 @@ final class Panel extends Widgets {
   }
   if(side>30){
    label(c.site.a==null?"Sin sitio":place(c.site.dim),10,202,side-14,FAINT);
-   if(c.site.a!=null)label(c.site.count+" bloques",10,213,side-14,FAINT);
+   if(c.site.a!=null)label(Engine.blocks(c.site.count),10,213,side-14,FAINT);
   }
   label("§l"+TITLES[tab],left,10,inner-30,TEXT);
   int color=key("Cerrar",w-24,6,16,14,PLAIN,true,"Cerrar · Esc",this::close);icon(CLOSE,x+w-20,y+9,color);
-  if(tab==BUILD)build();else if(tab==PIECES)pieces();else if(tab==DIG)dig();else if(tab==MATERIALS)materials();else if(tab==ACCOUNT)account();else options();
+  if(tab==BUILD)build();else if(tab==PIECES)pieces();else if(tab==LAND)land();else if(tab==DIG)dig();else if(tab==MATERIALS)materials();else if(tab==ACCOUNT)account();else options();
   label(tip.isEmpty()?tab==DIG||c.busy()&&tab!=BUILD?c.status():"":tip,left,213,inner,tip.isEmpty()?TEXT:SOFT);
   if(tab==BUILD&&photo!=null&&mx>=x+w-64&&mx<x+w-14&&my>=y+76&&my<y+112){
    rect(x+left+20,y+4,224,130,ACCENT);rect(x+left+21,y+5,222,128,SIDE);photo(left+26,9,212,119);
@@ -168,6 +173,11 @@ final class Panel extends Widgets {
    rect(x+left,y+183,inner,2,FIELD);rect(x+left+Math.max(0,at),y+183,Math.min(inner,at+40)-Math.max(0,at),2,ACCENT);
   }
  }
+ void history(int left,int top,int width,boolean live){
+  int back=width-24;
+  button("Deshacer",left,top,back,live&&c.site.canUndo,"Volver a como estaba antes del último cambio · Tecla Z",()->c.send("deshacer"));
+  button(">",left+back+2,top,22,live&&c.site.canRedo,"Rehacer lo que deshiciste · Tecla Y",()->c.send("rehacer"));
+ }
  void actions(){
   boolean free=!c.busy(),has=c.site.a!=null;
   int b=(inner-8)/3,second=left+b+4,third=left+2*b+8,last=inner-2*b-8;
@@ -182,7 +192,7 @@ final class Panel extends Widgets {
    button("Recuperar",third,188,last,MAIN,free,"Revertir la aplicación interrumpida",()->c.send("recuperar"));
    return;
   }
-  button(guard.equals("undo")?"¿Deshacer?":"Deshacer",left,188,b,free&&has,"Volver a como estaba antes del último cambio",()->protect("undo","Pulsá otra vez para deshacer",()->c.send("deshacer")));
+  history(left,188,b,free&&has);
   if(c.review!=null&&c.preview!=null)button("Ver plano",second,188,b,free,"Abrir la vista en grande",this::project);
   else if(c.review!=null||c.site.canReview)button("Revisar",second,188,b,free,"Volver a mostrar la propuesta",()->c.send("ver"));
   else button("Retomar",second,188,b,free&&has&&!reading,"Continuar el borrador guardado",()->{c.resumeDesign(photo==null?null:photo.png);remove();});
@@ -454,7 +464,8 @@ final class Panel extends Widgets {
  void screen(){
   label("Estado en pantalla",left,56,inner,TEXT);
   choice(new String[]{"Automático","Siempre visible"},left,68,inner,c.pinned?1:0,true,"Automático aparece sólo mientras trabaja",i->{c.pinned=i==1;c.save();});
-  button("Mover",left,90,inner,true,"Arrastralo y guardá su lugar",this::position);
+  button("Mover",left,90,(inner-4)/2,true,"Arrastralo y guardá su lugar",this::position);
+  button("Cámara libre",left+(inner-4)/2+4,90,inner-(inner-4)/2-4,true,"Volá sin mover tu jugador · Tecla G",c::camera);
   toggle("Hacha de madera marca A y B",left,120,inner,c.axe,true,"Clic izquierdo A · Clic derecho B",c::toggleAxe);
   toggle("Recuadro del área en el mundo",left,137,inner,c.selected[8]==0,true,"Mostrar u ocultar la selección",()->option(8,c.selected[8]^1));
   int[] colors={0xff68e6be,0xffffc676,POINT_A,POINT_B};String[] names={"Área","Plano","A","B"};
@@ -508,22 +519,120 @@ final class Panel extends Widgets {
   button("Volver",8,206,b,true,"",this::release);
   button("Confirmar",12+b,206,w-20-b,MAIN,!c.busy()&&c.review!=null,"",()->{release();c.send("confirmar");});
  }
+ // Piezas: change the work by hand, without AI
+ void edit(String order){c.edit(order);}
+ /** First block marked in Materiales, or stone. */
+ Palette.Entry material(){
+  for(Palette.Entry e:Palette.ALL)if(c.palette.use.contains(e.key))return e;
+  for(Palette.Entry e:Palette.ALL)if(e.key.equals("1:0"))return e;
+  return Palette.ALL.get(0);
+ }
+ void swatch(int left,int top,int width){
+  Palette.Entry e=material();
+  key("Material",left,top,width,18,PLAIN,true,"Se usa el primer bloque elegido en Materiales",()->open(MATERIALS));
+  rect(x+left+1,y+top+1,16,16,CARD);String name=Icons.draw(e,x+left+1,y+top+1);label(name,left+21,top+5,width-24,TEXT);
+ }
  void pieces(){
+  boolean free=!c.busy(),has=c.site.a!=null;
+  choice(new String[]{"Pieza","Formas","Selección","Archivos"},left,28,inner,t.mode,true,"",i->{t.mode=i;offset=0;});
+  if(t.mode==0)piece(free);else if(t.mode==1)shapes(free);else if(t.mode==2)picking(free&&has);else files(free);
+  int b=(inner-8)/3,second=left+b+4,third=left+2*b+8,last=inner-2*b-8;
+  state();
+  if(c.editing()||c.site.partial){actions();return;}
+  history(left,188,b,free&&has);
+  button("Quitar todo",second,188,b,free&&c.site.count>0,"Muestra el plano antes de devolver el terreno",()->{if(c.site.wall){open(BUILD);c.ask("Retirá la muralla",null);}else c.send("restaurar");});
+  button("Confirmar",third,188,last,MAIN,free&&c.review!=null,"Aplica lo que muestra el holograma",()->c.send("confirmar"));
+ }
+ void piece(boolean free){
   String[] all=c.site.pieces==null?new String[0]:c.site.pieces;
-  int per=6,pages=Math.max(1,(all.length+per-1)/per);
+  int per=5,pages=Math.max(1,(all.length+per-1)/per),list=Math.min(104,inner*2/5),right=left+list+6,wide=inner-list-6;
   offset=Math.max(0,Math.min(pages-1,offset));
-  if(all.length==0){label("Todavía no hay piezas.",left,60,inner,TEXT);label("Confirmá un diseño y vas a poder",left,72,inner,SOFT);label("cambiar cada parte por separado.",left,82,inner,SOFT);return;}
-  label("Elegí qué parte querés cambiar o quitar.",left,31,inner,SOFT);
-  for(int i=0;i<per&&i+offset*per<all.length;i++){
-   String n=all[i+offset*per];int top=46+i*21;
-   rect(x+left,y+top,inner,19,CARD);label(n,left+6,top+6,inner-128,TEXT);
-   button("Editar",left+inner-118,top,52,!c.busy(),"El próximo pedido cambia sólo esta pieza",()->{
-    open(BUILD);c.text="@"+n+" ";entry.func_146180_a(c.text);
-   });
-   button("Quitar",left+inner-62,top,60,!c.busy(),"Muestra el plano antes de quitarla",()->{open(BUILD);c.piece=n;c.send("pieza");});
+  if(all.length==0){
+   label("Todavía no hay piezas.",left,60,inner,TEXT);label("Confirmá un diseño, poné una forma",left,72,inner,SOFT);label("o tomá algo que ya esté construido.",left,82,inner,SOFT);return;
   }
-  wheel(left,44,inner,130,d->offset=offset-d);
-  button("<",left,184,20,offset>0,"Página anterior",()->offset--);label((offset+1)+" / "+pages,left+26,189,40,SOFT);button(">",left+60,184,20,offset+1<pages,"Página siguiente",()->offset++);
-  button("Quitar todo",left+inner-106,184,106,!c.busy()&&c.site.count>0,"Muestra el plano antes de devolver el terreno",()->{open(BUILD);if(c.site.wall)c.ask("Retirá la muralla",null);else c.send("restaurar");});
+  // Whatever was just taken, copied or placed becomes the chosen piece.
+  Set<String> now=new LinkedHashSet<>(Arrays.asList(all));
+  if(t.known!=null)for(String n:now)if(!t.known.contains(n))t.chosen=n;
+  t.known=now;
+  if(!t.chosen.equals("todo")&&!Arrays.asList(all).contains(t.chosen))t.chosen=all[0];
+  for(int i=0;i<per&&i+offset*per<all.length;i++){
+   String n=all[i+offset*per];button(n,left,50+i*19,list,n.equals(t.chosen)?CHOSEN:PLAIN,true,"Elegir esta pieza",()->t.chosen=n);
+  }
+  wheel(left,50,list,95,d->offset=offset-d);
+  button("<",left,148,18,offset>0,"Página anterior",()->offset--);button(">",left+20,148,18,offset+1<pages,"Página siguiente",()->offset++);
+  button("Todo",left+42,148,list-42,t.chosen.equals("todo")?CHOSEN:PLAIN,true,"Trabajar con la obra entera",()->t.chosen="todo");
+  int third=(wide-4)/3;
+  stepper("Paso "+t.step,right,50,2*third+1,true,"Bloques que mueve cada botón · Shift de a 16",d->t.step=Math.max(1,Math.min(64,t.step+d)));
+  button("Rueda",right+2*third+4,50,wide-2*third-4,free,"Sacala con la mano y movela con la rueda",()->c.take(Hold.move(t.chosen)));
+  String[] names={"Izq.","Lejos","Subir","Der.","Cerca","Bajar"};
+  for(int i=0;i<6;i++){
+   final int k=i;int at=right+(third+2)*(i%3);
+   button(names[i],at,71+i/3*20,i%3==2?wide-2*third-4:third,free,"Mover según hacia dónde estás mirando",()->nudge(k));
+  }
+  button("Girar",right,111,third,free,"Un cuarto de vuelta",()->edit("girar "+t.chosen+" 90"));
+  button("Espejar",right+third+2,111,third,free,"Dar vuelta de izquierda a derecha",()->edit("espejar "+t.chosen+" "+(Hold.toward(c.yaw(),0)[0]==0?"x":"z")));
+  button("Copiar",right+2*third+4,111,wide-2*third-4,free,"Una copia al lado, hacia la derecha",()->copy());
+  button("Pedir cambio",right,131,wide/2+4,free&&!t.chosen.equals("todo"),"El próximo pedido a la IA cambia sólo esta pieza",()->{open(BUILD);c.text="@"+t.chosen+" ";entry.func_146180_a(c.text);});
+  button("Borrar",right+wide/2+6,131,wide-wide/2-6,free,"Muestra el holograma antes de borrarla",()->edit("borrar "+t.chosen));
+ }
+ void nudge(int k){
+  int[] d=Hold.toward(c.yaw(),0),side=Hold.cross(d);int s=k<3?t.step:-t.step;
+  int[] m=k%3==2?new int[]{0,1,0}:k%3==1?d:new int[]{-side[0],0,-side[2]};
+  edit("mover "+t.chosen+" "+m[0]*s+" "+m[1]*s+" "+m[2]*s);
+ }
+ void copy(){
+  int[] side=Hold.cross(Hold.toward(c.yaw(),0));edit("repetir "+t.chosen+" "+side[0]+" 0 "+side[2]);
+ }
+ void shapes(boolean free){
+  String[] names=Hold.NAMES;int third=(inner-4)/3;
+  for(int i=0;i<6;i++){final int k=i;button(names[i],left+(third+2)*(i%3),50+i/3*20,i%3==2?inner-2*third-4:third,i==t.shape?CHOSEN:PLAIN,true,"",()->t.shape=k);}
+  int half=(inner-4)/2;
+  stepper("Ancho "+t.across,left,94,half,true,"También con la rueda · Shift de a 16",d->t.across=Math.max(1,Math.min(128,t.across+d)));
+  stepper("Alto "+(t.shape==1?t.across:t.tall),left+half+4,94,inner-half-4,t.shape!=1,"También con la rueda · Shift de a 16",d->t.tall=Math.max(1,Math.min(128,t.tall+d)));
+  swatch(left,116,half);toggle("Hueca",left+half+8,119,inner-half-8,t.hollow,true,"Sólo la cáscara, de un bloque",()->t.hollow=!t.hollow);
+  button("Colocar con la mano",left,140,inner,MAIN,free,"La forma sigue a la mira · Clic derecho la coloca",
+   ()->c.take(Hold.shape(t.shape,material().key,t.across,t.shape==1?t.across:t.tall,t.hollow)));
+ }
+ void picking(boolean free){
+  int half=(inner-4)/2;int[] look=c.target();boolean aim=free&&look!=null;
+  String at=look==null?"":look[0]+" "+look[1]+" "+look[2];
+  button("Bloques iguales",left,50,half,aim,"Los que están unidos al que mirás pasan a ser una pieza",()->pick("separar "+at));
+  button("Entre A y B",left+half+4,50,inner-half-4,free&&c.site.b!=null,"Toma lo construido para poder moverlo o cambiarlo",()->pick("tomar"));
+  label(look==null?"Apuntá a un bloque y volvé a abrir":"Mirás "+at,left,74,inner,SOFT);
+  String[] all=c.site.pieces==null?new String[0]:c.site.pieces;boolean any=all.length>0&&(t.chosen.equals("todo")||Arrays.asList(all).contains(t.chosen));
+  label("Pieza "+(any?t.chosen:"sin elegir"),left,94,inner,TEXT);
+  label("Cambiar su material por",left,112,half+10,SOFT);swatch(left+half+14,107,inner-half-14);
+  String seen=c.seen();
+  button(seen==null?"Cambiar el que miro":"Cambiar "+seen+" por ese",left,128,inner,aim&&any&&seen!=null,"Sólo el material que estás mirando, dentro de la pieza elegida",()->edit("cambiar "+t.chosen+" "+seen+" "+material().key));
+  label("Para tomar del mundo: Terreno, Se puede cambiar",left,152,inner,FAINT);
+ }
+ void files(boolean free){
+  List<String> all=c.shelf();int per=4,pages=Math.max(1,(all.size()+per-1)/per);offset=Math.max(0,Math.min(pages-1,offset));
+  if(all.isEmpty()){label("Poné archivos .schematic o .litematic",left,54,inner,TEXT);label("en la carpeta schematics del juego.",left,66,inner,SOFT);}
+  for(int i=0;i<per&&i+offset*per<all.size();i++){
+   String n=all.get(i+offset*per);button(n,left,50+i*20,inner,free,"Colocar "+n+" con la mano",()->c.place(n));
+  }
+  wheel(left,50,inner,80,d->offset=offset-d);
+  button("<",left,132,18,offset>0,"Página anterior",()->offset--);button(">",left+20,132,18,offset+1<pages,"Página siguiente",()->offset++);
+  label((offset+1)+" / "+pages,left+44,137,50,SOFT);
+  String[] own=c.site.pieces==null?new String[0]:c.site.pieces;boolean any=own.length>0&&(t.chosen.equals("todo")||Arrays.asList(own).contains(t.chosen));
+  button(any?"Guardar "+t.chosen:"Guardar",left+92,132,inner-92,free&&any,any?"Crea un archivo con la pieza elegida en Pieza":"Elegí primero algo en Pieza",()->c.edit("guardar "+t.chosen));
+ }
+ void pick(String order){edit(order);t.mode=0;}
+
+ // Terreno: brushes
+ static final String[] ABOUT={"Levanta una loma mientras apretás","Hunde el terreno mientras apretás","Quita escalones y puntas","Lleva todo a la altura del primer clic",
+  "Lomas y pozos irregulares","Cambia la capa de arriba · Con poca fuerza el borde se mezcla","Pasto y flores sobre el pasto","Dibuja en el aire, a la misma distancia","Borra bloques simples · Nunca cofres ni tus piezas"};
+ void land(){
+  boolean free=!c.busy()&&!c.site.partial;int third=(inner-4)/3,half=(inner-4)/2;
+  for(int i=0;i<9;i++){final int k=i;button(Hold.BRUSHES[i],left+(third+2)*(i%3),28+i/3*20,i%3==2?inner-2*third-4:third,i==t.brush?CHOSEN:PLAIN,true,ABOUT[i],()->t.brush=k);}
+  stepper("Radio "+t.radius,left,94,half,true,"También con la rueda",d->t.radius=Math.max(1,Math.min(24,t.radius+d)));
+  stepper("Fuerza "+t.power,left+half+4,94,inner-half-4,t.brush!=7&&t.brush!=8,"También con Shift y la rueda",d->t.power=Math.max(1,Math.min(10,t.power+d)));
+  if(t.brush==5||t.brush==7)swatch(left,116,half);
+  button("Tomar el pincel",left,140,inner,MAIN,free,"Mantené apretado el clic derecho y arrastrá",()->c.take(Hold.brush(t.brush,t.radius,t.power,material().key)));
+  label("No hace falta marcar A. Lo construido no se toca.",left,161,inner,SOFT);
+  state();
+  if(c.editing()||c.site.partial){actions();return;}
+  history(left,188,half,free);
  }
 }

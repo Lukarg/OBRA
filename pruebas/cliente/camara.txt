@@ -1,0 +1,34 @@
+chat /time set 6000
+chat /gamerule doDaylightCycle false
+chat /tp 0 24 -26 0 35
+volar
+esperar 30
+mirar 0 40
+obra a
+obra pedir casa de prueba 1
+esperar 20
+confirmar
+donde
+camara
+donde
+tecla 17 40
+donde
+foto cam1
+mirar 180 25
+tecla 30 20
+donde
+foto cam2
+obra b
+forma 0 5 4 98:0
+esperar 20
+foto cam3
+confirmar
+soltar
+tecla 57 20
+donde
+panel
+foto cam4
+cerrar
+camara
+donde
+foto cam5

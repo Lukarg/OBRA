@@ -28,6 +28,7 @@ El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que s
 | Interfaz | `Panel.java` (pantallas), `Widgets.java` (controles), `Theme.java` (colores e iconos), `Hud.java` |
 | Cliente | `Client.java` (teclas, eventos), `Workshop.java` (lógica sin gráficos), `Wire.java` (red) |
 | Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `croquis.py` (camino rápido), `volumen.py` (edificios), `interior.py` (escaleras y muebles), `relieve.py`, `texturas.py`, `materiales.py` |
+| Edición a mano | `Editor.java` (órdenes sobre piezas), `Brush.java` (terreno y su diario), `Hold.java` (herramienta en mano), `Tools.java` (lo elegido), `Diff.java` y `Ghost.java` (holograma), `Schematic.java` (archivos), `Camera.java` (cámara libre) |
 | Murallas de perímetro (hasta 5 millones) | `Wall*.java`, `direccion.py`, `criterios/` |
 | Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
 | Proveedores de IA | `pedir.py` y `direccion.py` (Codex), `claude.py` (Claude), `cupo.py` (cuenta), `consumo.py` (uso) |
@@ -44,13 +45,14 @@ bash verificar.sh    # todas las pruebas, unos 4 minutos, sin consultas reales a
 PYTHONPATH=puente python3 pruebas/python/test_claude.py   # una de Python
 bash pruebas/unidad.sh DigTest                            # una de Java
 bash pruebas/panel.sh                                     # la interfaz, deja capturas en build/ui-*.png
+bash pruebas/cliente.sh pruebas/cliente/pinceles.txt      # Minecraft real sin pantalla, capturas en build/cliente/
 ```
 
 - `OBRA_JAVA8=/ruta/bin/java` si Prism no tiene Azul 8.
 - `PRISM=/ruta` si Prism no está en `~/.local/share/PrismLauncher`.
 - `OBRA_FORGE=/ruta/al/servidor` para las cuatro pruebas de Forge. Sin eso se omiten y lo avisa: no digas que pasaron.
 
-No digas "listo" sin `verificar.sh` en verde. Las pruebas no abren el juego: si algo sólo se ve jugando, decilo.
+No digas "listo" sin `verificar.sh` en verde. No abren el juego: si tocaste algo que se ve en el mundo o teclas, corré también `pruebas/cliente.sh` y mirá las capturas. Ahí aparecieron fallas que ninguna otra prueba veía.
 
 ## Codex y Claude dentro del juego
 
@@ -73,6 +75,8 @@ Si tocás el pedido, el esquema o la foto, mantené los dos caminos funcionando.
 - En la interfaz hay una sola acción amarilla (`MAIN`) por pantalla. Rojo (`RISK`) es para lo que borra. Mirá las capturas de `panel.sh` antes de dar por buena una pantalla.
 - Nadie tiene que saltar para subir. `test_volumen.py` y `test_croquis.py` caminan cada edificio con `caminar.py`, que sube medio bloque como máximo.
 - No descompiles ni copies código de Axiom, Kryxiom o Forma: son *All Rights Reserved* y este repo es MIT. Ver [docs/EDITOR.md](docs/EDITOR.md).
+- `Editor.transform` y `transform` de `arquitectura.py` son la misma tabla. `pruebas/editor.sh` compara todos los estados.
+- Lo que se hace con un botón se aplica al instante y se deshace con un clic. La IA y Quitar todo muestran antes el holograma.
 - Textos del juego en castellano rioplatense y cortos: el panel es chico.
 - **El repo es público.** No subas `server/`, mundos, `obra.properties`, UUID, capturas privadas, JAR de Minecraft o Forge ni credenciales.
 

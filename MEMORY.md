@@ -23,11 +23,19 @@ Decisiones y datos que no se ven en el código. La leen las personas y los agent
 - **Camas reales, no lana.** Sólo rojas y sólo en el mundo normal.
 - **Nadie salta para subir.** Las pruebas caminan sin saltar.
 - **Sin pestaña Perímetro.** Las murallas se piden desde Construir.
+- **Los botones aplican al instante, la IA confirma.** Lo eligió themortamc: para un cambio chico confirmar son dos clics de más.
+- **Los pinceles no piden permiso de terreno.** Usarlos ya es pedirlo. Lo construido actúa como pared.
+- **Tomar bloques del mundo guarda su lugar original.** Quitar todo los devuelve ahí, no los borra.
+- **La cámara libre vive sólo en el cliente.** El mouse sigue girando al jugador, así cada herramienta apunta igual con o sin cámara.
+- **Los archivos ajenos no son de fiar.** `Schematic.java` acota tamaño y profundidad, y el servidor vuelve a validar cada bloque.
 - **Kryxiom, Forma y Axiom son cerrados.** Miramos qué hacen, no su código.
 
 ## Trampas conocidas
 
 - Un nombre SRG equivocado compila mal o falla recién en el juego. Las pruebas de Forge lo detectan.
+- El laboratorio de Forge no tiene cámara ni paquetes grandes partidos como el juego. `pruebas/cliente.sh` sí.
+- Las pruebas Java dejan mundos temporales. En `/tmp` llenaron la cuota y todo falló con errores raros. Por eso `env.sh` los manda a `build/tmp`.
+- El JAR de prueba del cliente va adentro de `Obra.jar`: dos JAR con el paquete `obra` hacen caer al cargador.
 - El CLI de Claude no permite apagar el razonamiento con variables ni ajustes.
 - La IA a veces omite la altura en `volumen` y el nombre en `ritmo`. El compilador lo tolera.
 - Si una prueba con varios procesos se cuelga, mirá si la excepción se puede copiar entre procesos (`Misplaced` no se puede).

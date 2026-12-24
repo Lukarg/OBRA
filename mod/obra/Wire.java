@@ -21,6 +21,8 @@ public abstract class Wire implements IMessage {
   String id,op,review,message,mode;
   int[] a,b,area,footprint,ring;int height;
   boolean[] built;boolean error,canReview,progress,paused;
+  /** The client can draw a Diff in the world. */
+  boolean shape,canUndo,canRedo;
   int dim,count,index,total,percent;String[] pieces;
   Engine.State site;
   Engine.Plan plan;
@@ -37,7 +39,7 @@ public abstract class Wire implements IMessage {
   Data q=null;
   for(Map.Entry<String,String> e:in.plan.blocks.entrySet()){
    if(q==null||q.plan.blocks.size()==512){
-    Request frame=new Request();q=frame.value;q.id=in.id;q.op=in.op;q.dim=in.dim;q.anchor=in.anchor;
+    Request frame=new Request();q=frame.value;q.id=in.id;q.op=in.op;q.dim=in.dim;q.anchor=in.anchor;q.shape=in.shape;
     q.total=(in.plan.blocks.size()+511)/512;q.index=frames.size();frames.add(frame);
     q.plan=new Engine.Plan();q.plan.token=in.plan.token;q.plan.blocks=new TreeMap<>();
    }
@@ -133,7 +135,7 @@ public abstract class Wire implements IMessage {
   private long deadline;
   boolean complete(Data d){
    if(d.total==0)return true;
-   Engine.check("proponer".equals(d.op)&&d.total>=2&&d.total<=256&&d.plan!=null&&!d.plan.undo&&
+   Engine.check(("proponer".equals(d.op)||"cargar".equals(d.op))&&d.total>=2&&d.total<=256&&d.plan!=null&&!d.plan.undo&&
     d.plan.blocks!=null&&d.plan.blocks.size()<=512&&d.plan.parts!=null&&d.plan.parts.size()<=512,"Fragmento inválido");
    if(d.index==0){
     combined=new Engine.Plan();combined.blocks=new TreeMap<>();combined.token=d.plan.token;

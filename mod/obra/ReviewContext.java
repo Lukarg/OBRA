@@ -19,8 +19,10 @@ final class ReviewContext {
     &&(ghost?key.equals(now.visible):now.visible==null);
  }
  static void checkAction(Engine e,Wire.Data q){
-  if(q.id==null||!Arrays.asList("wallScan","wallPlan","confirmar","deshacer","recuperar").contains(q.op))return;
+  if(q.id==null||!Arrays.asList("wallScan","wallPlan","editar","confirmar","deshacer","rehacer","recuperar").contains(q.op))return;
   check(q.dim==e.dim,"Cambiaste de dimensión. Volvé a abrir el Taller");
+  // An order that carries its own target may arrive before the client knows there is a site.
+  if(q.anchor==null&&(e.s==null||"editar".equals(q.op)&&Editor.opening(q.message)!=null))return;
   check(e.s!=null&&e.s.token.equals(q.anchor),"Cambió el sitio. Volvé a abrir el Taller");
  }
 }

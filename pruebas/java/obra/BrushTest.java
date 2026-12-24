@@ -1,0 +1,64 @@
+package obra;
+import java.nio.file.*;
+import java.util.*;
+/** Terrain brushes on a fake hillside with a house, a chest and a piece of the work on it. */
+class BrushTest {
+ static final Map<Long,String> world=new HashMap<>();
+ static long k(int x,int y,int z){return ((long)(x+500)<<32)|((z+500)<<9)|y;}
+ static Engine e;static int id;
+ static void check(boolean ok,String m){if(!ok)throw new AssertionError(m);}
+ static int hold(String tool,int r,int p,int x,int z,String block,int times)throws Exception{
+  id++;int n=0;for(int i=0;i<times;i++)n+=new Brush(e).paint("pincel "+tool+" "+r+" "+p+" "+x+" "+top(x,z)+" "+z+" "+block+" "+id);return n;
+ }
+ static int top(int x,int z){for(int y=255;y>0;y--)if(Brush.ground(world.getOrDefault(k(x,y,z),"0:0")))return y;return 0;}
+ static Map<Long,String> now(){Map<Long,String> m=new HashMap<>(world);m.values().removeIf("0:0"::equals);return m;}
+ static void step(boolean undo)throws Exception{Path p=new Brush(e).next(undo);check(p!=null,"Sin trazo");Brush.Replay r=new Brush.Replay(e,p,undo);while(!r.step(1000000)){}}
+ static double rough(){double s=0;for(int x=-8;x<8;x++)for(int z=20;z<36;z++)s+=Math.abs(top(x,z)-top(x+1,z));return s;}
+ static void reject(String order)throws Exception{Map<Long,String> was=now();try{new Brush(e).paint(order);}catch(IllegalArgumentException ex){check(was.equals(now()),"Escribió");return;}throw new AssertionError(order);}
+ public static void main(String[] args)throws Exception{
+  Path root=Files.createTempDirectory("pincel");
+  Engine.Grid g=new Engine.Grid(){
+   public String read(int x,int y,int z){return world.getOrDefault(k(x,y,z),"0:0");}
+   public boolean write(int x,int y,int z,int i,int m){world.put(k(x,y,z),i+":"+m);return true;}
+  };
+  for(int x=-60;x<=60;x++)for(int z=-60;z<=60;z++){int h=60+(int)Math.round(2*Math.sin(x*.7)+2*Math.cos(z*.9));for(int y=40;y<=h;y++)world.put(k(x,y,z),y==h?"2:0":y>h-3?"3:0":"1:0");if((x+z)%9==0)world.put(k(x,h+1,z),"31:1");}
+  for(int x=3;x<6;x++)for(int y=top(x,0)+1;y<68;y++)world.put(k(x,y,0),"5:0");
+  world.put(k(-4,top(-4,0)+1,0),"54:2!");
+  Map<Long,String> start=now();
+  e=new Engine(g,root,root.resolve("caja"),0,new int[]{-50,0,-50,50,255,50});
+  int was=top(0,8);
+  check(hold("subir",10,8,0,0,"1:0",12)>300&&top(0,3)>62,"No subió");
+  for(int x=3;x<6;x++)check("5:0".equals(world.get(k(x,67,0))),"Tocó la casa");
+  boolean chest=false;for(Map.Entry<Long,String> c:now().entrySet())chest|=c.getValue().equals("54:2!");check(chest,"Tocó el cofre");
+  for(int x=-9;x<9;x++)for(int z=1;z<9;z++){int y=top(x,z);check("2:0".equals(world.get(k(x,y,z)))&&!Brush.plant(world.getOrDefault(k(x,y+2,z),"0:0")),"Loma sin pasto");for(int i=41;i<y;i++)check(!"0:0".equals(world.getOrDefault(k(x,i,z),"0:0")),"Hueco");}
+  Map<Long,String> hill=now();
+  hold("bajar",8,10,0,20,"1:0",10);check(top(0,20)<58,"No bajó");
+  step(true);check(hill.equals(now()),"Deshacer un trazo");step(true);check(start.equals(now()),"Deshacer el otro");
+  step(false);check(hill.equals(now()),"Rehacer");step(true);
+  double before=rough();hold("suavizar",12,6,0,28,"1:0",8);check(rough()<before/2,"No suavizó "+before+" "+rough());
+  hold("aplanar",10,10,0,28,"1:0",30);Set<Integer> flat=new TreeSet<>();for(int x=-4;x<5;x++)for(int z=24;z<33;z++)flat.add(top(x,z));check(flat.size()==1,"No aplanó "+flat);
+  check(new Brush(e).next(false)==null,"Un trazo nuevo conserva lo que se podía rehacer");
+  hold("pintar",4,10,0,28,"12:0",1);check("12:0".equals(world.get(k(0,top(0,28),28))),"No pintó");
+  check(hold("plantar",10,10,-25,-25,"1:0",3)>10,"No plantó");check(hold("ruido",12,10,25,-25,"1:0",10)>50,"Sin ruido");
+  id++;new Brush(e).paint("pincel lapiz 3 5 0 90 0 98:0 "+id);check("98:0".equals(world.get(k(0,92,0)))&&!world.containsKey(k(2,92,2)),"Lápiz");
+  id++;new Brush(e).paint("pincel goma 3 5 0 90 0 98:0 "+id);check("0:0".equals(world.get(k(0,92,0))),"Goma");
+  id++;new Brush(e).paint("pincel goma 9 5 4 64 0 98:0 "+id);chest=false;for(String v:now().values())chest|=v.equals("54:2!");check(chest,"La goma borró un cofre");
+  reject("pincel subir 25 5 0 60 0 1:0 9");reject("pincel subir 5 5 90 60 0 1:0 9");reject("pincel pintar 5 5 0 60 0 54:0 9");reject("pincel nada 5 5 0 60 0 1:0 9");
+  while(new Brush(e).next(true)!=null)step(true);check(start.equals(now()),"Deshacer todo");
+  // Strokes made before a revision wait until that revision is undone.
+  hold("subir",5,5,-20,0,"1:0",4);e.run("a",new int[]{0,top(0,-20),-20},0,0);
+  Engine.Plan p=new Editor(e,"forma caja 98:0 3 3 0 0 80 -20").plan();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);
+  check(new Brush(e).next(true)==null,"Saltearía la obra");Map<Long,String> built=now();
+  id++;new Brush(e).paint("pincel goma 8 5 0 82 -20 98:0 "+id);check(built.equals(now()),"La goma tocó una pieza");
+  hold("subir",6,9,20,-20,"1:0",5);step(true);check(built.equals(now()),"Trazo posterior");
+  e.run("deshacer",null,0,0);check(e.canRedo(),"Sin rehacer");check(new Brush(e).next(true)!=null,"No sigue con el trazo anterior");
+  Map<Long,String> undone=now();e.run("rehacer",null,0,0);check(built.equals(now()),"Rehacer la obra");e.run("deshacer",null,0,0);check(undone.equals(now()),"Deshacer otra vez");
+  // Several redos in a row.
+  e.run("rehacer",null,0,0);
+  for(int i=0;i<3;i++){p=new Editor(e,"mover caja_1 0 4 0").plan();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);}
+  Map<Long,String> last=now();for(int i=0;i<4;i++)e.run("deshacer",null,0,0);check(undone.equals(now()),"Cuatro deshacer");
+  for(int i=0;i<4;i++)e.run("rehacer",null,0,0);check(last.equals(now())&&!e.canRedo(),"Cuatro rehacer");
+  long t=System.nanoTime();int n=hold("subir",24,10,0,-20,"1:0",10);
+  System.out.println("PASS pinceles · subir, bajar, suavizar, aplanar, ruido, pintar, plantar, lápiz, goma, deshacer y rehacer en cadena · radio 24: "+n+" bloques, "+(System.nanoTime()-t)/10000000+" ms por pasada");
+ }
+}

@@ -86,9 +86,11 @@ class GuiTextField{
 }
 class Photo{BufferedImage preview;String png;static Photo paste(){return null;}}
 class Icons{static String draw(Palette.Entry e,int x,int y){Gui.func_73734_a(x+1,y+1,x+15,y+15,0xff000000|e.rgb);return e.key;}}
-class Client{Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
+class Client{final Tools tools=new Tools();Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
  MC mc=new MC();Wire.Data site=new Wire.Data();HudPosition hud=new HudPosition();
  long now(){return 1;}boolean busy(){return false;}boolean editing(){return false;}
+ Hold hold;String order="";void take(Hold h){hold=h;}int[] target(){return new int[]{4,64,4};}List<String> shelf(){return Arrays.asList("Casa del lago.schematic","torre vieja muy larga con un nombre que no entra.litematic","c.schematic","d.schematic","e.schematic");}void place(String f){last=f;}void camera(){last="camara";}float yaw(){return 0;}String seen(){return "98:0";}
+ void edit(String s){order=s;last="editar";}
  String usage="",info="",analysis="",model="",op="",text="",review,preview,piece,last="";
  Profile account=new Profile();boolean loading,pinned,paused,running;int percent;
  static void background(Runnable r){}void note(String m){}void invalidateDraft(){}void save(){}void profile(boolean b){}void pauseDesign(){}
@@ -155,8 +157,21 @@ class PanelTest{
    click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");
 
    click(p,"Piezas");draw(p,"sinpiezas");c.site.pieces=new String[]{"torre","techo","casa","establo","huerta","camino","faroles","chimenea"};c.site.count=1200;draw(p,"piezas");
-   click(p,">");click(p,"Editar");check(c.text.equals("@faroles ")&&p.tab==Panel.BUILD);
-   click(p,"Piezas");click(p,"Quitar");check(c.last.equals("pieza")&&c.piece.equals("torre")&&p.tab==Panel.BUILD);
+   click(p,"Subir");check(c.order.equals("mover torre 0 1 0"));click(p,"Der.");check(c.order.equals("mover torre -1 0 0"));
+   click(p,"Lejos");check(c.order.equals("mover torre 0 0 1"));click(p,"techo");click(p,"Espejar");check(c.order.equals("espejar techo x"));
+   click(p,"Copiar");check(c.order.equals("repetir techo -1 0 0"));click(p,"Todo");click(p,"Girar");check(c.order.equals("girar todo 90"));
+   click(p,"casa");click(p,"Rueda");check(c.hold.piece.equals("casa"));
+   click(p,"Formas");click(p,"Cúpula");click(p,"Hueca");draw(p,"formas");click(p,"Colocar con la mano");
+   check(c.hold.order(c.target()).startsWith("forma cupula ")&&c.hold.order(c.target()).endsWith(" 7 7 1 4 64 4"));
+   click(p,"Archivos");draw(p,"archivos");click(p,"Casa del lago.schematic");check(c.last.equals("Casa del lago.schematic"));click(p,"Guardar casa");check(c.order.equals("guardar casa"));
+   click(p,"Terreno");click(p,"Suavizar");draw(p,"terreno");click(p,"Tomar el pincel");check(c.hold.stroke(c.target(),9).equals("pincel suavizar 6 5 4 64 4 "+c.hold.block+" 9"));
+   c.site.canUndo=true;c.last="";click(p,"Deshacer");check(c.last.equals("deshacer"));c.last="";p.func_73869_a('z',44);check(c.last.equals("deshacer"));
+   check(new Panel(c).tab==Panel.LAND);click(p,"Piezas");
+   click(p,"Selección");draw(p,"seleccion");click(p,"Cambiar 98:0 por ese");check(c.order.startsWith("cambiar casa 98:0 "));
+   click(p,"Bloques iguales");check(c.order.equals("separar 4 64 4")&&p.t.mode==0);
+   c.site.pieces=new String[]{"torre","techo","casa","casa_1","establo","huerta","camino","faroles","chimenea"};draw(p,"piezas");check(p.t.chosen.equals("casa_1"));
+   click(p,"Borrar");check(c.order.equals("borrar casa_1"));
+   click(p,">");click(p,"faroles");click(p,"Pedir cambio");check(c.text.equals("@faroles ")&&p.tab==Panel.BUILD);
    Gui.texture=javax.imageio.ImageIO.read(new java.io.File("docs/ejemplos/industrial.png"));
    c.review="review";c.analysis="994 bloques · 13×21×13 · 38 materiales";
    // Opens by itself once. After closing it, only the button brings it back.
