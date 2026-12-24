@@ -56,7 +56,7 @@ def execute(b,commands,final):
             op,*args=cmd.split()
             if op=='end':
                 if args or not local or not local.data:raise ValueError()
-                relieve.apply(local,world=False)
+                local.flush();relieve.apply(local,world=False)
                 templates[template]=local.data
                 b.work=local.work
                 local=None
@@ -67,6 +67,7 @@ def execute(b,commands,final):
                 if op in ('bridge','pasarela','place','template'):raise ValueError()
                 local.command(cmd)
                 continue
+            if op in ('template','place','zone','freeze','link'):b.flush()
             if op=='template':
                 if a or name in templates:raise ValueError()
                 template=name
@@ -107,6 +108,7 @@ def execute(b,commands,final):
             if str(err)=='Piezas superpuestas':raise
             raise BadOperation(i,cmd) from err
     if local:raise ValueError('Falta end')
+    b.flush()
     relieve.apply(b,lambda name,p:(name not in zones or inside(p,zones[name])) and not any(inside(p,r) for r,_ in locks))
     if not b.s['design'] or b.rebuild:b.support()
     for r,frozen in locks:

@@ -1,6 +1,6 @@
 """Bounded integer geometry for Obra. All coordinates are relative to A."""
 import materiales as matlib
-import paisaje, columnas, relieve
+import paisaje, columnas, relieve, volumen
 import math
 import re
 from itertools import product
@@ -100,7 +100,7 @@ class Builder:
         self.variant=opt.get('variant',-1)
         self.styled=opt.get('styled',False) and (not s['design'] or self.rebuild) and not opt.get('focus')
         matlib.init(self,opt.get('theme','bosque'))
-        self.reliefs=[]
+        self.reliefs=[];self.grid=None
         self.names=s.get('parts',{})
         if not self.rebuild:
             for k,v in s['design'].items():self.data[sub(parse(k),self.origin)]=(v,self.names.get(k,'obra'))
@@ -155,10 +155,17 @@ class Builder:
                 p=x,y,z
             if op in ('move','rotate') and p in self.data:raise ValueError('Piezas superpuestas')
             self.data[p]=v,label
+    def flush(self):
+        """Masses wait for each other, then anything drawn later goes on top."""
+        if self.grid:volumen.build(self)
     def command(self,cmd):
         if not isinstance(cmd,str) or len(cmd)>200:raise ValueError()
         op,self.name,*a=cmd.split()
         if not NAME.fullmatch(self.name):raise ValueError()
+        if op in ('ritmo','volumen','torreon','entrada'):
+            if not self.grid:self.grid=volumen.Grid(self.style)
+            volumen.command(self,op,a);return
+        if op not in ('style','palette'):self.flush()
         if op in ('roof','cuatroaguas','jardin') and len(a)>5 and re.fullmatch(r'-?\d+',a[5]):
             # The model often writes a full box here. The upper Y is redundant.
             del a[4]
@@ -257,13 +264,13 @@ class Builder:
                 for i,k in matlib.perimeter(x+1,z+1,u-1,w-1):
                     for j in (y-1,y):
                         if (i,j,k) not in self.data:self.put((i,j,k),'tabla' if j==y else 'borde')
-            stair=self.stair if themed else number(stair)
+            stair=relieve.roofing(self) if themed else number(stair)
             if stair not in STAIRS or axis not in ('x','z'):raise ValueError()
             for i,j in product(range(x,u+1),range(z,w+1)):
                 l,r=(i-x,u-i) if axis=='z' else (j-z,w-j)
                 m=(0 if axis=='z' else 2)+int(l>r)
                 end=j in (z,w) if axis=='z' else i in (x,u)
-                self.put((i,y+min(l,r),j),trim if l==r else ('borde' if themed and end and min(l,r)>0 else f'{stair}:{m}'))
+                self.put((i,y+min(l,r),j),trim if l==r else (relieve.contrast(self,'borde') if themed and end and min(l,r)>0 else f'{stair}:{m}'))
                 if l==0 or r==0:self.put((i,y-1,j),f'{stair}:{(m^1)+4}')
             return
         if op=='fachada':
@@ -338,9 +345,16 @@ class Builder:
         finish(self)
         paisaje.check(self.data)
         out={};parts={}
+        outside={}
+        for p,(v,label) in self.data.items():
+            if columnas.read(self.s,self.world(p)) is None:outside.setdefault(label,[]).append(p)
+        if outside:
+            err=ValueError('Fuera de la captura')
+            err.piece,cells=next(iter(outside.items()))
+            err.detail=f'La pieza {err.piece} se sale del área en '+' '.join(f'{n} {min(t)}..{max(t)}' for n,t in zip('XYZ',zip(*cells)))+'. Achicala o movela para respetar bounds, contando el techo.'
+            raise err
         for p,(v,label) in self.data.items():
             k=self.world(p);old=columnas.read(self.s,k)
-            if old is None:raise ValueError('Fuera de la captura')
             if k in self.s['design']:
                 if self.s['design'][k]!=old:raise ValueError('Cambio externo')
             elif old!=AIR and (self.s['mode']!='todo' or not ground(old)):
@@ -354,16 +368,26 @@ class Builder:
 class BadOperation(ValueError):
     def __init__(self,index,cmd):
         op=str(cmd).split()[:1]
-        known={'relieve','barrio','mueble','vivienda','cuatroaguas','arbol','jardin','estanque','cascada','isla','portico','style','fachada','pasarela','place','template','end','freeze','zone','link','palette','move','rotate','mirror','repeat','remove','bridge','tower','roof','line','arch','box','wall','window','pillars','cut'}
+        known={'volumen','torreon','entrada','ritmo','relieve','barrio','mueble','vivienda','cuatroaguas','arbol','jardin','estanque','cascada','isla','portico','style','fachada','pasarela','place','template','end','freeze','zone','link','palette','move','rotate','mirror','repeat','remove','bridge','tower','roof','line','arch','box','wall','window','pillars','cut'}
         self.label=f"{index} {op[0] if op and op[0] in known else 'desconocida'}"
         super().__init__(self.label)
+
+class Outside(BadOperation):
+    """Same message as always, but it names the order, so only that one is asked again."""
+    def __init__(self,index,cmd):
+        super().__init__(index,cmd);self.args=('Fuera de la captura',)
 
 def compile_plan(s,commands,opt,final=True):
     if not isinstance(commands,list) or not commands or len(commands)>512:raise ValueError()
     from proyecto import execute,protect
     b=Builder(s,opt)
     execute(b,commands,final)
-    plan=b.finish()
+    try:plan=b.finish()
+    except ValueError as err:
+        name=getattr(err,'piece','').removesuffix('_techo')
+        at=[i for i,c in enumerate(commands,1) if c.split()[1:2]==[name] and c.split()[0]!='palette']
+        if not at:raise
+        raise Outside(at[0],commands[at[0]-1]) from ValueError(err.detail)
     if opt.get('focus'):protect(s,plan,opt['focus'])
     return plan
 

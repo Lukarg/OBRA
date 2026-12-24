@@ -23,10 +23,68 @@ def basin(b,cells,side='168:1',floor='168:2'):
             if p not in cells:b.put(p,floor if j else side)
     for p in sorted(cells):b.put(p,WATER)
 
+def giant(b,x,y,z,h,log,leaf,kind):
+    """Old tree: tapered leaning trunk, spreading roots, branches at the golden angle and one leaf cloud per tip.
+    Anything that would leave the capture or touch another block is skipped, so it fits between buildings."""
+    from texturas import cell
+    seed=lambda n,k=0:cell(x+n*7,h+k*13,z-n*5)
+    across={0:log,1:f'{log.split(":")[0]}:{int(log.split(":")[1])+4}',2:f'{log.split(":")[0]}:{int(log.split(":")[1])+8}'}
+    def free(p):return p not in b.data and b.old(p)=='0:0'
+    base=max(1.2,h/15);lean=(seed(1)-.5)*h*.16,(seed(2)-.5)*h*.16
+    def center(t):return x+lean[0]*t*t,z+lean[1]*t*t
+    def limb(a,c,thick):
+        n=max(1,round(max(abs(v-u) for u,v in zip(a,c))*1.5));run=abs(c[0]-a[0]),abs(c[1]-a[1]),abs(c[2]-a[2])
+        mat=across[0 if run[1]>=max(run[0],run[2]) else 1 if run[0]>=run[2] else 2]
+        for i in range(n+1):
+            t=i/n;q=[u+(v-u)*t for u,v in zip(a,c)];q[1]-=math.sin(t*math.pi)*n*.05
+            r=thick*(1-.7*t);R=math.ceil(r)
+            for u in range(-R,R+1):
+                for v in range(-R,R+1):
+                    for w in range(-R,R+1):
+                        p=(round(q[0]+u),round(q[1]+v),round(q[2]+w))
+                        if (u*u+v*v+w*w<=r*r+.1) and p[1]>=y and free(p):b.put(p,mat)
+    top=round(h*(.97 if kind=='pino' else .82))
+    for j in range(top+1):
+        t=j/h;cx,cz=center(t);r=max(.6,base*(1-.75*t)+base*.7*math.exp(-j/max(1,h*.06)))
+        R=math.ceil(r)+1
+        for u in range(-R,R+1):
+            for w in range(-R,R+1):
+                p=(round(cx)+u,y+j,round(cz)+w)
+                if math.hypot(u,w)<=r+(seed(u+9,w+9)-.5)*.5 and (u==w==0 and p not in b.data or free(p)):b.put(p,log)
+    roots=5+round(seed(3)*2)
+    for i in range(roots):
+        a=2*math.pi*(i+seed(i,3)*.5)/roots;reach=base*2+h*.1*(.7+seed(i,4)*.6)
+        limb((x+math.cos(a)*base,y+h*.07,z+math.sin(a)*base),(x+math.cos(a)*reach,y,z+math.sin(a)*reach),max(.7,base*.45))
+    def cloud(c,rx,ry):
+        # Hollow, so a crown costs a third of the blocks. Lower half flatter, edge broken by noise.
+        for u in range(-math.ceil(rx),math.ceil(rx)+1):
+            for v in range(-math.ceil(ry),math.ceil(ry)+1):
+                for w in range(-math.ceil(rx),math.ceil(rx)+1):
+                    d=math.sqrt((u/rx)**2+(w/rx)**2+(v/(ry if v>0 else ry*.6))**2)
+                    p=(round(c[0])+u,round(c[1])+v,round(c[2])+w)
+                    if .62<d<=1+(cell(p[0]*3,p[1]*3,p[2]*3)-.65)*.45 and free(p):b.put(p,leaf)
+    tips=[]
+    count=round(h*(.75 if kind=='pino' else .38))
+    for i in range(count):
+        t=(.25+.7*i/count) if kind=='pino' else (.42+.4*i/count)
+        a=i*2.39996+seed(5)*6.28;cx,cz=center(t);j=y+h*t
+        reach=h*(.3*(1-t)+.03) if kind=='pino' else h*(.34-.2*abs(t-.52))*(.8+seed(i,6)*.4)
+        rise=-reach*.12 if kind=='pino' else reach*(.35+seed(i,7)*.3)
+        tip=(cx+math.cos(a)*reach,min(y+h-2,j+rise),cz+math.sin(a)*reach)
+        limb((cx,j,cz),tip,max(.55,base*.42*(1-t*.6)));tips.append((tip,reach))
+    cx,cz=center(1)
+    if kind=='pino':
+        for tip,reach in tips:cloud(tip,max(1.6,reach*.42),1.5);cloud(((tip[0]+cx)/2,tip[1]+.6,(tip[2]+cz)/2),max(1.4,reach*.4),1.4)
+        cloud((cx,y+h-1,cz),1.5,2.6)
+    else:
+        for i,(tip,reach) in enumerate(tips):r=h*(.1+seed(i,8)*.05)+1;cloud(tip,r,r*.62)
+        cloud((cx,y+h*.86,cz),h*.16+1,h*.12+1)
+
 def tree(b,x,y,z,h,kind):
-    if not 4<=h<=18:raise ValueError()
+    if not 4<=h<=60:raise ValueError('altura de árbol 4..60')
     log,leaf={'pino':('17:1','18:5'),'roble':('17:0','18:4'),'abedul':('17:2','18:6'),
               'acacia':('162:0','161:4'),'oscuro':('162:1','161:5')}[kind]
+    if h>18:giant(b,x,y,z,h,log,leaf,kind);return
     for j in range(h):b.put((x,y+j,z),log)
     if kind=='pino':
         for j in range(2,h+1):

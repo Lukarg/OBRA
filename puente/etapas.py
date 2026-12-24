@@ -143,6 +143,7 @@ def failure(exc,commands):
         cause=str(exc.__cause__)
         if cause.startswith('Material inválido'):info['reason']='Material no admitido o paleta sin definir'
         elif cause.startswith('box requiere'):info['reason']=cause
+        elif cause.startswith(('La pieza','volumen','torreon','entrada','ritmo','techo','altura de','El primer')):info['reason']=cause
         elif cause.startswith('invalid literal'):info['reason']='Coordenada no entera'
         elif cause=='Coordenada excesiva':info['reason']=cause
         else:info['reason']='Revisá sintaxis y argumentos'

@@ -4,13 +4,14 @@ from materiales import perimeter
 import math
 
 TYPES=('molino','patio','observatorio')
+# Only massing. Roof and materials come from the request, otherwise a temple and a barn end up alike.
 BRIEFS=(
- 'Silueta alta desplazada, tejado de cuatro aguas, ala de servicio baja. Madera quemada y basamento erosionado. Jardín en el frente.',
- 'Patio asimétrico con galería abierta, cubiertas escalonadas, estanque fuera de la ruta de entrada, piedra clara y color frío.',
- 'Volumen redondo dominante, cúpula nervada, zócalo oscuro, anexo acristalado y árboles en grupos desiguales.')
+ 'Cuerpo alto corrido del centro y un ala baja.',
+ 'Cuerpos en L o U alrededor de un patio, alturas escalonadas.',
+ 'Cuerpo principal en el eje y dos menores desiguales a los lados.')
 # Different material families for previously generic wood buildings.
 ACCENTS=(
- {'cimiento':'4:0 1:5 48:0','muro':'159:0 159:0 24:2 5:2','borde':'5:5','acento':'45:0','vidrio':'160:7'},
+ {'cimiento':'4:0 1:5 48:0','muro':'24:2 24:2 24:2 5:2','borde':'5:5','acento':'45:0','vidrio':'160:7'},
  {'cimiento':'1:1 1:2 45:0','muro':'179:2 159:1 159:1 172:0','borde':'168:2','acento':'155:0','vidrio':'160:9','viga':'162:0'},
  {'cimiento':'98:2 1:6 98:0','muro':'1:3 155:0 1:4','viga':'162:1','borde':'168:2','vidrio':'160:11','acento':'41:0'})
 def configure(b):
@@ -28,15 +29,17 @@ def configure(b):
         b.stair=(164,109,156)[b.variant%3]
 
 def hip(b,x,y,z,X,Z):
+    from relieve import contrast,roofing
+    trim=contrast(b,'borde');stair=roofing(b)
     for i in range(x,X+1):
         for k in range(z,Z+1):
             d=[i-x,X-i,k-z,Z-k];r=min(d)
             ridge=r==min(X-x,Z-z)//2
-            v='losa' if ridge else 'borde' if d.count(r)>1 else f'{b.stair}:{d.index(r)}'
+            v='losa' if ridge else trim if d.count(r)>1 else f'{stair}:{d.index(r)}'
             b.put((i,y+r,k),v)
             if r==0:b.put((i,y-1,k),'losa')
     if min(X-x,Z-z)>=4:
-        for i,k in perimeter(x+1,z+1,X-1,Z-1):b.put((i,y,k),'borde')
+        for i,k in perimeter(x+1,z+1,X-1,Z-1):b.put((i,y,k),trim)
 
 def study(b,args):
     sx,sy,sz,kind,angle=args

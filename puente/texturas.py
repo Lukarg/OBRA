@@ -19,6 +19,11 @@ def colors():
     rows=Path(__file__).with_name('colores.tsv').read_text().splitlines()
     return {key:tuple(bytes.fromhex(rgb)) for key,rgb,_ in (row.split() for row in rows)}
 
+def light(states):
+    """Mean lightness 0..255 of a material or a whole palette."""
+    known=[colors()[family(v)] for v in states if family(v) in colors()]
+    return sum(.3*r+.59*g+.11*b for r,g,b in known)/max(1,len(known))
+
 @lru_cache(None)
 def shape(v):
     i=int(v.split(':')[0])
@@ -65,7 +70,9 @@ for ramp in ('48:0 4:0 1:0 1:5 1:6','98:1 98:2 98:0 98:0 1:6','1:1 1:2 45:0 45:0
              '5:5 5:1 5:0 5:2','5:3 5:4','251:15 251:7 1:6 251:8'):
     vals=ramp.split()
     for i,val in enumerate(vals):
-        RAMPS.setdefault(val,vals[max(0,i-1):i]+[val]*2+vals[i+1:i+2])
+        # Wear is a change of texture. A jump in lightness reads as a wrong block.
+        near=lambda s:[n for n in s if abs(light([n])-light([val]))<=20]
+        RAMPS.setdefault(val,near(vals[max(0,i-1):i])+[val]*2+near(vals[i+1:i+2]))
 
 def finish(builder):
     opts=builder.options

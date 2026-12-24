@@ -1,5 +1,22 @@
 """Facade relief, one block outside a wall: plinth, pilasters, window trim and cornice. Costs no model tokens."""
-from texturas import STAIRS,shape
+from texturas import STAIRS,light,shape
+
+def contrast(b,role):
+    """A trim as dark as the wall disappears. Keep the role if it reads, otherwise take the one that reads best."""
+    if not b.styled or 'muro' not in b.pal:return role
+    wall=light(b.pal['muro'])
+    def gap(r):return abs(light(b.pal[r])-wall)
+    if gap(role)>=22:return role
+    best=max((r for r in ('viga','borde','cimiento') if r in b.pal),key=gap)
+    return best if gap(best)>=30 else '98:0' if wall<85 else '5:5'
+
+def roofing(b):
+    """Stair ID for roofs. An explicit 'palette techo' always wins."""
+    if b.pal.get('techo') and int(b.pal['techo'][0].split(':')[0]) in STAIRS:return int(b.pal['techo'][0].split(':')[0])
+    if not b.styled or 'muro' not in b.pal:return b.stair
+    wall=light(b.pal['muro'])
+    if abs(light([f'{b.stair}:0'])-wall)>=22:return b.stair
+    return next((i for i in (164,114,109,156) if abs(light([f'{i}:0'])-wall)>=35),b.stair)
 
 def add(b,x,y,z,X,Y,Z,post,base,stair):
     x,X=sorted((x,X));y,Y=sorted((y,Y));z,Z=sorted((z,Z))
@@ -7,7 +24,7 @@ def add(b,x,y,z,X,Y,Z,post,base,stair):
     b.reliefs.append((b.name,(x,y,z,X,Y,Z),post,base,stair))
 
 def auto(b,x,y,z,X,Y,Z):
-    if b.styled and Y-y>=3 and max(X-x,Z-z)>=2:add(b,x,y,z,X,Y,Z,'viga','cimiento',b.stair)
+    if b.styled and Y-y>=3 and max(X-x,Z-z)>=2:add(b,x,y,z,X,Y,Z,contrast(b,'viga'),contrast(b,'cimiento'),b.stair)
 
 def sides(b,box):
     """Wall columns and outward direction. A single plane faces away from the rest of the building."""

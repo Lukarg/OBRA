@@ -1,4 +1,4 @@
-"""Three orthographic voxel views with flat shading. Optional Pillow."""
+"""Three orthographic views with real block shapes, soft shadow and the materials' own colors. Optional Pillow."""
 import base64,io
 from arquitectura import AIR,parse
 COLORS={9:0x288bdd,3:0x845637,18:0x418347,161:0x346c35,31:0x8baa46,37:0xffd83f,38:0xe06680,4:0x8c928d,5:0xc79a60,17:0x875639,20:0x93dbea,44:0xbdbfbc,45:0xb66145,
@@ -22,39 +22,82 @@ def color_for(i,m):
     if i==44:return [0xaaa9a8,0xdfd09b,0xa98a53,0x868686,0xb46450,0x929697,0x512636,0xe1ded9][m%8]
     return COLORS.get(i,0xb2b6ba)
 
+THIN={85,113,139,188,189,190,191,192}
+PANES={101,102,160}
+PLANTS={31,37,38}
+def boxes(p,v,pts):
+    """Parts of one block in 0..1 cell units, low to high."""
+    from texturas import STAIRS
+    i,m=v
+    if i in (44,126,182,205):return [(0,.5,0,1,1,1)] if m>=8 else [(0,0,0,1,.5,1)]
+    if i in STAIRS:
+        half=[(.5,0,1,1),(0,0,.5,1),(0,.5,1,1),(0,0,1,.5)][m&3]
+        a,c,A,C=half
+        return [(a,0,c,A,.5,C),(0,.5,0,1,1,1)] if m&4 else [(0,0,0,1,.5,1),(a,.5,c,A,1,C)]
+    x,y,z=p
+    if i in PANES:
+        wide=(x+1,y,z) in pts or (x-1,y,z) in pts
+        return [(0,0,.42,1,1,.58)] if wide else [(.42,0,0,.58,1,1)]
+    if i in THIN:
+        out=[(.35,0,.35,.65,1,.65)]
+        if (x+1,y,z) in pts:out.append((.65,.4,.42,1,.85,.58))
+        if (x,y,z+1) in pts:out.append((.42,.4,.65,.58,.85,1))
+        return out
+    if i in PLANTS:return [(.3,0,.3,.7,.7,.7)]
+    if i==96 or i==167:return [(0,0,0,1,.2,1)]
+    return [(0,0,0,1,1,1)]
+
 def render(plan):
     try:from PIL import Image,ImageDraw
     except ImportError:return None
     pts={parse(k):tuple(map(int,v.split(':'))) for k,v in plan['blocks'].items() if v!=AIR}
     if not pts:return None
-    im=Image.new('RGB',(1000,520),'#1f1e1c')
+    shapes={p:boxes(p,v,pts) for p,v in pts.items()}
+    solid={p for p,b in shapes.items() if b==[(0,0,0,1,1,1)] and pts[p][0] not in (20,95)}
+    small=len(pts)<=40000
+    zoom=2 if small else 1
+    im=Image.new('RGB',(1000*zoom,520*zoom),'#1f1e1c')
     draw=ImageDraw.Draw(im)
+    tones={v:color_for(*v) for v in set(pts.values())}
+    def shaded(p,angle):
+        # One ray towards the light. Enough to see eaves, porches and buttresses.
+        x,y,z=p
+        return any((x-t*angle,y+t,z) in solid for t in range(1,7))
     def view(left,top,w,h,angle):
+        left,top,w,h=(n*zoom for n in (left,top,w,h))
         def proj(x,y,z):
             if not angle:return x,z
             return (x-z)*angle,(x+z)*angle*.5-y
-        coords=[proj(*p) for p in pts]
+        coords=[proj(x+i,y+j,z+k) for x,y,z in pts for i in (0,1) for j in (0,1) for k in (0,1)] if len(pts)<3000 else [proj(x+.5,y+.5,z+.5) for x,y,z in pts]
         u,v=zip(*coords)
-        scale=min((w-18)/(max(u)-min(u)+2),(h-18)/(max(v)-min(v)+2))
+        scale=min((w-24*zoom)/(max(u)-min(u)+1),(h-24*zoom)/(max(v)-min(v)+1))
         ox=left+w/2-(max(u)+min(u))*scale/2
         oy=top+h/2-(max(v)+min(v))*scale/2
         draw.rectangle((left,top,left+w-1,top+h-1),'#2b2a27')
+        def face(corners,rgb,shade):
+            fill=tuple(min(255,int(c*shade)) for c in rgb)
+            draw.polygon([(ox+a*scale,oy+b*scale) for a,b in (proj(*q) for q in corners)],fill,
+                         outline=tuple(int(c*.84) for c in fill) if scale>7*zoom else None)
         def depth(p):return (p[0]+p[2])*angle+p[1]
-        for x,y,z in sorted(pts,key=depth):
-            i,m=pts[x,y,z]
-            color=color_for(i,m)
-            u,v=proj(x,y,z)
-            a=ox+scale*u;b=oy+scale*v
-            def face(vertices,shade):
-                rgb=tuple(int(((color>>d)&255)*shade) for d in (16,8,0))
-                draw.polygon([(round(a+dx*scale),round(b+dy*scale)) for dx,dy in vertices],rgb,
-                             outline='#1f1e1c' if scale>6 else None)
+        for p in sorted(pts,key=depth if angle else lambda p:p[1]):
+            x,y,z=p
+            above=(x,y+1,z) in solid;front=(x,y,z+angle) in solid;side=(x+angle,y,z) in solid
+            if above and (not angle or front and side):continue
+            tone=tones[pts[p]];grain=.95+((x*73^y*41^z*97)&15)/150
+            rgb=[max(14,(tone>>d)&255)*grain for d in (16,8,0)]
             if not angle:
-                if (x,y+1,z) not in pts:face([(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)],1)
+                dark=.8 if any((x-t,y+t,z) in solid for t in (1,2,3)) else 1
+                for a,b,c,A,B,C in shapes[p]:
+                    face([(x+a,0,z+c),(x+A,0,z+c),(x+A,0,z+C),(x+a,0,z+C)],rgb,dark*(.86+.14*B))
                 continue
-            if (x,y,z+angle) not in pts:face([(-1,-.5),(0,0),(0,1),(-1,.5)],.82)
-            if (x+angle,y,z) not in pts:face([(0,0),(1,-.5),(1,.5),(0,1)],.59)
-            if (x,y+1,z) not in pts:face([(-1,-.5),(0,-1),(1,-.5),(0,0)],1)
+            dark=small and shaded(p,angle)
+            for a,b,c,A,B,C in shapes[p]:
+                a,A,b,B,c,C=x+a,x+A,y+b,y+B,z+c,z+C
+                near=C if angle>0 else c;right=A if angle>0 else a
+                if not (front and near==z+(angle>0)):face([(a,b,near),(A,b,near),(A,B,near),(a,B,near)],rgb,.8 if not dark else .66)
+                if not (side and right==x+(angle>0)):face([(right,b,c),(right,b,C),(right,B,C),(right,B,c)],rgb,.6 if not dark else .52)
+                if not (above and B==y+1):face([(a,B,c),(A,B,c),(A,B,C),(a,B,C)],rgb,1.08 if not dark else .74)
     view(0,0,600,520,1);view(606,0,394,257,-1);view(606,263,394,257,0)
+    if zoom>1:im=im.resize((1000,520),Image.LANCZOS)
     out=io.BytesIO();im.save(out,'PNG')
     return base64.b64encode(out.getvalue()).decode()
