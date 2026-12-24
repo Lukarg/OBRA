@@ -1,13 +1,14 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron todos los grupos con el JAR 2.3.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.4.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
 | Forge, canal y Taller | Jugador creativo de prueba, hacha, A y B, chat sin estado en memoria, puente, agua Y=90 y desnivel hasta Y=96. 16.223 cambios, 1.605 al invertir color, 326 en un paño. Verificación del cofre y de 589.824 estados en cada deshacer |
 | Control de sesión | Consultar estado conserva la vista. Editar el texto, usar otra dimensión o enviar otra revisión impide confirmar. Volver a marcar las esquinas al revés recupera la obra. Reemplazo de borrador, pausa, desconexión parcial y recuperación |
 | Edición a mano | 753 estados giran igual en Java y en el puente. Mover, girar, espejar, copiar, cambiar material, tomar bloques del mundo, salir del área capturada, límites, cuatro deshacer y cuatro rehacer. El holograma coincide con lo que después se construye. También dentro de Forge |
-| Pinceles | Los nueve sobre una ladera con una casa y un cofre. Nada construido cambia, no quedan huecos, y deshacer todo devuelve el terreno exacto. Radio 24: unos 15 ms por pasada |
+| Líneas, muros y pegar | Esquinas compartidas, pozos bajo el muro, grosor, copias giradas y deshacer. En el cliente real, con los botones del mouse simulados: `pruebas/cliente/trazos.txt` |
+| Pinceles | Los doce sobre una ladera con una casa y un cofre. Nada construido cambia, no quedan huecos, y deshacer todo devuelve el terreno exacto. Radio 24: unos 15 ms por pasada |
 | Cámara libre | En el cliente real: vuela 32 bloques, el jugador no se mueve, se coloca una forma desde la cámara y al salir vuelve la vista. `pruebas/cliente/camara.txt` |
 | Archivos | `.schematic` ida y vuelta, `.litematic` con paletas de 2 a 33 estados y medidas negativas, dañados y gigantes rechazados, los cuatro giros. En el cliente real se leyeron 60 `.litematic` ajenos en menos de 0,1 s cada uno |
 | Cliente real sin pantalla | `bash pruebas/cliente.sh pruebas/cliente/editor.txt` abre Minecraft con gamescope, corre un guion y deja capturas en `build/cliente/`. No forma parte de `verificar.sh` |

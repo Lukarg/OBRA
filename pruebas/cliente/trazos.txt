@@ -1,0 +1,41 @@
+#normal
+chat /time set 6000
+chat /gamerule doDaylightCycle false
+chat /weather clear 99999
+chat /tp ~ ~16 ~ 0 40
+volar
+esperar 60
+mirar -25 38
+forma 7 2 5 98:0
+raton 1
+mirar 25 38
+esperar 20
+foto z1
+raton 1
+mirar 40 60
+esperar 20
+raton 1
+foto z2
+raton 0
+raton 0
+sello muro_1
+mirar 0 20
+rueda 1
+esperar 20
+foto z3
+raton 1
+raton 0
+decir
+tomar 7 14 9 1:0
+mirar 180 38
+apretar 30
+foto z4
+raton 2
+tomar 11 6 8 1:0
+apretar 20
+foto z5
+raton 0
+obra deshacer
+obra deshacer
+esperar 20
+foto z6

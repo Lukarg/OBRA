@@ -29,7 +29,7 @@ javac --release 8 -Xlint:-options -cp "build/api:build:$D:$F:$lw" -d "$juego/cla
 cp Obra.jar "$juego/mods/"; jar --update --file "$juego/mods/Obra.jar" -C "$juego/clases" .
 cp "$guion" "$juego/guion.txt"
 [[ -n "${ARCHIVOS:-}" ]] && { mkdir -p "$juego/schematics"; cp "$ARCHIVOS"/*.{schematic,litematic} "$juego/schematics/" 2>/dev/null || true; }
-printf '%s\n' pauseOnLostFocus:false guiScale:2 renderDistance:6 maxFps:60 lang:es_AR soundCategory_master:0.0 tutorialStep:none >"$juego/options.txt"
+printf '%s\n' pauseOnLostFocus:false guiScale:2 "renderDistance:${VISTA:-6}" maxFps:60 lang:es_AR soundCategory_master:0.0 tutorialStep:none >"$juego/options.txt"
 bash herramientas/instalar-puente.sh "$juego/casa/.local/share/obra2" >/dev/null
 cd "$juego"
 timeout "${LIMITE:-120}" gamescope --backend headless -W 1280 -H 720 -w 1280 -h 720 -- \

@@ -70,8 +70,8 @@ class SchematicTest {
   Map<String,String> before=new HashMap<>(world);Engine.Plan every=new Engine.Plan();every.blocks=new TreeMap<>();Set<String> seen=new TreeSet<>();
   for(int id=0;id<256;id++)for(int m=0;m<16;m++){String v=Schematic.fit(id,m);if(v!=null&&!v.equals("0:0")&&seen.add(v))every.blocks.put((seen.size()%20*2)+",0,"+(seen.size()/20*2),v);}
   Editor.load(e,every);
-  p=new Editor(e,"pegar todo 0 0 90 0").plan();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);
-  check(Collections.frequency(e.s.parts.values(),"todo_1")==seen.size()&&seen.size()>150,"Materiales "+seen.size());
+  p=new Editor(e,"pegar muestra 0 0 90 0").plan();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);
+  check(Collections.frequency(e.s.parts.values(),"muestra_1")==seen.size()&&seen.size()>150,"Materiales "+seen.size());
   e.run("deshacer",null,0,0);world.values().removeIf("0:0"::equals);before.values().removeIf("0:0"::equals);check(world.equals(before),"Deshacer materiales");
   System.out.println("PASS archivos · schematic y litematic, tamaños de paleta, medidas negativas, ida y vuelta, dañados, gigantes, y colocar en los cuatro sentidos");
  }

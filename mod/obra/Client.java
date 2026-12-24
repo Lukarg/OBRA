@@ -140,7 +140,7 @@ public final class Client extends Workshop {
   if(busy())return;
   clearGhost();preview=null;review=null;hold=last=h;sent=null;painting=false;enabled=true;mc.func_147108_a(null);
   if(h.brush>=0&&site.anchor==null)send("estado");
-  note(h.file!=null?"Rueda gira · Shift+rueda sube o baja · Derecho coloca · Izquierdo suelta":h.brush>=0?"Derecho pinta · Rueda radio · Shift+rueda fuerza · Izquierdo suelta":h.piece!=null?"Rueda mueve hacia donde mirás · Derecho confirma · Izquierdo suelta":"Rueda cambia el tamaño · Derecho coloca · Izquierdo suelta");
+  note(h.line()?"Derecho marca el inicio y el final · Rueda cambia el tamaño · Izquierdo corta":h.file!=null?"Rueda gira · Shift+rueda sube o baja · Derecho coloca · Izquierdo suelta":h.brush>=0?"Derecho pinta · Rueda radio · Shift+rueda fuerza · Izquierdo suelta":h.piece!=null?"Rueda mueve hacia donde mirás · Derecho confirma · Izquierdo suelta":"Rueda cambia el tamaño · Derecho coloca · Izquierdo suelta");
  }
  Hold last;
  void drop(){hold=null;painting=false;sent=null;clearGhost();review=null;note("Mano libre");}
@@ -150,15 +150,20 @@ public final class Client extends Workshop {
   int button=event.getButton();
   if(event.getDwheel()!=0){hold.wheel(event.getDwheel()>0?1:-1,mc.field_71439_g.field_70177_z,mc.field_71439_g.field_70125_A,mc.field_71439_g.func_70093_af());if(hold.brush>=0){tools.radius=hold.w;tools.power=hold.h;}}
   else if(button==1&&!event.isButtonstate()){painting=false;return false;}
+  else if(button==2&&event.isButtonstate()){
+   String v=seen();if(v!=null&&Engine.material(v)){v=Editor.family(v);hold.block=tools.picked=v;note("Material: "+Icons.name(v));}
+  }
   else if(button!=0&&button!=1||!event.isButtonstate())return false;
+  else if(button==0&&hold.from!=null){hold.from=null;clearGhost();review=null;note("Línea terminada · Clic derecho empieza otra");}
+  else if(hold.line()&&hold.from==null){if(button==1){hold.from=target();note(hold.from==null?"Apuntá a un bloque":"Ahora marcá dónde termina");}else drop();}
   else if(button==0)drop();
   else if(hold.brush>=0){
    // The pencil keeps the distance of the first click, or it would climb onto its own line.
-   int[] at=target();far=at==null?12:eye().func_72438_d(new net.minecraft.util.math.Vec3d(at[0]+.5,at[1]+.5,at[2]+.5))-(hold.brush==7?1:0);
+   int[] at=target();far=at==null?12:eye().func_72438_d(new net.minecraft.util.math.Vec3d(at[0]+.5,at[1]+.5,at[2]+.5))-(hold.brush==9?1:0);
    stroke=now();painting=true;
   }
   else if(busy()||review==null)note("Esperá la vista previa");
-  else{boolean again=hold.piece==null;send("confirmar");if(!again)hold=null;}
+  else{boolean again=hold.piece==null;send("confirmar");if(hold.line()&&sent!=null){String[] a=sent.split(" ");int n=a.length;hold.from=new int[]{Integer.parseInt(a[n-3]),Integer.parseInt(a[n-2]),Integer.parseInt(a[n-1])};}if(!again)hold=null;}
   event.setCanceled(true);return true;
  }
  void rememberLook(){

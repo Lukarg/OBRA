@@ -11,7 +11,7 @@ import static obra.Engine.*;
  * Only natural ground moves: anything built, anything with data and every piece of the work act as a wall.
  */
 final class Brush {
- static final String[] TOOLS={"subir","bajar","suavizar","aplanar","ruido","pintar","plantar","lapiz","goma"};
+ static final String[] TOOLS={"subir","bajar","suavizar","aplanar","ruido","pintar","plantar","arboles","cambiar","lapiz","goma","derretir"};
  static final int KEEP=100,DEEP=4;
  static final Set<String> GROUND=new HashSet<>(Arrays.asList("1:0","1:1","1:3","1:5","2:0","3:0","3:1","3:2","12:0","12:1","13:0","24:0","82:0","87:0","88:0","110:0","121:0","80:0","179:0"));
  static final Set<String> SKIN=new HashSet<>(Arrays.asList("2:0","3:2","110:0"));
@@ -48,10 +48,10 @@ final class Brush {
   check(radius>=1&&radius<=24&&power>=1&&power<=10,"Tamaño de pincel inválido");
   check(e.inside(new int[]{cx,cy,cz}),"Fuera de la zona permitida");
   // Sand and gravel would fall from the pencil, but they rest well on the ground.
-  check((material(block)||tool<7&&GROUND.contains(block))&&!Nature.bed(block)&&!"9:0".equals(block),"Ese material no sirve para el pincel");
+  check((material(block)||tool<9&&GROUND.contains(block))&&!Nature.bed(block)&&!"9:0".equals(block),"Ese material no sirve para el pincel");
   drag=drags.get(e.dir);
   if(drag==null||!drag.id.equals(a[8])){drag=new Drag();drag.id=a[8];drags.put(e.dir,drag);}
-  if(tool<5)shape(tool);else if(tool==5)cover();else if(tool==6)plant();else ball(tool==7);
+  if(tool<5)shape(tool);else if(tool==5)cover();else if(tool==6)plant();else if(tool==7)trees();else if(tool==11)melt();else ball(tool);
   if(cells.isEmpty())return 0;
   write();return cells.size();
  }
@@ -142,13 +142,54 @@ final class Brush {
    if(y>0&&y<255&&"2:0".equals(read(x,y,z))&&AIR.equals(read(x,y+1,z)))set(x,y+1,z,Nature.PLANTS.contains(block)?block:FLORA[r.nextInt(FLORA.length)]);
   }
  }
- void ball(boolean add){
+ /** At most a few trees per pass, never closer than the strength allows. A log as material fixes the species. */
+ void trees(){
+  Random r=new Random(Long.parseLong(drag.id)*31+drag.times++);int apart=7-power/2;
+  int fixed=block.startsWith("17:")?Editor.meta(block)&3:block.startsWith("162:")?4+(Editor.meta(block)&1):-1;
+  for(int i=0;i<=power/3;i++){
+   int x=cx+r.nextInt(2*radius+1)-radius,z=cz+r.nextInt(2*radius+1)-radius;
+   if((x-cx)*(x-cx)+(z-cz)*(z-cz)>radius*radius)continue;
+   int y=surface(x,z);if(y<1||y>220||!read(x,y,z).matches("2:0|3:[02]"))continue;
+   boolean near=false;
+   for(int u=-apart;u<=apart&&!near;u++)for(int v=-apart;v<=apart&&!near;v++)for(int w=-1;w<4&&!near;w++)near=read(x+u,y+1+w,z+v).matches("(17|162):[0-9]+");
+   if(!near)tree(r,x,y+1,z,fixed>=0?fixed:new int[]{0,0,2}[r.nextInt(3)]);
+  }
+ }
+ /** 0 oak, 1 spruce, 2 birch, 3 jungle, 4 acacia, 5 dark oak. */
+ void tree(Random r,int x,int y,int z,int kind){
+  int tall=new int[]{4,7,5,8,5,5}[kind]+r.nextInt(kind==1||kind==3?4:3);
+  for(int i=0;i<=tall;i++)if(!open(read(x,y+i,z))||owned(x,y+i,z))return;
+  String log=kind<4?"17:"+kind:"162:"+(kind-4),leaves=kind<4?"18:"+(kind|4):"161:"+(kind-4|4);
+  for(int i=0;i<tall;i++)set(x,y+i,z,log);
+  int from=kind==1?2:kind==4?tall-1:tall-3;
+  for(int i=from;i<=tall+(kind==1?1:0);i++){
+   int down=tall-i;double wide=kind==1?down<1?.5:(down%2==0?.35:.55)*down*.6+.9:kind==4?down==0?2:3.2:down<=0?1.2:down==1?1.9:kind==5?3:2.5;
+   for(int u=-3;u<=3;u++)for(int v=-3;v<=3;v++){
+    double d=Math.sqrt(u*u+v*v);if(d>wide||d>1&&d>wide-.6&&r.nextInt(4)==0)continue;
+    String old=read(x+u,y+i,z+v);if(open(old)&&!old.matches("[89]:.*")&&!owned(x+u,y+i,z+v))set(x+u,y+i,z+v,leaves);
+   }
+  }
+ }
+ /** Wears away what sticks out: a block with few neighbors goes first. */
+ void melt(){
+  List<int[]> gone=new ArrayList<>();double limit=(radius-.5)*(radius-.5)+.1;
+  for(int x=1-radius;x<radius;x++)for(int y=1-radius;y<radius;y++)for(int z=1-radius;z<radius;z++){
+   if(x*x+y*y+z*z>limit)continue;
+   int X=cx+x,Y=cy+y,Z=cz+z;String v=read(X,Y,Z);if(Y<1||owned(X,Y,Z)||AIR.equals(v)||!terrain(v)&&!plant(v)&&!leaf(v))continue;
+   int n=0;for(int u=-1;u<2;u++)for(int w=-1;w<2;w++)for(int t=-1;t<2;t++)if((u|w|t)!=0){String q=read(X+u,Y+w,Z+t);if(!open(q))n++;}
+   if(n<9+power/2)gone.add(new int[]{X,Y,Z});
+  }
+  for(int[] c:gone)set(c[0],c[1],c[2],AIR);
+ }
+ void ball(int tool){
   double limit=(radius-.5)*(radius-.5)+.1;
   for(int x=1-radius;x<radius;x++)for(int y=1-radius;y<radius;y++)for(int z=1-radius;z<radius;z++){
    if(x*x+y*y+z*z>limit)continue;
    int X=cx+x,Y=cy+y,Z=cz+z;String v=read(X,Y,Z);
    if(owned(X,Y,Z)||"?".equals(v)||Y<1)continue;
-   if(add?open(v):!AIR.equals(v)&&(terrain(v)||plant(v)||leaf(v)))set(X,Y,Z,add?block:AIR);
+   if(tool==9){if(open(v))set(X,Y,Z,block);}
+   else if(tool==10){if(!AIR.equals(v)&&(terrain(v)||plant(v)||leaf(v)))set(X,Y,Z,AIR);}
+   else if(!AIR.equals(v)&&terrain(v)&&!plant(v))set(X,Y,Z,Editor.recolor(v,block));
   }
  }
 

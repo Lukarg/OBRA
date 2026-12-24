@@ -171,7 +171,7 @@ class PanelTest{
    click(p,"Bloques iguales");check(c.order.equals("separar 4 64 4")&&p.t.mode==0);
    c.site.pieces=new String[]{"torre","techo","casa","casa_1","establo","huerta","camino","faroles","chimenea"};draw(p,"piezas");check(p.t.chosen.equals("casa_1"));
    click(p,"Borrar");check(c.order.equals("borrar casa_1"));
-   click(p,">");click(p,"faroles");click(p,"Pedir cambio");check(c.text.equals("@faroles ")&&p.tab==Panel.BUILD);
+   click(p,">");click(p,"faroles");click(p,"Pedir a IA");check(c.text.equals("@faroles ")&&p.tab==Panel.BUILD);
    Gui.texture=javax.imageio.ImageIO.read(new java.io.File("docs/ejemplos/industrial.png"));
    c.review="review";c.analysis="994 bloques · 13×21×13 · 38 materiales";
    // Opens by itself once. After closing it, only the button brings it back.

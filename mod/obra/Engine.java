@@ -248,7 +248,7 @@ public class Engine {
   for(String k:keys(s,t)){
    String old=observed(s,k);
    check(!"?".equals(old),"Esa parte del mundo no está cargada. Acercate");
-   check(old!=null&&(AIR.equals(old)||terrain(old)||s.design.containsKey(k)&&material(old)),"Protegido o desconocido "+k);
+   check(old!=null&&(AIR.equals(old)||terrain(old)||s.design.containsKey(k)&&material(old)),"Protegido en "+k);
    if(s.design.containsKey(k))check(s.design.get(k).equals(old),"Cambio externo "+k);
    else {
     check(AIR.equals(old)||s.mode.equals("todo"),"Ocupado "+k);

@@ -25,9 +25,11 @@ OBRA es MIT y público. **No se descompila ni se copia código, texturas ni text
 | Selección mágica (bloques iguales vecinos) | sí | sí | **sí** | `Editor.flood` |
 | Reemplazar, borrar | sí | sí | **sí** | `Editor.swap` |
 | Formas (esfera, cilindro, cubo) | sí | sí | **sí**, seis | `Editor.filled` |
-| Lápiz, goma | sí | sí | **sí** | `Brush.ball` |
+| Líneas y muros entre puntos | sí | sí | **sí** | `Editor.line` |
+| Copiar y pegar a mano, cuentagotas | sí | sí | **sí** | `Hold.stamp`, `Client.held` |
+| Lápiz, goma, reemplazar, derretir | sí | sí | **sí** | `Brush.ball` |
 | Pinceles de terreno (elevar, suavizar, aplanar) | sí | no figura | **sí** | `Brush.java` |
-| Bosques | esparcir | sí | orden `arbol` | `paisaje.py` |
+| Bosques | esparcir | sí | **sí**, a mano y con la orden `arbol` | `Brush.trees`, `paisaje.py` |
 | Cámara libre | sí | noclip | **sí**, tecla G | `Camera.java` |
 | Guardar y cargar `.schematic` | sí | sí | **sí**, y lee `.litematic` | `Schematic.java` |
 | Alcance largo, colocar en el aire, reemplazar al clic | no figura | sí | no | servidor, con permiso |
@@ -49,9 +51,8 @@ Cada paso se puede usar solo y se sube cuando pasa `verificar.sh`.
 5. ~~Guardar y cargar `.schematic`.~~ Hecho en 2.3.0. Falta redstone, puertas y bloques con datos.
 6. ~~Pinceles de terreno.~~ Hecho en 2.3.0.
 7. ~~Cámara libre.~~ Hecho en 2.3.0.
-8. **Constructor rápido.** Alcance largo, colocar en el aire, reemplazar al clic, cuentagotas y simetría.
-9. **Copiar y pegar a mano.** Tomar una pieza y pegarla varias veces, con giro.
-10. **Líneas, caminos y muros** entre puntos marcados.
+8. ~~Copiar y pegar a mano, líneas, muros, bosque, reemplazar, derretir y cuentagotas.~~ Hecho en 2.4.0. Un camino se hace con Pintar.
+9. **Constructor rápido.** Colocar en el aire un solo bloque, simetría en vivo y texto.
 
 ## Reglas para cada herramienta
 

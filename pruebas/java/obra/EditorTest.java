@@ -90,8 +90,22 @@ class EditorTest {
    check(on==Editor.filled(kind,w,w,w-1-x,y,z)&&on==Editor.filled(kind,w,w,z,y,x),"Forma torcida "+kind+" "+w);
   }
   for(int kind=0;kind<6;kind++){int n=0;for(int i=0;i<343;i++)if(Editor.filled(kind,7,7,i%7,i/7%7,i/49))n++;check(n>60,"Forma vacía "+kind);}
+  // Lines and walls on uneven ground, corners shared, copies in the hand.
+  for(int i=0;i<4;i++)world.remove((-20+i)+",60,20");for(int i=0;i<4;i++)world.put((-20+i)+",58,20","1:0");
+  e.run("a",new int[]{0,60,0},0,0);Map<String,String> plain=solid();
+  apply("linea muro 98:0 1 3 -24 60 20 -10 60 20");Set<String> wall=piece("muro_1");
+  check(wall.size()==15*3+4*2&&wall.contains("-18,59,20")&&!wall.contains("-18,58,20")&&wall.contains("-10,63,20"),"Muro "+wall.size());
+  apply("linea muro 98:0 1 3 -10 60 20 -10 60 10");check(piece("muro_2").size()==30,"Esquina "+piece("muro_2").size());
+  apply("linea linea 5:0 1 1 0 60 10 6 66 10");check(piece("linea_1").size()==7&&piece("linea_1").contains("6,67,10"),"Línea "+piece("linea_1"));
+  apply("linea linea 5:0 4 1 10 70 10 20 70 10");check(piece("linea_2").size()>100,"Línea gruesa "+piece("linea_2").size());
+  apply("estampar muro_2 1 20 60 -20");Set<String> copy=piece("muro_3");int[] at=Bounds.of(copy);
+  check(copy.size()==30&&at[3]-at[0]==9&&at[2]==at[5]&&at[1]==61,"Copia "+Arrays.toString(at));
+  reject("linea muro 98:0 1 3 -300 60 0 600 60 0","512");reject("linea muro 54:0 1 3 0 60 0 5 60 0","material");reject("estampar nada 0 0 60 0","No existe");
+  for(int i=0;i<5;i++)undo();check(plain.equals(solid()),"Deshacer líneas");
+  Hold l=Hold.shape(7,"98:0",2,4,false);check(l.line()&&l.order(new int[]{1,2,3})==null,"Sin inicio");l.from=new int[]{0,60,0};
+  l.wheel(1,0,0,false);l.wheel(1,0,0,true);check("linea muro 98:0 3 5 0 60 0 9 60 0".equals(l.order(new int[]{9,60,0}))&&l.order(l.from)==null,"Orden de muro "+l.order(new int[]{9,60,0}));
   Hold h=Hold.move("torre");check(h.order(null)==null,"Sin mover");
   h.wheel(2,0,0,false);h.wheel(1,90,0,false);h.wheel(-1,0,80,false);check("mover torre -1 1 2".equals(h.order(null)),"Rueda "+h.order(null));
-  System.out.println("PASS editor · "+states+" estados iguales al puente, mover, girar, espejar, copiar, tomar del mundo, formas, límites y deshacer");
+  System.out.println("PASS editor · "+states+" estados iguales al puente, mover, girar, espejar, copiar, tomar del mundo, formas, líneas, muros, pegar, límites y deshacer");
  }
 }

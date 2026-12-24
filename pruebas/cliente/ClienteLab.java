@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  * Runs a script in the real client and saves screenshots. Never packaged with the mod.
  * One order per line: chat, obra, volar, mirar yaw pitch, esperar ticks, panel, clic title, cerrar, rueda steps [shift],
  * tomar brush radius strength block, forma kind width height block, apretar ticks [turn], confirmar, soltar, medir edit order, foto name, decir,
- * camara, tecla code ticks, donde, archivos, leer, colocar file.
+ * raton button, sello piece, camara, tecla code ticks, donde, archivos, leer, colocar file.
  * A first line "#normal" uses a normal world instead of a flat one.
  */
 @Mod(modid="obralab",name="obralab",version="1",clientSideOnly=true)
@@ -68,6 +68,10 @@ public class ClienteLab {
    case "archivos":say(c().shelf().size()+" archivos");break;
    case "colocar":c().place(v);wait=10;break;
    case "leer":for(String f:c().shelf()){long t=System.nanoTime();try(java.io.InputStream in=Files.newInputStream(c().files().resolve(f))){Schematic q=Schematic.read(in,c()::resolve);say(f+" · "+q.w+"×"+q.h+"×"+q.l+" · "+q.blocks.size()+" bloques, "+q.skipped+" sin equivalente · "+(System.nanoTime()-t)/1000000+" ms");}catch(IllegalArgumentException x){say(f+" · "+x.getMessage());}}break;
+   case "sello":c().take(Hold.stamp(v));wait=12;break;
+   case "raton":{net.minecraftforge.client.event.MouseEvent m=new net.minecraftforge.client.event.MouseEvent();
+    java.lang.reflect.Field b=m.getClass().getDeclaredField("button"),d=m.getClass().getDeclaredField("buttonstate");b.setAccessible(true);d.setAccessible(true);b.setInt(m,Integer.parseInt(v));d.setBoolean(m,true);
+    MinecraftForge.EVENT_BUS.post(m);wait=20;break;}
    case "soltar":c().drop();wait=4;break;
    case "medir":{long t=System.nanoTime();c().edit(v);medida=t;break;}
    case "foto":shot=v;wait=3;break;
