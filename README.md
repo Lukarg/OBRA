@@ -2,7 +2,7 @@
 
 Versión **2.0.1** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
 
-[Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md)
+[Tareas](TASK.md) · [Guía para agentes](AGENTS.md) · [Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md)
 
 ![Ejemplo local industrial](docs/ejemplos/industrial.png)
 
@@ -10,7 +10,7 @@ Versión **2.0.1** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 
 
 1. En la carpeta `OBRA 2.0` de CachyOS hacé doble clic en **Abrir OBRA 2.0.desktop** o ejecutá `./iniciar-obra.py`. Se verifican la instancia, el puente, los JAR, la lista blanca y el mundo. Se abre una consola visible y el lanzador espera a que Forge anuncie la versión del mod, el puerto local y **Done** antes de abrir Prism. Para guardar y cerrar, escribí `stop` en la consola. Si el servidor ya estaba abierto, se conserva su consola.
 2. La conexión automática usa `127.0.0.1:25566` con autenticación y lista blanca. Si Prism no muestra la instancia nueva, reinicialo. El servidor de pruebas tiene un mundo plano independiente con césped en Y=63. En este mundo está habilitada toda la superficie para el jugador de pruebas y en el Nether se limita a X y Z de −256 a 256. El mundo anterior queda separado. Para arrancar por separado usá `bash server/consola.sh` y **OBRA 2.0 → Multijugador → OBRA 2.0 local**.
-3. Con el jugador autorizado en creativo, pulsá **O**. Si querés usar tu cuenta de ChatGPT, revisá Cuenta e iniciá sesión en Codex en tu PC. Para probar sin conexión al modelo hay ocho perfiles locales. La autenticación de Minecraft sí requiere conexión.
+3. Con el jugador autorizado en creativo, pulsá **O**. Si querés usar tu cuenta de ChatGPT, revisá Cuenta e iniciá sesión en Codex en tu PC. También podés usar Claude. Instalá Claude Code, ejecutá `claude auth login` en una terminal y elegí `opus`, `sonnet` o `haiku` en Cuenta → Modelo. Para probar sin conexión al modelo hay ocho perfiles locales. La autenticación de Minecraft sí requiere conexión.
 4. Si ya hay un hueco, activá `/obra hacha`, equipá el hacha de madera y marcá dos esquinas opuestas con clic izquierdo y derecho. Incluí el corte completo y una pequeña franja exterior. La altura de las marcas no limita el muro. Si ya hay obra activa, marcá A desde el panel para iniciar otro proyecto.
 5. En un mundo plano nuevo, marcá A en el centro y probá primero un círculo de **64 × 64** desde **Vaciar**. **Vaciar todo es destructivo e irreversible**. Borra el volumen del dibujo y puede retirar inventarios y entidades. Usalo sólo en un terreno de pruebas. En modo normal conserva Y=5 y la bedrock. El Nether usa Y=6–122, Quitar techo incluye 123–127 y Void Perimeter incluye 0–5. Al terminar, volvé al Taller sin cambiar A. El contorno se recuerda. Para un radio de 150 usá diámetro 300.
 6. En **Taller**, escribí `Decorá las paredes internas del perímetro con una muralla gótica, arcos apuntados, basamento de piedra oscura, nervios de cuarzo y acentos rojos`. Pulsá **Diseñar**. La opción **Natural +16** puede recortar terreno natural en la franja exterior de hasta 16 bloques. Elegí **Solo aire** si querés conservarlo. Las dos opciones permiten cambiar bloques propios de una revisión anterior.
@@ -35,7 +35,7 @@ Si un bloque que iba a cambiar fue editado por alguien más, la operación se de
 
 ## Instalación reproducible
 
-**Cliente CachyOS.** Partí de una instancia Prism llamada `1.12.2 Forge` con la versión indicada. Requiere Python 3 y Pillow para funciones de imágenes del Taller. El ejecutable del cliente de Codex se busca en `~/.local/bin/codex`. Descomprimí el paquete y ejecutá `bash instalar-cliente.sh`. Podés pasar el nombre de la instancia de referencia como primer argumento y cambiar el directorio de Prism con PRISM. Sólo se copian las versiones necesarias a una instancia nueva. El puente queda en `~/.local/share/obra2`, aparte del anterior. Los ajustes del juego viven en `config/obra2-client.properties`.
+**Cliente CachyOS.** Partí de una instancia Prism llamada `1.12.2 Forge` con la versión indicada. Requiere Python 3 y Pillow para funciones de imágenes del Taller. El ejecutable de Codex se busca en `~/.local/bin/codex` y el de Claude en `~/.local/bin/claude`. Alcanza con uno. Descomprimí el paquete y ejecutá `bash instalar-cliente.sh`. Podés pasar el nombre de la instancia de referencia como primer argumento y cambiar el directorio de Prism con PRISM. Sólo se copian las versiones necesarias a una instancia nueva. El puente queda en `~/.local/share/obra2`, aparte del anterior. Los ajustes del juego viven en `config/obra2-client.properties`.
 
 El acceso directo y la carpeta `server` pertenecen a esta instalación local. El ZIP permite instalar el mod en otro servidor. Usá `./iniciar-obra.py --comprobar` en el equipo local para verificar la instalación sin abrir el juego. Para jugar en Windows desde CachyOS ejecutá `./iniciar-obra.py --cliente` y elegí el servidor remoto en Multijugador.
 

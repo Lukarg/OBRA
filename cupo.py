@@ -1,9 +1,10 @@
-"""Read only account usage windows. No credentials or RPC payloads are logged."""
+"""Read only account usage windows and the available models. No credentials or RPC payloads are logged."""
 import datetime as dt
 import json, subprocess, sys, signal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from consumo import client_env
+import claude
 CODEX=Path.home()/'.local/bin/codex'
 
 def query(profile=False):
@@ -68,6 +69,18 @@ def display(response):
         detail.insert(0,'Uso ordinario no disponible')
     return dict(bars=bars,shortText="Queda "+' · '.join(short),detail="Restante "+' · '.join(detail))
 
+def profile():
+    """Codex account plus the Claude models. Either one is enough to be connected."""
+    extra=claude.connected()
+    try:out=query(True)
+    except Exception:
+        if not extra:raise
+        out=dict(connected=False)
+    if extra:
+        if not out['connected']:out=dict(models=[],bars=[],detail='',shortText='Claude conectado · Codex sin sesión')
+        out.update(connected=True,models=out['models']+claude.MODELS)
+    return out
+
 def timeout(*args):raise TimeoutError()
 if __name__=='__main__':
     signal.signal(signal.SIGALRM,timeout)
@@ -76,5 +89,5 @@ if __name__=='__main__':
             subprocess.run([str(CODEX),'login'],env=client_env(),timeout=180,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         except (OSError,subprocess.SubprocessError):sys.exit(1)
     signal.alarm(25)
-    try:print(json.dumps(query(True) if '--profile' in sys.argv else display(query())))
+    try:print(json.dumps(profile() if '--profile' in sys.argv else display(query())))
     except Exception:sys.exit(1)

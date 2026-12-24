@@ -9,7 +9,7 @@ inst="$P/instances/OBRA 2.0"
 root="$HOME/.local/share/obra2"
 test -s Obra.jar || { echo 'Falta Obra.jar. Ejecutá bash build.sh'; exit 1; }
 test -f "$base/mmc-pack.json" || { echo "Falta la instancia de referencia $base"; exit 1; }
-test -x "$HOME/.local/bin/codex" || echo "Aviso: falta ~/.local/bin/codex. Solo estarán disponibles los perfiles locales."
+test -x "$HOME/.local/bin/codex" || test -x "$HOME/.local/bin/claude" || echo "Aviso: falta ~/.local/bin/codex o ~/.local/bin/claude. Solo estarán disponibles los perfiles locales."
 python3 - "$P" "$base" "$inst" <<'PY'
 from pathlib import Path
 import json,sys,struct

@@ -1,6 +1,6 @@
 """One local Minecraft request on stdin. Only a validated block plan goes to stdout."""
 import json, re, subprocess, sys, tempfile, signal
-import etapas, texturas, columnas, muralla
+import etapas, texturas, columnas, muralla, claude
 from consumo import usage
 from taller import BRIEFS
 from proyecto import compact
@@ -79,13 +79,19 @@ def generate(s,prompt,model=None,photo=None,opt=None,stage=None,scene=None):
         instructions.update(preferidos=opt.get('use',[]),excluidos=opt.get('ban',[]),
                             solo_elegidos=opt.get('strict',False),catalogo=list(texturas.colors()))
         data=json.dumps(dict(pedido=prompt,ajustes=instructions,sitio=scene if scene is not None else compact(s,opt),etapa=stage),ensure_ascii=False,separators=(',',':'))
-        usage.call(cmd,(muralla.GUIDE if wall else INSTRUCTIONS)+data,45 if wall else etapas.SECONDS,tmp,'legado' if wall else 'taller')
-        result=json.loads(result.read_text())
+        text=(muralla.GUIDE if wall else INSTRUCTIONS)+data
+        seconds=45 if wall else etapas.SECONDS;kind='legado' if wall else 'taller'
+        if claude.wanted(model,CODEX):
+            result=claude.ask(text,json.loads(schema.read_text()),photo,model,effort,seconds,tmp,kind)
+        else:
+            usage.call(cmd,text,seconds,tmp,kind)
+            result=json.loads(result.read_text())
         if stage:return result
         if not result.get('ops'):raise ValueError('Plano vacío')
         return compile_plan(s,result['ops'],opt)
 
-def chatgpt_active():
+def account_active(model=None):
+    if claude.wanted(model,CODEX):return claude.connected()
     import cupo
     signal.signal(signal.SIGALRM,cupo.timeout)
     signal.alarm(30)
@@ -93,8 +99,8 @@ def chatgpt_active():
     finally:signal.alarm(0)
     return bool(info.get('connected'))
 
-def authenticate():
-    if not chatgpt_active():raise etapas.JobError(4)
+def authenticate(model=None):
+    if not account_active(model):raise etapas.JobError(4)
 
 def stop(*_):
     raise SystemExit(15)
@@ -106,7 +112,7 @@ if __name__=='__main__':
         opt=req.get('options',{})
         if req.get('wall'):
             import direccion
-            print(json.dumps(direccion.design(req,CODEX,etapas.progress,chatgpt_active)))
+            print(json.dumps(direccion.design(req,CODEX,etapas.progress,lambda:account_active(req.get('model')))))
             sys.exit(0)
         study=re.fullmatch(r'casa de prueba ([123])',req['prompt'].strip().lower())
         if study and not req.get('resume'):
@@ -122,7 +128,7 @@ if __name__=='__main__':
             quick["preview"]=render(quick)
             print(json.dumps(dict(quick,usage=usage.summary())));sys.exit(0)
         try:
-            plan=etapas.run(req,cached_generator(),authenticate)
+            plan=etapas.run(req,cached_generator(),lambda:authenticate(req.get('model')))
             texturas.verify(req['site'],plan,opt)
             etapas.progress('Verificando apoyos')
             plan['summary']=summary(req['site'],plan)

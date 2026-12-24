@@ -297,8 +297,8 @@ final class Panel extends GuiScreen {
  }
  void account(){
   rect(x+9,y+55,w-18,145,CARD);
-  label("SESIÓN DE CODEX",18,66,w-124,SOFT);
-  button(c.loading?"Leyendo":c.account.connected?"Actualizar":"Conectar",w-109,60,90,true,!c.loading&&!c.busy(),"Sesión de ChatGPT en tu PC",()->c.profile(!c.account.connected));
+  label("SESIÓN DE IA",18,66,w-124,SOFT);
+  button(c.loading?"Leyendo":c.account.connected?"Actualizar":"Conectar",w-109,60,90,true,!c.loading&&!c.busy(),"Sesión de ChatGPT o Claude en tu PC",()->c.profile(!c.account.connected));
   button(c.model.isEmpty()?"Modelo automático  >":c.model+"  >",18,86,w-36,false,!c.busy(),"Cambiar modelo",()->{page=0;choosing=true;});
   for(int i=0;i<Math.min(2,c.account.bars.length);i++)meter(field_146289_q,c.account.bars[i],x+18,y+114+i*26,w-36);
   label(c.account.bars.length==0?c.account.shortText:c.account.detail,18,171,w-36,SOFT);
@@ -336,7 +336,7 @@ final class Panel extends GuiScreen {
   if(project)showProject();else if(settings)settings();else if(choosing)models();
   else if(tab==0&&photo!=null&&mx>=x+10&&mx<x+40&&my>=y+145&&my<y+164){
    rect(x+7,y+5,220,138,BG);preview(11,9,212,116);
-   label("Referencia para Codex",13,130,207,MINT);
+   label("Referencia para el modelo",13,130,207,MINT);
   }
  }
  void workshop(){
@@ -401,7 +401,7 @@ final class Panel extends GuiScreen {
   else if(!ring)button("Retomar",13+b,188,b,false,free&&has&&!reading,"Continuar el borrador guardado",()->{c.resumeDesign(photo==null?null:photo.png);remove();});
   if(c.running)button("Pausar",17+2*b,188,b,true,true,"Guardar etapas completas",c::pauseDesign);
   else if(c.review!=null)button("Confirmar",17+2*b,188,b,true,free,"Aplicar el plano revisado",()->c.send("confirmar"));
-  else if(!ring)button("Diseñar",17+2*b,188,b,true,free&&has&&!reading&&(photo!=null||!c.text.trim().isEmpty()),"Generar con Codex",this::submit);
+  else if(!ring)button("Diseñar",17+2*b,188,b,true,free&&has&&!reading&&(photo!=null||!c.text.trim().isEmpty()),"Generar con el modelo elegido",this::submit);
  }
  boolean map;
  int completed(){
@@ -536,12 +536,12 @@ final class Panel extends GuiScreen {
   rect(x,y,w,228,BG);rect(x,y,w,2,MINT);
   label("§lOBRA    §r/    Ajustes de diseño",12,13,w-50,MINT);
   button("X",w-30,8,20,false,true,"Volver",()->settings=false);
-  String[] notes={"Esfuerzo de Codex: bajo, medio o alto",
+  String[] notes={"Esfuerzo del modelo: bajo, medio o alto",
     "Densidad de texturas, relieves y ornamentos","Máximo total. Los planos grandes pueden causar pausas.",
     "Nivelar requiere Todo seguro. Ignorar no salta protecciones.",
     "Parcial conserva lo omitido. Completa rehace desde cero.",
-    "Automática envía la vista del juego a Codex si no pegás foto.",
-    "Envía vistas del plano a Codex en una consulta extra.",
+    "Automática envía la vista del juego al modelo si no pegás foto.",
+    "Envía vistas del plano al modelo en una consulta extra.",
     "Auto elige por pedido. Libre evita el acabado automático.",
     "Verde captura · Oro diseño · Azul A · Rosa B"};
   for(int row=0;row<8;row++){
@@ -570,7 +570,7 @@ final class Panel extends GuiScreen {
   button("Listo",w-64,205,52,true,true,"Volver al taller",()->settings=false);
  }
  void models(){
-  hits.clear();rect(x,y,w,228,0xec101820);label("MODELO  /  CODEX",12,12,w-48,MINT);
+  hits.clear();rect(x,y,w,228,0xec101820);label("MODELO  /  CODEX O CLAUDE",12,12,w-48,MINT);
   button("X",w-30,8,20,false,true,"Volver",()->choosing=false);
   String[] names=c.account.models;
   int total=names.length+1;
@@ -580,7 +580,7 @@ final class Panel extends GuiScreen {
    button(n==0?"Automático":name,12,32+i*20,w-24,name.equals(c.model),true,"",()->{c.model=name;c.save();choosing=false;});
   }
   button("<",12,201,26,false,page>0,"",()->page--);
-  label(names.length==0?"Conectá ChatGPT o actualizá la cuenta":(page+1)+" / "+((total+7)/8),44,206,w-87,SOFT);
+  label(names.length==0?"Conectá ChatGPT o Claude":(page+1)+" / "+((total+7)/8),44,206,w-87,SOFT);
   button(">",w-38,201,26,false,(page+1)*8<total,"",()->page++);
  }
  protected void func_73864_a(int mx,int my,int which){

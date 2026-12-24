@@ -1,7 +1,7 @@
 """Architectural direction for the Java compiler. One small typed response for the whole perimeter."""
 from pathlib import Path
 import base64,json,re,subprocess,tempfile,unicodedata
-import arquitectura,texturas
+import arquitectura,texturas,claude
 from consumo import usage
 
 ROOT=Path(__file__).resolve().parent
@@ -76,8 +76,10 @@ def ask(req,prompt,cli):
             raw=base64.b64decode(req['photo'],validate=True)
             if len(raw)>12*1024*1024 or not raw.startswith(b'\x89PNG\r\n\x1a\n'):raise ValueError('PNG')
             file=root/'referencia.png';file.write_bytes(raw);cmd+=['--image',str(file)]
-        usage.call(cmd+['-'],prompt,75,root,'arquitectura')
-        s=json.loads(result.read_text())
+        if claude.wanted(model,cli):s=claude.ask(prompt,SCHEMA,req.get('photo'),model,effort,75,root,'arquitectura')
+        else:
+            usage.call(cmd+['-'],prompt,75,root,'arquitectura')
+            s=json.loads(result.read_text())
         if not valid(s):raise ValueError('Perfil inválido')
         return s
 MATERIAL={'ladrillos de piedra':'98:0','piedra labrada':'98:0','piedra lisa':'1:0','piedra':'1:0',
@@ -186,7 +188,7 @@ def design(req,cli,progress,connected):
     else:
         paint=old and re.search('degrad|color|paleta|textura|pint|material|oscurec|aclar',t) and not re.search('otro estilo|reconstrui|agrega|arco|relieve|forma|contrafuerte|columna',t)
         action='paint' if paint else 'compose'
-        progress('Verificando cuenta de ChatGPT')
+        progress('Verificando la cuenta')
         try:
             if not connected():reason='cuenta'
         except (ValueError,KeyError,TypeError,subprocess.SubprocessError,OSError,EOFError):

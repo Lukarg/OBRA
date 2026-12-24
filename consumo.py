@@ -5,32 +5,42 @@ from collections import Counter
 ROOT=Path.home()/'.local/share/obra2'
 FIELDS=('input_tokens','cached_input_tokens','output_tokens','reasoning_output_tokens')
 def client_env():
-    # This integration uses a ChatGPT account. Do not silently bill API credentials from Prism.
+    # This integration uses ChatGPT or Claude subscriptions. Do not silently bill API credentials from Prism.
     return {k:v for k,v in os.environ.items()
-            if k not in {'OPENAI_API_KEY','CODEX_API_KEY','OPENAI_BASE_URL','OPENAI_ORG_ID','OPENAI_PROJECT_ID'}}
+            if k not in {'OPENAI_API_KEY','CODEX_API_KEY','OPENAI_BASE_URL','OPENAI_ORG_ID','OPENAI_PROJECT_ID',
+                         'ANTHROPIC_API_KEY','ANTHROPIC_AUTH_TOKEN','ANTHROPIC_BASE_URL',
+                         'CLAUDE_CODE_USE_BEDROCK','CLAUDE_CODE_USE_VERTEX','CLAUDE_CODE_USE_FOUNDRY'}}
 class Usage:
     def __init__(self):
         self.total=Counter()
-    def call(self,cmd,data,timeout,cwd,kind):
+    def call(self,cmd,data,timeout,cwd,kind,claude=None):
+        # claude carries the stdin of its CLI. data is still the text that gets counted.
+        answer=None
         start=time.monotonic()
         row=dict(calls=1,chars=len(data),reported=0)
         self.total['calls']+=1
         self.total['chars']+=len(data)
         try:
-            result=subprocess.run([*cmd[:2],'--json',*cmd[2:]],input=data.encode(),timeout=timeout,
+            result=subprocess.run(cmd if claude else [*cmd[:2],'--json',*cmd[2:]],input=(claude or data).encode(),timeout=timeout,
                                   cwd=cwd,env=client_env(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             for line in result.stdout.splitlines():
                 try:event=json.loads(line)
                 except (ValueError,UnicodeError):continue
-                if not isinstance(event,dict) or event.get('type')!='turn.completed':continue
+                if not isinstance(event,dict) or event.get('type')!=('result' if claude else 'turn.completed'):continue
+                if claude and not event.get('is_error'):answer=event.get('structured_output')
                 report=event.get('usage')
                 if not isinstance(report,dict):continue
+                if claude:
+                    cached=report.get('cache_read_input_tokens') or 0
+                    report=dict(input_tokens=(report.get('input_tokens') or 0)+(report.get('cache_creation_input_tokens') or 0)+cached,
+                                cached_input_tokens=cached,output_tokens=report.get('output_tokens'))
                 if all(type(report.get(k))==int and report[k]>=0 for k in ('input_tokens','output_tokens')):
                     row['reported']=1
                     for k in FIELDS:
                         if type(report.get(k))==int and report[k]>=0:row[k]=row.get(k,0)+report[k]
             row['exit']=result.returncode
             result.check_returncode()
+            return answer
         except OSError:
             self.total['calls']-=1
             self.total['chars']-=len(data)

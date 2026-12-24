@@ -264,8 +264,8 @@ abstract class Workshop extends Obra.Proxy {
          "Falta la primera foto. Pegala y pulsá Retomar.","Límite de etapas. Dividí la obra en proyectos.",
          "Ya hay un pedido en curso para esta marca."}[r.code-16]);return;
      }
-     note(r.code==3?"Codex devolvió un formato de plano inválido.":r.code==4?"Conectá ChatGPT desde el panel":
-       r.code==6?"Probá un modelo con imágenes o revisá la foto":r.code==5?"Elegí un modelo disponible":"Codex no respondió. Revisá la conexión.");
+     note(r.code==3?"El modelo devolvió un formato de plano inválido.":r.code==4?"Conectá ChatGPT o Claude y revisá Cuenta":
+       r.code==6?"Probá un modelo con imágenes o revisá la foto":r.code==5?"Elegí un modelo disponible":"El modelo no respondió. Revisá la conexión.");
     });
    }catch(Exception ex){
     if(!job.paused)ObraTrace.failure("bridge",ex);

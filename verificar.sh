@@ -27,7 +27,7 @@ testgroup proceso bash test-task.sh
 testgroup caja bash test-caja.sh
 testgroup imagen bash photo-test.sh
 if test -f pruebas/privado/hueco.json; then testgroup paquetes bash wire-test.sh pruebas/privado/hueco.json; fi
-for t in cupo profile etapas pedir arquitectura proyecto muralla; do testgroup "$t" python3 "test_$t.py";done
+for t in claude cupo profile etapas pedir arquitectura proyecto muralla; do testgroup "$t" python3 "test_$t.py";done
 testgroup vaciar bash lab.sh dig
 testgroup inframundo bash lab.sh digNether
 if [[ -f "${OBRA_FORGE:-$PWD/server}/forge.jar" ]]; then

@@ -23,7 +23,7 @@ def check(local=True):
     mod=(ROOT/'Obra.jar').read_bytes()
     require((profile/'minecraft/mods/Obra.jar').read_bytes()==mod,'El cliente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
     bridge=Path.home()/'.local/share/obra2'
-    modules=('muralla texturas columnas pedir cupo arquitectura etapas proyecto vistas materiales isla paisaje taller consumo direccion').split()
+    modules=('muralla texturas columnas pedir cupo arquitectura etapas proyecto vistas materiales isla paisaje taller consumo claude direccion').split()
     for path in [*(ROOT/(name+'.py') for name in modules),ROOT/'colores.tsv',*sorted((ROOT/'criterios').glob('*.txt'))]:
         require((bridge/path.relative_to(ROOT)).read_bytes()==path.read_bytes(),'El puente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
     require(shutil.which('prismlauncher'),'Falta el ejecutable prismlauncher.')
