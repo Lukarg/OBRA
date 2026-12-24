@@ -4,7 +4,7 @@ import re
 # Weighted, ordered lists. One row per style, one column per architectural role.
 ROLES='cimiento muro viga tabla borde losa vidrio baranda luz acento escalera'.split()
 STYLES={
- 'bosque':'98:0,98:0,4:0,98:1 5:0,5:0,5:0,5:1 17:1 5:1 5:5 126:5 160:4 188:0 89:0 159:12 164',
+ 'bosque':'98:0,98:0,4:0,98:1 5:0,5:0,5:0,5:1 17:1 5:1 5:5 126:5 160:4 188:0 89:0 159:12 134',
  'gotico':'98:0,98:0,98:2,1:5 98:0,98:0,98:0,1:5 1:6 5:5 5:5 126:5 160:10 101:0 89:0 251:7 164',
  # Nether brick only belongs where the request asks for hell.
  'infernal':'112:0,112:0,87:0 112:0,112:0,112:0,215:0 98:0 5:5 215:0 44:6 160:14 113:0 89:0 213:0 109',
@@ -99,6 +99,24 @@ def portico(b,x,y,z,side,width,depth,height):
     setblock(0,max(3,height-2),1,'luz')
     for i in (-1,0,1):
         for j in range(3):setblock(i,j,0,'cut')
+
+def porch(b,x,y,z,side,r,depth):
+    """Low gable over the door, posts at the corners and a lamp under the beam."""
+    dx,dz={'n':(0,-1),'s':(0,1),'e':(1,0),'o':(-1,0)}[side]
+    def put(i,j,k,v):b.put((x+i*dz+k*dx,y+j,z-i*dx+k*dz),v)
+    # Stairs climb towards the middle, whichever way the door looks.
+    climb={(1,0):0,(-1,0):1,(0,1):2,(0,-1):3}
+    for k in range(1,depth+2):
+        for s in (-1,1):
+            way=climb[-s*dz,s*dx]
+            put(s*r,2,k,f'{b.stair}:{way}');put(s*(r-1),3,k,f'{b.stair}:{way}')
+            if k<=depth:put(s*(r-1),2,k,f'{b.stair}:{(way^1)+4}')
+        for i in range(2-r,r-1):put(i,3,k,'borde')
+    for s in (-1,1):
+        for j in range(2):put(s*r,j,depth,'cimiento' if j==0 else 'viga')
+    put(0,3,depth,'luz')
+    for i in (-1,0,1):
+        for j in range(3):put(i,j,0,'cut')
 
 def cabinet(b,args):
     x,y,z,width=map(int,args[:4]);axis=args[4]

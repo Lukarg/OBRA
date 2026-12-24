@@ -1,10 +1,12 @@
 # OBRA 2.0 · Taller de perímetros
 
-Versión **2.4.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
+Versión **2.5.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
 
 [Tareas](TASK.md) · [Memoria del proyecto](MEMORY.md) · [Plan del editor](docs/EDITOR.md) · [Guía para agentes](AGENTS.md) · [Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md) · [IA, velocidad y construcción](docs/investigacion/IA-y-construccion.md)
 
 ![Panel de construcción](docs/interfaz.png)
+
+![Posada, catedral, casa moderna y templo, dentro del juego](docs/ejemplos/edificios.jpg)
 
 ![Ejemplo local industrial](docs/ejemplos/industrial.png)
 

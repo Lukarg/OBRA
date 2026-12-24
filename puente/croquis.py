@@ -342,7 +342,7 @@ class Sketch:
         for k in range(a+1,c+1,5):
             for i in (x-2,x+2):
                 if not self.clear(i,k,i,k):continue
-                self.emit('box',d['name'],i,1,k,i,2,k,'baranda');self.emit('box',d['name'],i,3,k,i,3,k,'luz');self.take(i,k,i,k)
+                self.emit('box',d['name'],i,1,k,i,1,k,'cimiento');self.emit('box',d['name'],i,2,k,i,3,k,'baranda');self.emit('box',d['name'],i,4,k,i,4,k,'luz');self.emit('box',d['name'],i,5,k,i,5,k,'losa');self.take(i,k,i,k)
     def spot(self,w,d,side,pad=0):
         """Free w by d rectangle nearest to that side of the building."""
         b=self.box;sx,sz=SIDES[side or 'se'];a=self.area

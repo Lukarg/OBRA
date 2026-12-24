@@ -9,25 +9,42 @@ BRIEFS=(
  'Cuerpo alto corrido del centro y un ala baja.',
  'Cuerpos en L o U alrededor de un patio, alturas escalonadas.',
  'Cuerpo principal en el eje y dos menores desiguales a los lados.')
-# Different material families for previously generic wood buildings.
-ACCENTS=(
- {'cimiento':'4:0 1:5 48:0','muro':'24:2 24:2 24:2 5:2','borde':'5:5','acento':'45:0','vidrio':'160:7'},
- {'cimiento':'1:1 1:2 45:0','muro':'179:2 159:1 159:1 172:0','borde':'168:2','acento':'155:0','vidrio':'160:9','viga':'162:0'},
- {'cimiento':'98:2 1:6 98:0','muro':'1:3 155:0 1:4','viga':'162:1','borde':'168:2','vidrio':'160:11','acento':'41:0'})
+# Whole palettes, so the second and third design of a style do not look like the first. Missing roles keep the style.
+PALETTES={
+ 'bosque':(
+  {},
+  {'cimiento':'4:0 4:0 1:5','muro':'251:0 251:0 155:0','viga':'17:1','tabla':'5:1','borde':'5:1','losa':'126:1','vidrio':'160:0','acento':'35:14','escalera':'164'},
+  {'cimiento':'98:0 1:5 98:0','muro':'5:2 5:2 24:2','viga':'162:1','borde':'5:5','losa':'44:4','vidrio':'160:3','acento':'35:13','escalera':'108'}),
+ 'gotico':(
+  {},
+  {'cimiento':'4:0 98:2 4:0','muro':'1:5 1:5 98:0 1:6','viga':'162:1','borde':'5:5','vidrio':'160:14','acento':'35:14'},
+  {'cimiento':'1:5 98:2 98:0','muro':'24:2 24:2 24:0','viga':'98:0','tabla':'5:1','borde':'98:0','losa':'44:5','vidrio':'160:11','acento':'251:11','escalera':'109'}),
+ 'infernal':({},{'muro':'112:0 112:0 215:0','vidrio':'160:1'},{'muro':'215:0 215:0 112:0','viga':'155:0','vidrio':'160:14'}),
+ 'moderno':(
+  {},
+  {'cimiento':'1:6 1:4 1:6','muro':'251:8 251:0 251:8','viga':'5:1','borde':'155:0','tabla':'5:1','vidrio':'160:9'},
+  {'muro':'155:0 251:0 155:0','viga':'5:5','borde':'251:7','tabla':'5:2','losa':'126:5','vidrio':'160:15','acento':'251:4','escalera':'164'}),
+ 'desierto':(
+  {},
+  {'cimiento':'24:2 24:0 24:2','muro':'251:0 155:0 24:2','viga':'179:2','borde':'251:11','losa':'44:1','vidrio':'160:11','acento':'251:3','escalera':'128'},
+  {'cimiento':'179:2 179:0 179:2','muro':'159:1 159:1 172:0','viga':'24:2','borde':'24:2','losa':'44:1','vidrio':'160:4','acento':'159:4','escalera':'128'}),
+ 'marino':(
+  {},
+  {'muro':'168:2 168:1 168:1','viga':'155:2','borde':'155:0','losa':'44:7','escalera':'156'},
+  {'muro':'155:0 168:0 155:0','viga':'168:2','borde':'168:2','vidrio':'160:9','acento':'169:0'}),
+ 'oriental':(
+  {},
+  {'muro':'251:0 155:0 251:0','viga':'251:14','borde':'5:5','vidrio':'160:0','acento':'41:0'},
+  {'cimiento':'1:6 98:0 1:6','muro':'5:2 5:2 24:2','viga':'162:1','borde':'5:5','vidrio':'160:0','acento':'35:14','escalera':'109','losa':'44:5'}),
+ 'industrial':(
+  {},
+  {'cimiento':'98:0 1:5 98:0','muro':'45:0 45:0 1:1','viga':'155:0','borde':'155:0','vidrio':'160:7','acento':'251:1','escalera':'164'},
+  {'cimiento':'1:5 1:5 98:0','muro':'251:8 1:5 251:8','viga':'251:15','borde':'251:15','vidrio':'160:3','acento':'251:4','escalera':'164'})}
 def configure(b):
-    if b.style!='bosque' and b.variant>0:
-        variants={
-         'moderno':('251:8 251:0 155:0','155:0 1:4 155:0'),
-         'gotico':('98:1 98:2 98:0','1:5 98:0 1:6'),
-         'infernal':('112:0 112:0 215:0','215:0 215:0 112:0'),
-         'marino':('168:2 168:1 168:1','155:0 168:0 155:0'),
-         'oriental':('159:0 155:0 5:2','5:4 5:4 159:1'),
-         'industrial':('1:1 45:0 1:2','1:5 1:6 251:7'),
-         'desierto':('179:0 179:2 159:1','24:2 159:0 155:0')}
-        b.pal['muro']=variants[b.style][b.variant-1].split()
-    if b.style=='bosque' and b.variant>=0:
-        for name,colors in ACCENTS[b.variant%3].items():b.pal[name]=colors.split()
-        b.stair=(164,109,156)[b.variant%3]
+    if b.variant<0:return
+    for name,states in PALETTES[b.style][b.variant%3].items():
+        if name=='escalera':b.stair=int(states)
+        else:b.pal[name]=states.split()
 
 def hip(b,x,y,z,X,Z):
     from relieve import contrast,roofing

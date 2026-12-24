@@ -4,8 +4,11 @@ Two rules keep a building coherent (Müller et al. 2006). Snap lines: every mass
 Occlusion: nothing is placed where two masses meet. All pending masses are built together, never one by one."""
 import interior
 from relieve import contrast,roofing
+from texturas import light
 
 POINTED=('gotico','infernal')
+# No gables, dormers or shutters.
+FLAT=('moderno','industrial','desierto')
 ROOFS=('dosaguasx','dosaguasz','cuatroaguas','aguja','almenas','plano')
 FULL={53:'5:0',134:'5:1',135:'5:2',136:'5:3',163:'5:4',164:'5:5',67:'4:0',108:'45:0',109:'98:0',114:'112:0',
       128:'24:0',156:'155:0',180:'179:0',203:'201:0'}
@@ -71,6 +74,8 @@ def command(b,op,a):
     if base<0:raise ValueError('El primer volumen tiene que ser el más bajo')
     g.pending.append(Mass(b.name,cells,(x,z,X,Z),base,floors,roof))
 
+def along_side(i,x,X):return i in (x,X)
+
 def fence(b,a):
     """Curtain wall with merlons, corner turrets and a gate at the given border cell."""
     x,y,z,X,Z,gx,gz=map(number,a);trim=contrast(b,'borde')
@@ -84,6 +89,14 @@ def fence(b,a):
         tall=6 if off in (2,3) else 4
         for j in range(tall):b.put((i,y+j,k),'cimiento' if j==0 else trim if j==tall-1 else 'muro')
         if off in (2,) or tall==4 and (i+k)%2:b.put((i,y+tall,k),'muro' if tall==4 else 'luz')
+    # Buttresses outside, so a long wall is not a blank strip.
+    for i,k in ring:
+        d=(-1 if i==x else 1,0) if along_side(i,x,X) else (0,-1 if k==z else 1)
+        off=abs(i-gx) if d[1] else abs(k-gz)
+        if (i-x if d[1] else k-z)%5 or i in (x,x+1,X-1,X) and k in (z,z+1,Z-1,Z) or off<5:continue
+        for j in range(4):
+            p=(i+d[0],y+j,k+d[1])
+            if p not in b.data and b.old(p)=='0:0':b.put(p,'cimiento' if j<3 else f'{b.stair if b.styled else 109}:{FACING[d]^1}')
     for i in (x,X-2):
         for k in (z,Z-2):
             for u in range(3):
@@ -252,6 +265,9 @@ def build(b):
                     for j in range(y+1,h):
                         if hidden(m,x,j,z):continue
                         put(m,(x,j,z),post if j==h-1 else 'vidrio' if ridge and y+1<j<h-2 else 'muro')
+    if b.style not in FLAT and b.options.get('detail')!='basico':
+        for m in fresh:
+            if m.roof in ROOFS[:2]:dormers(b,g,m,put,hidden,post,stair)
     # Windows last, once every roof exists. A blocked window becomes wall.
     glazed=[]
     for m,cells,d,y,first,end in openings:
@@ -273,6 +289,16 @@ def build(b):
             for x,z in cells:
                 p=(x+d[0],y+first-1,z+d[1])
                 if free(p):put(m,p,f'{stair}:{FACING[d]+4}')
+        if b.style not in (*FLAT,'gotico','infernal') and abs(light(['5:0'])-light(b.pal['muro']))>=22:
+            # Open shutters, flat against the wall.
+            for m,cells,d,y,first,end in glazed:
+                along=(1,0) if d[1] else (0,1);state=f"96:{ {(0,-1):0,(0,1):1,(-1,0):2,(1,0):3}[d]+4}"
+                for (x,z),s in ((cells[0],-1),(cells[-1],1)):
+                    q=(x+s*along[0],z+s*along[1])
+                    if len(cells)<2 or not all(b.data.get((q[0],y+j,q[1]),('',))[0] in b.pal['muro'] for j in range(first,end+1)):continue
+                    for j in range(first,end+1):
+                        p=(q[0]+d[0],y+j,q[1]+d[1])
+                        if free(p):put(m,p,state)
         for m,kind,line,d,y in relief:
             if kind=='base':
                 for x,z in line:
@@ -282,6 +308,39 @@ def build(b):
     doors(b,g,masks,edges,fresh)
     interior.furnish(b,g);g.stale=False
     b.name=name
+
+def dormers(b,g,m,put,hidden,post,stair):
+    """Small gabled windows on the long slopes. A big plain roof is what makes a house look unfinished."""
+    x0,z0,X,Z=m.box;axis=0 if m.roof=='dosaguasx' else 1
+    span=(Z-z0 if axis==0 else X-x0)+1;last=X-x0 if axis==0 else Z-z0
+    if span<9 or last<8:return
+    tall=2 if span>=11 else 1;y=g.level(m.base+m.floors)+2;posts=bays(last,[],g.bay)
+    middles=[(a+c)//2 for a,c in zip(posts,posts[1:]) if a+c>=6 and a+c<=2*last-6]
+    spots=[]
+    for t in middles[::2] if len(middles)%2 else middles[:1]+middles[-1:]:
+        if not spots or t-spots[-1]>=6:spots.append(t)
+    for side in (-1,1):
+        for t in spots:
+            cells=[]
+            for s in range(-1,tall+2):
+                # s counts inwards from the face, which stands one block inside the wall below.
+                def at(i,h):
+                    along,deep=t+i,1+s
+                    return (x0+along,y+h,(z0+deep if side<0 else Z-deep)) if axis==0 else ((x0+deep if side<0 else X-deep),y+h,z0+along)
+                roof=s
+                for i in (-2,-1,0,1,2):
+                    for h in range(roof+1,tall+3):
+                        if h==tall+(2 if abs(i)==0 else 1 if abs(i)==1 else 0):
+                            if i:
+                                up=(1,0) if axis==0 else (0,1)
+                                way={(1,0):0,(-1,0):1,(0,1):2,(0,-1):3}[tuple(-c if i>0 else c for c in up)]
+                                cells.append((at(i,h),f'{stair}:{way}'))
+                            else:cells.append((at(i,h),'losa'))
+                        elif h<=tall and abs(i)==1 and s>=0:cells.append((at(i,h),post if s==0 else 'muro'))
+                        elif h==tall+1 and i==0 and s>=0:cells.append((at(i,h),post))
+                        elif h<=tall and i==0 and s==0:cells.append((at(i,h),'vidrio'))
+            if any(p in b.data or hidden(m,*p) or b.old(p)!='0:0' for p,_ in cells):continue
+            for p,v in cells:put(m,p,v,'_techo')
 
 def core(b,g,fresh,masks,edges,put):
     """One spiral stair per mass, in the same place on every floor, and lamps in the ceilings."""
@@ -378,7 +437,9 @@ def doors(b,g,masks,edges,fresh):
             for j in range(-1,5):
                 for s in (1,2,3):b.data.pop((x+(i if d[1] else d[0]*s),y+j,z+(i if d[0] else d[1]*s)),None)
         g.openings.append(((x,z),m.base))
-        b.name=name;matlib.portico(b,x,y,z,side,width,2 if width==5 else 3,4)
+        b.name=name
+        if b.style in FLAT:matlib.portico(b,x,y,z,side,width,2 if width==5 else 3,4)
+        else:matlib.porch(b,x,y,z,side,width//2,2 if width==5 else 3)
         # A step down, so the threshold is reachable from the ground.
         for i in (-1,0,1):
             for s in range(1,4 if width==7 else 3):

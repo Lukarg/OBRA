@@ -45,6 +45,7 @@ bash verificar.sh    # todas las pruebas, unos 4 minutos, sin consultas reales a
 PYTHONPATH=puente python3 pruebas/python/test_claude.py   # una de Python
 bash pruebas/unidad.sh DigTest                            # una de Java
 bash pruebas/panel.sh                                     # la interfaz, deja capturas en build/ui-*.png
+bash herramientas/muestra.sh 1                            # ocho edificios fotografiados en el juego, sin IA
 bash pruebas/cliente.sh pruebas/cliente/pinceles.txt      # Minecraft real sin pantalla, capturas en build/cliente/
 ```
 

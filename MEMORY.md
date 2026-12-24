@@ -26,6 +26,8 @@ Decisiones y datos que no se ven en el código. La leen las personas y los agent
 - **Los botones aplican al instante, la IA confirma.** Lo eligió themortamc: para un cambio chico confirmar son dos clics de más.
 - **Los pinceles no piden permiso de terreno.** Usarlos ya es pedirlo. Lo construido actúa como pared.
 - **Tomar bloques del mundo guarda su lugar original.** Quitar todo los devuelve ahí, no los borra.
+- **Tres paletas completas por estilo** (`PALETTES` en `taller.py`). Cada pedido nuevo usa la siguiente. Antes sólo cambiaba el muro y todo parecía el mismo edificio.
+- **Si tocás cómo se ve un edificio, miralo con `herramientas/muestra.sh`.** Las pruebas dicen que está bien armado, no que sea lindo.
 - **La cámara libre vive sólo en el cliente.** El mouse sigue girando al jugador, así cada herramienta apunta igual con o sin cámara.
 - **Los archivos ajenos no son de fiar.** `Schematic.java` acota tamaño y profundidad, y el servidor vuelve a validar cada bloque.
 - **Kryxiom, Forma y Axiom son cerrados.** Miramos qué hacen, no su código.

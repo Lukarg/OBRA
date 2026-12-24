@@ -86,6 +86,16 @@ for prompt in ('una catedral gótica','castillo medieval','templo japonés','cas
     assert not {ident(v) for v in r['blocks'].values()}&{112,113,114,215},prompt
 assert opts('castillo del infierno')['theme']=='infernal'
 
+# Long gable roofs get dormers, light walls get shutters that lie flat against them.
+for axis in 'xz':
+    b=(-9,0,9,12) if axis=='x' else (-6,0,6,18)
+    r=compile_plan(SITE,[f'volumen casa {b[0]} 1 {b[1]} {b[2]} {b[3]} 2 dosaguas{axis}'],opts(variant=1,style='bosque'))['blocks']
+    t={tuple(map(int,k.split(','))):v for k,v in r.items()}
+    assert sum(ident(v)==160 and p[1]>13 and b[0]<p[0]<b[2] and b[1]<p[2]<b[3] for p,v in t.items())>=4,axis
+    shut=[(p,int(v.split(':')[1])) for p,v in t.items() if ident(v)==96 and not (b[0]<=p[0]<=b[2] and b[1]<=p[2]<=b[3])]
+    assert len(shut)>8
+    for (x,y,z),m in shut:
+        i,k=((0,1),(0,-1),(1,0),(-1,0))[m-4];assert ident(t[x+i,y,z+k]) in (251,155),(x,y,z,m)
 # Trim and roof always read against the wall, unless the player fixed the material.
 for style in STYLES:
     for variant in range(3):
