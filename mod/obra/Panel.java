@@ -494,7 +494,7 @@ final class Panel extends Widgets {
   for(int i=0;i<per&&i+page*per<total;i++){
    int n=i+page*per;String name=n==0?"":names[n-1];boolean on=name.equals(c.model);
    int top=93+i*19,ink=key(n==0?"Automático":name,left,top,inner,18,on?CHOSEN:PLAIN,!c.busy(),"",()->{c.model=name;c.save();});
-   String from=n==0?"Codex, o Claude si no está":provider(name);
+   String from=n==0?"Codex, o si no Sonnet":provider(name);
    label(n==0?"Automático":name,left+6,top+5,inner-wide(from)-20,ink);
    label(from,left+inner-wide(from)-6,top+5,wide(from)+2,on?ACCENT:SOFT);
   }

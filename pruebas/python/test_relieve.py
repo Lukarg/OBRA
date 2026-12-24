@@ -41,3 +41,10 @@ with tempfile.TemporaryDirectory() as tmp,patch.object(etapas,'JOBS',Path(tmp)):
     plan=etapas.run(dict(site=site(),prompt='x',options=dict(opt,detail='basico')),infer,lambda:None)
     assert len(plan['blocks'])==36 and len(calls)==2 and [a['orden'][:5] for a in calls[1]['arreglo']]==['box b','box d'],calls
 print('PASS se corrigen sólo las dos órdenes rotas, en una consulta corta')
+import random,columnas
+random.seed(4)
+for step in (1,3):
+    cells={(x,z):[0,0,'2:0' if random.random()<.9 else '3:0',0] for x in range(-6,24,step) for z in range(-6,24,step)}
+    back={(x,z):v for X0,Z0,X1,Z1,*v in columnas.areas(cells,step) for x in range(X0,X1+1,step) for z in range(Z0,Z1+1,step)}
+    assert back==cells and len(columnas.areas(cells,step))<len(cells)*.6
+print('PASS terreno en rectángulos sin perder información')

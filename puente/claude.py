@@ -28,8 +28,9 @@ def ask(guide,data,schema,photo,model,effort,timeout,cwd,kind):
     cmd=[str(CLI),'-p','--safe-mode','--restricted','--strict-mcp-config','--disable-slash-commands','--tools','',
          '--no-session-persistence','--input-format','stream-json','--output-format','stream-json','--verbose',
          '--effort',effort,'--system-prompt',guide,
-         '--json-schema',json.dumps(schema,separators=(',',':'))]
-    if model:cmd+=['--model',model]
+         '--json-schema',json.dumps(schema,separators=(',',':')),
+         # Measured on the same castle: sonnet 59 s, the account default 147 s with twice the tokens.
+         '--model',model or 'sonnet']
     raw=json.dumps(dict(type='user',message=dict(role='user',content=content)))+'\n'
     answer=usage.call(cmd,guide+data,timeout,cwd,kind,claude=raw)
     if not isinstance(answer,dict):raise ValueError('Respuesta sin datos')

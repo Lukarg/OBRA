@@ -55,7 +55,7 @@ No digas "listo" sin `verificar.sh` en verde. Las pruebas no abren el juego: si 
 
 ## Codex y Claude dentro del juego
 
-El **modelo elegido** en el panel decide el proveedor. `opus`, `sonnet`, `haiku`, `fable` o `claude-*` usan `~/.local/bin/claude`. Los demás usan `~/.local/bin/codex`. En automático usa Codex, o Claude si Codex no está instalado.
+El **modelo elegido** en el panel decide el proveedor. `opus`, `sonnet`, `haiku`, `fable` o `claude-*` usan `~/.local/bin/claude`. Los demás usan `~/.local/bin/codex`. En automático usa Codex, o Claude Sonnet si Codex no está instalado.
 
 Si tocás el pedido, el esquema o la foto, mantené los dos caminos funcionando. Pruebas: `test_direccion.py` y `test_pedir.py` (Codex), `test_claude.py` (Claude).
 

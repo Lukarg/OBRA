@@ -16,6 +16,19 @@ def read(s,k,default=None):
         if y<=high:return v
     return default
 
+def areas(cells,step):
+    """Join equal neighbor tiles into rectangles [x,z,X,Z,...]. Same information, far fewer tokens on flat ground."""
+    left=dict(cells);out=[]
+    for x,z in sorted(cells):
+        if (x,z) not in left:continue
+        value=left[x,z];X=x;Z=z
+        while left.get((x,Z+step))==value:Z+=step
+        while all(left.get((X+step,k))==value for k in range(z,Z+1,step)):X+=step
+        for i in range(x,X+1,step):
+            for k in range(z,Z+1,step):del left[i,k]
+        out.append([x,z,X+step-1,Z+step-1,*value])
+    return out
+
 def summary(s,opt):
     from proyecto import index,region
     a,b,c=s['a']
@@ -46,8 +59,8 @@ def summary(s,opt):
         if height>row[1]:row[1:3]=[height,label]
         row[3]|=flags
     scene=dict(a=[0,0,0],yaw=round(s.get('yaw',0)),mode=s['mode'],bounds=[[lo,hi],[bottom,top],[left,right]],
-               terrain=[],design=[],paso=step,superficie=[[x,z,*r] for (x,z),r in sorted(cells.items())])
+               terrain=[],design=[],paso=step,superficie=areas(cells,step))
     if s.get('b'):scene['b']=[x-y for x,y in zip(s['b'],s['a'])]
-    if s['design']:scene.update(indice=index(s),diseno_resumido=True)
+    if s['design'] and opt.get('revision')!='completa':scene.update(indice=index(s),diseno_resumido=True)
     if box:scene['solo']=opt['focus']
     return scene

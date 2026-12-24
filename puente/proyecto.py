@@ -1,6 +1,6 @@
 """Bounded project instructions. No model-provided code is evaluated."""
 from arquitectura import Builder, NAME, AIR, add, sub, parse, number, transform, context, BadOperation
-import re, relieve
+import re, relieve, columnas
 
 def bounds(points):
     axes=list(zip(*points))
@@ -157,5 +157,5 @@ def compact(site,opt):
             for a in range((i-x)//step,(I-x)//step+1):
                 for b in range((j-z)//step,(J-z)//step+1):
                     tiles[x+a*step,z+b*step][3]|=flag
-    scene.update(terrain=[],paso=step,superficie=[[i,j,*v] for (i,j),v in sorted(tiles.items())])
+    scene.update(terrain=[],paso=step,superficie=columnas.areas(tiles,step))
     return scene

@@ -13,8 +13,21 @@ No. Preparar el pedido, compilar, validar y dibujar la vista suma menos de 1 seg
 | Casa de dos pisos | sin medir | 26 s, 3.500 tokens |
 | Instrucciones fijas | se pagaban enteras cada vez | unos 6.400 tokens salen de caché en las consultas siguientes |
 
+En una partida real los diseños tardaban mucho más: 177, 271 y 366 s, con 21.000 tokens de entrada por consulta. Causas: el terreno iba como 841 baldosas casi iguales, y se jugaba con Máxima, Avanzado y Crítica. El mismo castillo sobre esa captura, ya con los cambios:
+
+| Modelo y ajustes | Tiempo | Tokens de salida |
+|---|---|---|
+| Modelo por defecto de la cuenta, Máxima con Crítica | 261 s | 26.746 |
+| Modelo por defecto de la cuenta, Equilibrada | 147 s | 14.770 |
+| Sonnet, Equilibrada | 59 s | 7.821 |
+
+**Recomendado: Sonnet y Equilibrada.** Dejá Máxima y Crítica para una obra puntual.
+
 Qué se cambió:
 
+- El terreno igual se junta en rectángulos, sin perder información. En un sitio plano pasó de 16.243 a 133 caracteres, y la consulta de 21.000 a 7.500 tokens de entrada.
+- Con Máxima sólo la primera etapa razona al máximo.
+- Automático usa Sonnet cuando va por Claude.
 - Una orden rota ya no obliga a rehacer el diseño. Se pide sólo el reemplazo de esa línea: 3 a 4 s y unos 290 tokens.
 - El error más común, escribir la caja completa en `roof`, `cuatroaguas` o `jardin`, se entiende igual y no gasta nada.
 - Las instrucciones y el catálogo van en un bloque fijo que el proveedor reutiliza.

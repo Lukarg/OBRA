@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
               scan={f'{x},{y},{z}':'2:0' if y==0 else '0:0' for x in range(-6,7) for z in range(-6,7) for y in range(0,11)})
     p=bridge(dict(site=site,options={},prompt='hacé un poste alto de piedra',model=''))
     assert len(p['blocks'])==4,p
-    assert (home/'calls').read_text().split()==['sonnet','sonnet','auto']
+    assert (home/'calls').read_text().split()==['sonnet','sonnet','sonnet']
     account=lambda:json.loads(subprocess.check_output([sys.executable,'puente/cupo.py','--profile'],env=env,text=True))
     q=account();assert q['connected'] and q['models']==claude.MODELS and 'PRIVADO' not in str(q)
     (home/'other').touch()
