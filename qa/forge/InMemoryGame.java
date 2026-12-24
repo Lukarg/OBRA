@@ -1,0 +1,260 @@
+package obra;
+
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.*;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Items;
+import net.minecraft.network.*;
+import net.minecraft.server.management.*;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.*;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.network.*;
+import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
+import net.minecraftforge.fml.relauncher.Side;
+import static obra.Engine.check;
+
+/** Replace only the network transport. Both Forge codecs, request handlers and
+ * the registered tick subscriber remain the ones in the installed Obra JAR. */
+final class InMemoryGame extends Obra.Proxy {
+ final ArrayDeque<Wire.Reply> replies=new ArrayDeque<>();
+ final ForgeLab.Server server;
+ final WorldServer world;
+ final EntityPlayerMP player;
+ final FMLEmbeddedChannel client=NetworkRegistry.INSTANCE.getChannel("obra20",Side.CLIENT);
+ final FMLEmbeddedChannel remote=NetworkRegistry.INSTANCE.getChannel("obra20",Side.SERVER);
+ Wire.Data site=new Wire.Data();
+ boolean attached=true;
+ int received;
+ class Loop extends ChannelOutboundHandlerAdapter {
+  final FMLEmbeddedChannel peer;
+  Loop(FMLEmbeddedChannel p){peer=p;}
+  @Override public void write(ChannelHandlerContext ctx,Object obj,ChannelPromise result){
+   try{
+    FMLProxyPacket packet=(FMLProxyPacket)obj;
+    check(packet.channel().equals("obra20"),"Canal incorrecto");
+    received++;peer.writeInbound(packet);peer.checkException();result.setSuccess();
+   }catch(Throwable t){t.printStackTrace();result.setFailure(t);}
+  }
+ }
+ @Override public void receive(Wire.Reply msg){replies.add(msg);}
+ InMemoryGame(ForgeLab.Server s,WorldServer w)throws Exception{
+  server=s;world=w;
+  s.func_184105_a(new PlayerList(s){
+   @Override public EntityPlayerMP func_177451_a(UUID id){
+    return attached&&player!=null&&player.func_110124_au().equals(id)?player:null;
+   }
+  });
+  GameProfile profile=new GameProfile(UUID.randomUUID(),"ObraLab");
+  PlayerInteractionManager interaction=new PlayerInteractionManager(w);
+  player=new EntityPlayerMP(s,w,profile,interaction);
+  NetworkManager n=new NetworkManager(EnumPacketDirection.SERVERBOUND);
+  NetHandlerPlayServer handler=new NetHandlerPlayServer(s,n,player);
+  remote.attr(NetworkRegistry.NET_HANDLER).set(handler);
+  client.pipeline().addAfter("fml:outbound","obra:test-to-server",new Loop(remote));
+  remote.pipeline().addAfter("fml:outbound","obra:test-to-client",new Loop(client));
+  Obra.proxy=this;
+  interaction.func_73076_a(GameType.CREATIVE);
+  player.func_184611_a(EnumHand.MAIN_HAND,new ItemStack(Items.field_151053_p));
+  Files.write(Paths.get("obra.properties"),("player="+profile.getId()+"\nworld=lab\nbox=exchange\ndim=0\nzone=0,64,0,95,127,95\n").getBytes("UTF-8"));
+ }
+ Wire.Data request(String op){Wire.Data q=new Wire.Data();q.id=Engine.uuid();q.op=op;q.anchor=site.anchor;q.dim=site.dim;return q;}
+ Wire.Data send(Wire.Data q)throws Exception{
+  Wire.Request frame=new Wire.Request();frame.value=q;
+  for(Wire.Request part:Wire.frames(frame))Obra.channel.sendToServer(part);
+  Wire.Download down=new Wire.Download();
+  for(int i=0;i<6000;i++){
+   client.checkException();remote.checkException();
+   while(!replies.isEmpty()){
+    Wire.Data r=down.accept(replies.remove().data());if(r==null||r.progress)continue;
+    check(q.id.equals(r.id),"ID incorrecto");
+    System.out.println(q.op+" · "+i+" ticks · "+r.message);
+    if(!r.error)site=r;
+    return r;
+   }
+   if(Obra.active==null)throw new AssertionError("No llegó la respuesta de "+q.op);
+   MinecraftForge.EVENT_BUS.post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+   if(Obra.active!=null&&Obra.active.wall!=null&&Obra.active.wall.future!=null)Thread.sleep(2);
+  }
+  throw new AssertionError("No terminó "+q.op);
+ }
+ Wire.Data run(Wire.Data q)throws Exception{Wire.Data r=send(q);check(!r.error,r.message);return r;}
+ void click(int button,int x,int y,int z)throws Exception{
+  player.func_70080_a(x+.5,y+1,z+.5,0,90);
+  Wire.Data q=request(button==0?"marcaA":"marcaB");
+  q.a=new int[]{x,y,z};q.hit=new double[]{x+.5,y+1,z+.5};
+  Wire.Data r=run(q);
+  check(Arrays.equals(button==0?r.a:r.b,q.a),"La marca no coincide");
+ }
+ final BlockPos chest=new BlockPos(16,78,33);
+ void set(int x,int y,int z,int id,int m){
+  world.func_180501_a(new BlockPos(x,y,z),net.minecraft.block.Block.func_149729_e(id).func_176203_a(m),2);
+ }
+ net.minecraft.nbt.NBTTagCompound tile(){
+  return world.func_175625_s(chest).func_189515_b(new net.minecraft.nbt.NBTTagCompound());
+ }
+ void prepare(){
+  for(int x=0;x<96;x++)for(int z=0;z<96;z++){
+   boolean pit=x>=16&&x<80&&z>=16&&z<80;
+   int top=pit?64:x>=80&&z>=25&&z<50?96:90;
+   for(int y=64;y<=top;y++)set(x,y,z,1,0);
+  }
+  set(15,90,63,9,0);
+  set(78,88,79,7,0);
+  set(16,78,33,54,2);
+  ((net.minecraft.tileentity.TileEntityChest)world.func_175625_s(chest)).func_70299_a(2,new ItemStack(Items.field_151053_p));
+ }
+ int[] snapshot(){
+  int[] out=new int[96*96*64];int n=0;
+  for(int x=0;x<96;x++)for(int z=0;z<96;z++)for(int y=64;y<=127;y++){
+   net.minecraft.block.state.IBlockState st=world.func_180495_p(new BlockPos(x,y,z));
+   net.minecraft.block.Block b=st.func_177230_c();
+   out[n++]=net.minecraft.block.Block.func_149682_b(b)*16+b.func_176201_c(st);
+  }
+  return out;
+ }
+ // Same controller and process code as Prism. Replace the window and GL calls only.
+ final class Desktop extends Workshop {
+  final java.util.concurrent.ConcurrentLinkedQueue<Runnable> events=new java.util.concurrent.ConcurrentLinkedQueue<>();
+  WallView ghost;
+  Desktop(){session=this;Obra.proxy=this;}
+  void clientThread(Runnable r){events.add(r);}
+  Object connection(){return this;}
+  void note(String s){info=s;System.out.println("Taller · "+s);}
+  void profile(boolean b){}
+  void save(){}
+  boolean hasGhost(){return ghost!=null;}
+  void clearGhost(){ghost=null;}
+  void drawGhost(WallView v){ghost=v;}
+  void enterRing(){}
+  void clearText(){}
+  void step()throws Exception{
+   client.checkException();remote.checkException();
+   if(Obra.active!=null)MinecraftForge.EVENT_BUS.post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+   Runnable r;while((r=events.poll())!=null)r.run();
+   if(running||rendering!=null||Obra.active!=null&&Obra.active.wall!=null&&Obra.active.wall.future!=null)Thread.sleep(1);
+  }
+  void settle()throws Exception{
+   for(int i=0;i<75000;i++){
+    step();if(!busy()&&Obra.active==null&&events.isEmpty())return;
+   }
+   throw new AssertionError("Sin respuesta · "+status());
+  }
+  void click(int button,int x,int y,int z)throws Exception{
+   player.func_70080_a(x+.5,y+1,z+.5,0,90);
+   Wand action=new Wand(button,dimension,new int[]{x,y,z},new double[]{x+.5,y+1,z+.5});
+   send(action.op,null,action);settle();
+   check(Arrays.equals(button==0?site.a:site.b,action.block),"La marca no coincide");
+  }
+  void design(String prompt,double[] hit)throws Exception{
+   look=hit;ask(prompt);settle();verifyView();
+   check(wallBrief.water==90&&wallBrief.bottom==65&&wallBrief.top==90,"Cota inesperada");
+   if(hit!=null)check(wallBrief.module>0,"Mira sin intersección");
+  }
+  void exportView(String name)throws Exception{
+   check(ghost!=null&&preview!=null,"Falta el plano");
+   Files.write(Paths.get("plano-"+name+".png"),Base64.getDecoder().decode(preview));
+  }
+  void verifyView(){
+   check(review!=null&&site.canReview&&ghost!=null&&preview!=null,"Falta vista: "+info);
+   check(ghost.top==90&&ghost.bottom==65,"Altura de vista");
+   check(ghost.get(ghost.a.at(48,48),78)==0,"Se ocupó el centro");
+  }
+  void commit()throws Exception{
+   send("confirmar");settle();
+   check(info.contains("Listo")&&review==null&&text.isEmpty(),"No se confirmó: "+info);
+  }
+ }
+ void compare(int[] expected,Object nbt,String operation){
+  int[] actual=snapshot();int diff=0;
+  for(int i=0;i<actual.length;i++)if(actual[i]!=expected[i]){
+   int x=i/64/96,z=i/64%96,y=64+i%64;
+   if(diff++<10)System.out.println("Diferencia "+x+","+y+","+z+" antes "+expected[i]/16+":"+expected[i]%16+" ahora "+actual[i]/16+":"+actual[i]%16);
+  }
+  check(diff==0,operation+" · estados distintos "+diff);
+  check(tile().equals(nbt),operation+" · cambió el cofre");
+ }
+ void start()throws Exception{
+  run(request("estado"));
+  prepare();
+  Desktop app=new Desktop();
+  app.click(0,12,90,12);app.click(1,83,90,83);
+  int[] initial=snapshot();Object nbt=tile();
+  // Cold chat after reconnect. The controller must obtain the active site on its own.
+  app=new Desktop();app.design("Hacé una muralla gótica rodeando el perímetro",null);
+  check(app.fallback&&app.usage.contains("0 tokens"),"Falta indicación de respaldo");
+  check(Arrays.equals(initial,snapshot()),"Escritura antes de confirmar");
+  app.exportView("agua");
+  String id=app.review,png=app.preview;
+  app.send("estado");app.settle();app.verifyView();check(app.review.equals(id),"Estado perdió la vista");
+  app.text="otro pedido";app.send("confirmar");app.settle();
+  check(app.review==null&&Arrays.equals(initial,snapshot()),"Se aplicó una vista anterior");
+  app=new Desktop();app.send("estado");app.settle();
+  check(app.site.canReview&&app.review==null,"Se confirmó sin recuperar la vista");
+  app.send("ver");app.settle();app.verifyView();
+  check(id.equals(app.review)&&png.equals(app.preview),"Cambió la vista tras reconectar");
+  site=app.site;Obra.proxy=this;
+  Wire.Data invalid=request("confirmar");invalid.review=Engine.uuid();
+  check(send(invalid).error&&Arrays.equals(initial,snapshot()),"Se aceptó una revisión incorrecta");
+  invalid=request("confirmar");invalid.review=id;invalid.dim=-1;
+  check(send(invalid).error&&Arrays.equals(initial,snapshot()),"Se aceptó una dimensión incorrecta");
+  Obra.proxy=app;app.commit();
+  int[] built=snapshot();
+  check(!Arrays.equals(initial,built)&&app.site.count>0&&tile().equals(nbt),"Obra ausente o inventario alterado");
+  app.send("a");app.settle();
+  // Re-select the same opposite corners in reverse, as after switching projects.
+  app.click(0,83,90,83);app.click(1,12,90,12);
+  check(app.site.wall&&app.site.count>0,"No se volvió a adjuntar el proyecto");
+  app.design("invertí el degradado",null);app.commit();
+  int[] painted=snapshot();
+  check(!Arrays.equals(built,painted),"No cambió la paleta");
+  app.design("sacá los pilares de este tramo",new double[]{48.5,72,48.5,0,0,-1});app.commit();
+  check(!Arrays.equals(painted,snapshot()),"No cambió el paño");
+  for(int[] expected:new int[][]{painted,built,initial}){
+   app.send("deshacer");app.settle();
+   check(Arrays.equals(expected,snapshot())&&tile().equals(nbt),"Estado distinto tras deshacer");
+  }
+  app.design("Hacé una muralla gótica rodeando el perímetro",null);
+  String rejected=app.review;
+  app.design("Hacé una muralla industrial rodeando el perímetro",null);
+  check(!Files.exists(Paths.get("lab/obra-0/monumentos",rejected+".bin")),"Propuesta descartada aún en disco");
+  app.send("confirmar");
+  for(int j=0;j<5000;j++){
+   app.step();if(Obra.active!=null&&Obra.active.wall!=null&&Obra.active.wall.batch!=null&&Obra.active.wall.batch.phase==1&&Obra.active.wall.batch.cursor>0)break;
+  }
+  check(!Arrays.equals(snapshot(),initial),"No se alcanzó la fase parcial");
+  app.control("pausar");app.step();check(app.paused,"No se pausó");
+  int[] paused=snapshot();
+  for(int j=0;j<12;j++)app.step();
+  check(Arrays.equals(paused,snapshot()),"Se escribió durante la pausa");
+  app.control("retomar");app.step();
+  attached=false;app.step();attached=true;
+  check(Obra.active==null,"No se liberó la sesión");
+  app=new Desktop();app.send("estado");app.settle();
+  check(app.site.partial&&!app.site.canReview,"La obra parcial no aparece en el Taller");
+  app.send("recuperar");app.settle();
+  check(Arrays.equals(initial,snapshot())&&tile().equals(nbt)&&!app.site.partial,"Recuperación incompleta");
+  System.out.println("PASS cambio de proyecto, reemplazo de borrador, pausa, desconexión y recuperación");
+  app.click(0,48,64,48);
+  app.ask("casa de prueba 1");app.settle();
+  check(app.review!=null&&app.preview!=null&&app.lastLocal&&Arrays.equals(initial,snapshot()),"Casa sin vista o anticipada: "+app.info);
+  app.commit();int[] house=snapshot();
+  check(!Arrays.equals(house,initial),"Casa vacía");
+  app.ask("giralo 90 grados");app.settle();
+  check(app.review!=null&&app.lastLocal&&Arrays.equals(house,snapshot()),"Rotación inesperada: "+app.info);
+  app.commit();
+  check(!Arrays.equals(house,snapshot()),"No giró la casa");
+  for(int[] expected:new int[][]{house,initial}){
+   app.send("deshacer");app.settle();
+   compare(expected,nbt,"Falló deshacer casa: "+app.info);
+  }
+  System.out.println("PASS casa, rotación de 90 grados y dos deshacer sobre el mismo suelo");
+  System.out.println("PASS Taller + Forge · "+received+" paquetes · A/B, chat en frío, Python, vista, reconexión, tres revisiones, agua, cofre y tres deshacer");
+ }
+}

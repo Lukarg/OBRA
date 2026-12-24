@@ -1,0 +1,9 @@
+# Estado de OBRA 2.0.1
+
+Versión de prueba independiente de Obra 0.12.1. La guía actual es [README.md](README.md). HISTORICO-0.12.1.md sólo documenta el comportamiento anterior.
+
+El 24 de diciembre de 2026 pasaron los 24 grupos de `verificar.sh` en la instalación local. Los escenarios en proceso cargaron Forge 14.23.5.2859, el JAR de producción, el controlador del Taller y el puente. La [galería](docs/galeria.html#ensayos) reproduce las hojas que vio el controlador. Incluye el círculo de radio 150, el cuadrado de 512, la cota de agua y el Nether. Ver [casos, límites y método de prueba](docs/PRUEBAS.md).
+
+El cliente, el servidor local de prueba y el puente de CachyOS están actualizados. El arranque dedicado de Forge llega a la apertura de 127.0.0.1:25566 y el entorno de ejecución deniega la creación de sockets. No quedó un servidor escuchando. Tampoco se abrió la ventana de Prism. Falta probar dos procesos conectados, el render OpenGL, la cuenta real de Codex y el equipo Windows. Los ensayos no hicieron consultas reales al modelo ni escribieron en el mundo del usuario.
+
+La distribución contiene el JAR del mod, el puente, las fuentes, las pruebas, las instrucciones y las vistas de los mundos sintéticos. Excluye los binarios de Minecraft y Forge, las capturas privadas, el servidor local y las credenciales.

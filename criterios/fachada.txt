@@ -1,0 +1,1 @@
+Componé 1 a 6 relieves originales pequeños, sin tapar el arco ni saturar. Cada relieve es [inicio lateral,fin lateral,altura inferior,altura superior,profundidad,rol]. Lateral 0 centro a 100 borde, reflejado. Altura 0 piso a 100 corona. Profundidad 1..4, rol 0..5 según colores. belts son cotas porcentuales de molduras (0 a 6). Ajustá ritmo y motivos al pedido.

@@ -1,0 +1,1 @@
+Seis ID:meta en orden base, cuerpo, alto, pilar, cornisa, acento. Mantené una familia tonal de menos a más luminosidad, distinguí los nervios del fondo y reservá el acento para el motivo. Elegí materiales 1.12.2 sin luz, caída ni redstone. El motor mezcla los tres primeros con OKLab y protege repisas. Para degradado claro arriba usa gradient 90 a 100.
