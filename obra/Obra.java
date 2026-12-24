@@ -20,9 +20,9 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import static obra.Engine.check;
 
-@Mod(modid="obra",name="Obra",version="0.12.1",acceptedMinecraftVersions="[1.12.2]",acceptableRemoteVersions="*")
+@Mod(modid="obra",name="Obra",version="2.0.0",acceptedMinecraftVersions="[1.12.2]",acceptableRemoteVersions="*")
 public class Obra {
- static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra6");
+ static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
  public static class Proxy {
@@ -64,16 +64,28 @@ public class Obra {
    return null;
   }
  }
+ @net.minecraftforge.fml.common.network.NetworkCheckHandler
+ public boolean compatible(Map<String,String> mods,Side side){
+  return !mods.containsKey("obra")||"2.0.0".equals(mods.get("obra"));
+ }
  static Active active;
- @Mod.EventHandler public void stop(FMLServerStoppedEvent e){active=null;}
+ @Mod.EventHandler public void stop(FMLServerStoppedEvent e){if(active!=null&&active.wall!=null)active.wall.stop();active=null;WallJob.recent=null;}
  @SubscribeEvent public void tick(TickEvent.ServerTickEvent e){
-  if(e.phase!=TickEvent.Phase.END||active==null)return;
+  if(e.phase!=TickEvent.Phase.END)return;WallJob.expire();if(active==null)return;
   Active job=active;
   Wire.Reply out=new Wire.Reply();Wire.Data r=out.value;r.id=job.id;
-  if(job.server.func_184103_al().func_177451_a(job.player.func_110124_au())!=job.player){if(job.sweep!=null)job.sweep.release();job.engine.g.release();active=null;return;}
+  if(job.server.func_184103_al().func_177451_a(job.player.func_110124_au())!=job.player){if(job.wall!=null)job.wall.stop();if(job.sweep!=null)job.sweep.release();job.engine.g.release();active=null;return;}
   try{
    job.checkAccess();
    Engine engine=job.engine;
+   if(job.wall!=null){
+    if(job.wall.tick(r)){
+     active=null;
+     int[] footprint=r.footprint;fill(r,engine);if(footprint!=null)r.footprint=footprint;
+     for(Wire.Reply frame:Wire.replies(out))channel.sendTo(frame,job.player);
+    }else if(job.ticks++%8==0)channel.sendTo(out,job.player);
+    return;
+   }
    if(engine.capture!=null){
     Engine.Capture cap=engine.capture;
     if(!cap.step(5000000L)){
@@ -93,6 +105,7 @@ public class Obra {
     Sweep pass=job.sweep;
     if(job.cancel||pass.step(6000000L)){
      pass.release();active=null;
+     if(!job.cancel){engine.s.hollow=pass.d;engine.s.b=null;}
      engine.scan(engine.s);engine.publish(engine.s);fill(r,engine);
      r.message=(job.cancel?"Detenido · ":"Perímetro listo · ")+pass.removed+" bloques · "+pass.entities+" entidades";
     }else{
@@ -124,6 +137,7 @@ public class Obra {
     }
    }
   }catch(Exception ex){
+   if(job.wall!=null)job.wall.stop();
    active=null;r.error=true;r.message=error(ex);
    if(job.sweep!=null){
     job.sweep.release();fill(r,job.engine);
@@ -134,7 +148,7 @@ public class Obra {
     try{Engine.save(job.dig.pending,job.dig.journal);}catch(IOException ignored){}
    }
    if(job.dig!=null&&Files.exists(job.dig.pending)){r.digPending=true;r.message="Vaciar > Recuperar · "+r.message;}
-   if(Files.exists(job.engine.dir.resolve("pending")))r.message="Usá /obra recuperar · "+r.message;
+   if(WallArchive.pending(job.engine)||Files.exists(job.engine.dir.resolve("pending")))r.message="Usá /obra recuperar · "+r.message;
   }finally{if(active==null)job.engine.g.release();}
   channel.sendTo(out,job.player);
  }
@@ -160,7 +174,7 @@ public class Obra {
   return true;
  }
  static class Active {
-  Sweep sweep;boolean designCapture;String mark;
+  WallJob wall; Sweep sweep;boolean designCapture;String mark;
   Excavation dig;
   final MinecraftServer server;final EntityPlayerMP player;final Engine engine;final String id;
   final WorldServer world;final Properties config;
@@ -178,12 +192,15 @@ public class Obra {
  static void fill(Wire.Data r,Engine engine){
   Engine.State s=engine.s;r.built=Ring.completed(engine);
   r.pieces=new TreeSet<String>(s.parts.values()).stream().limit(512).toArray(String[]::new);
-  r.ring=s.ring;r.area=Engine.bounds(s);r.footprint=Bounds.of(s.design.keySet());
+  r.ring=s.ring;r.area=Engine.bounds(s,true);r.footprint=s.wall!=null?s.wallFoot:Bounds.of(s.design.keySet());
+  r.wallAir=s.wallAir;r.wall=s.wall!=null||s.parts.containsValue("mural_pano");r.excavated=s.b==null&&s.hollow!=null&&s.hollow.w>=8&&s.hollow.h>=8;
+  r.largeOnly=Engine.wide(s);if(r.excavated)r.area=WallArea.of(s).bounds();
+  if(WallArchive.available(engine))r.canReview=true;
   r.anchor=s.token;
   Path dir=engine.dir.resolve("excavaciones");
   r.digPending=Files.exists(dir.resolve("pending"));
   try{r.canDigUndo=!Excavation.head(dir.resolve("head")).isEmpty();}catch(IOException ignored){}
-  r.a=s.a;r.b=s.b;r.mode=s.mode;r.count=s.design.size();r.dim=s.dim;
+  r.a=s.a;r.b=s.b;r.mode=s.mode;r.count=s.wall==null?s.design.size():s.wallCount;r.dim=s.dim;
  }
  static String error(Exception ex){
   String m=ex instanceof IllegalArgumentException?ex.getMessage():null;
@@ -198,7 +215,7 @@ public class Obra {
     check(sender instanceof EntityPlayerMP,"Solo jugadores");
     Wire.Data q=new Wire.Data(),r=new Wire.Data();
     q.op=args.length==1?args[0]:"estado";
-    if(args.length>0&&args[0].equals("pedir"))throw new IllegalArgumentException("Instalá Obra 0.10 en Prism y abrí el panel.");
+    if(args.length>0&&args[0].equals("pedir"))throw new IllegalArgumentException("Instalá Obra 2.0 en Prism y abrí el panel.");
     process(server,(EntityPlayerMP)sender,q,r);
     sender.func_145747_a(new TextComponentString(r.message));
    }catch(Exception ex){sender.func_145747_a(new TextComponentString("Obra: "+error(ex)));}
@@ -215,7 +232,7 @@ public class Obra {
     int primary=Integer.parseInt(c.getProperty("dim")),d=p.field_71093_bK;
     boolean secondary=primary==0&&d==-1&&c.getProperty("zoneNether")!=null;
     check(d==primary||secondary,"Dimensión no autorizada");
-    check(!secondary||Excavation.isJob(op)||Arrays.asList("estado","a","b","pausar","retomar","cancelar").contains(op),"Nether habilitado solo para Vaciar");
+    check(!secondary||Excavation.isJob(op)||Arrays.asList("estado","a","b","pausar","retomar","cancelar","wallScan","wallPlan","confirmar","ver","deshacer","recuperar","aire","todo").contains(op),"Nether habilitado para Vaciar y murallas");
     r.dim=d;
     WorldServer w=p.func_71121_q();
     check(p.field_71093_bK==d&&w==server.func_71218_a(d),"Dimensión incorrecta");
@@ -225,6 +242,7 @@ public class Obra {
     check(zone.length==6&&zone[1]>=0&&zone[4]<=255,"Zona inválida");
     if(active!=null){
      check(p==active.player&&active.id.equals(q.id),"Ya hay una edición activa");
+     if(active.wall!=null){active.wall.control(op);active.ticks=0;r.progress=true;return;}
      check(active.engine.capture==null,"Leyendo terreno");
      if(active.sweep!=null&&("pausar".equals(op)||"retomar".equals(op)))active.sweep.paused="pausar".equals(op);
      else if(active.dig!=null&&("pausar".equals(op)||"retomar".equals(op)))active.dig.paused="pausar".equals(op);
@@ -252,6 +270,12 @@ public class Obra {
     }
     Engine engine=new Engine(new Engine.Grid(){
      boolean extended;
+     final WallScan encoder=new WallScan();
+     public void column(int x,int z,int low,int high,int[] values){
+      net.minecraft.world.chunk.Chunk loaded=w.func_72863_F().func_186026_b(x>>4,z>>4);
+      if(loaded==null&&extended&&ensure(x,z))loaded=w.func_72863_F().func_186026_b(x>>4,z>>4);
+      encoder.column(loaded,x,z,low,high,values);
+     }
      final Set<Long> absent=new HashSet<>(),temporary=new HashSet<>();
      public void extend(){extended=true;}
      public void release(){
@@ -272,6 +296,14 @@ public class Obra {
       if(w.func_72863_F().func_186028_c(cx,cz)==null){absent.add(key);return false;}
       temporary.add(key);return true;
      }
+     public int packed(int x,int y,int z){
+      BlockPos b=new BlockPos(x,y,z);
+      if(!w.func_175667_e(b)&&(!extended||!ensure(x,z)))return WallBlocks.UNKNOWN;
+      try{
+       int code=encoder.code(w.func_180495_p(b));
+       return code<0||w.func_175625_s(b)!=null?WallBlocks.LOCKED:code;
+      }catch(RuntimeException ex){return WallBlocks.UNKNOWN;}
+     }
      public String read(int x,int y,int z){
       BlockPos b=new BlockPos(x,y,z);
       if(!w.func_175667_e(b)&&(!extended||!ensure(x,z)))return "?";
@@ -291,6 +323,26 @@ public class Obra {
     if(wand)Wand.protect(engine.s,q.op);
     r.digPending=Files.exists(engine.dir.resolve("excavaciones/pending"));
     check(!r.digPending||"estado".equals(op)||"excRecuperar".equals(op),"Vaciar > Recuperar primero");
+    check(!WallArchive.pending(engine)||"recuperar".equals(op)||"estado".equals(op),"Obra parcial. Usá /obra recuperar");
+    if(WallJob.handles(engine,op)){
+     Active job=new Active(server,p,engine,q.id,c);
+     job.wall=new WallJob(engine,q);active=job;r.progress=true;return;
+    }
+    if(secondary&&Arrays.asList("confirmar","ver","deshacer","recuperar").contains(op))throw new IllegalArgumentException("No hay muralla pendiente en el Nether");
+    if(engine.s!=null&&engine.s.wall!=null)
+     check(Arrays.asList("estado","a","aire","todo","capturar").contains(op),"Usá el prompt para editar la muralla o iniciá otra selección");
+    if("b".equals(op)&&engine.s!=null&&engine.s.ring==null&&engine.s.prev==null&&!Files.exists(engine.dir.resolve("pending"))){
+     Engine.State selection=Engine.copy(engine.s);selection.b=point;selection.hollow=null;
+     check(engine.inside(point),"B fuera de zona");
+     if(Engine.wide(selection)){
+      selection.columns=null;selection.low=null;selection.scan.clear();engine.publish(selection);
+      fill(r,engine);r.message="Selección grande · Pedí una muralla en el Taller";return;
+     }
+    }
+    if(engine.s!=null&&("capturar".equals(op)||"disenar".equals(op))&&(Engine.wide(engine.s)||engine.s.wall!=null)){
+     check(!"disenar".equals(op),"Selección grande. Pedí una muralla en el Taller");
+     fill(r,engine);r.message="El contorno se actualiza al diseñar";return;
+    }
     if(Excavation.isJob(op)){
      check(q.id!=null,"Usá la pestaña Vaciar");
      Active job=new Active(server,p,engine,q.id,c);
@@ -329,6 +381,7 @@ public class Obra {
      engine.validatePlan(plan);Engine.save(engine.box.resolve("plan.json"),plan);op="ver";
     }
     if("proponer".equals(op)){
+     Files.deleteIfExists(engine.dir.resolve(WallArchive.REVIEW));
      check(q.id!=null&&engine.s!=null&&q.plan!=null&&!q.plan.undo&&q.plan.blocks!=null&&
        !q.plan.blocks.isEmpty(),"El diseño no tiene bloques.");
      check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
@@ -344,7 +397,7 @@ public class Obra {
     if(capture)op="capturar";
     if(op.equals("estado")&&engine.s==null){r.message="Apuntá a un bloque y marcá A";return;}
     boolean edit=op.equals("confirmar")||op.equals("deshacer")||op.equals("recuperar");
-    check(!edit||q.id!=null,"Para editar usá el cliente Obra 0.10");
+    check(!edit||q.id!=null,"Para editar usá el cliente Obra 2.0");
     if(q.id!=null&&engine.beginCapture(op,point,p.field_70177_z,p.field_70125_A)){
      active=new Active(server,p,engine,q.id,c);active.designCapture=capture;
      if(wand)active.mark=op.toUpperCase(Locale.ROOT)+" marcada en "+Arrays.toString(point);
@@ -358,7 +411,7 @@ public class Obra {
     }
     if(q.id!=null){
 
-     r.canReview=op.equals("ver")||(op.equals("estado")&&engine.hasPlan());
+     r.canReview=op.equals("ver")||(op.equals("estado")&&engine.s.wall==null&&engine.hasPlan());
      if(capture)r.site=engine.s;
      fill(r,engine);
      if(op.equals("ver")){

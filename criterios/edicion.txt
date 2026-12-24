@@ -1,0 +1,1 @@
+Respetá los atributos existentes no mencionados. paint cambia solo materiales, compose modifica geometría. El cliente conserva las demás crujías cuando el pedido es local. No inventes accesos, puertas ni iluminación.

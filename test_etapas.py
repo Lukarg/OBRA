@@ -62,7 +62,7 @@ else:
     finish(p,15)
     pid=int((root/'pause').read_text())
     assert not Path(f'/proc/{pid}').exists(),'provider left running'
-    saved=next((root/'.local/share/obra/proyectos').glob('*.json'))
+    saved=next((root/'.local/share/obra2/proyectos').glob('*.json'))
     checkpoint=json.loads(saved.read_text())
     assert not checkpoint['done'] and checkpoint['step']==1 and 'scan' not in checkpoint
     print('PASS pausa en etapa 2, sin proceso huérfano, sin propuesta parcial y bloqueo concurrente')

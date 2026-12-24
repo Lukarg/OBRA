@@ -14,8 +14,10 @@ class LabAdapter extends Remapper {
    if(a[0].equals("CL:"))h.names.put(a[2],a[1]);
    else{String key=a[a[0].equals("MD:")?3:2];h.names.put(key.substring(key.lastIndexOf('/')+1),a[1].substring(a[1].lastIndexOf('/')+1));}
   }
+  for(String type:new String[]{"WorldDig","WallScan"}){
   ClassWriter out=new ClassWriter(0);
-  new ClassReader(Files.readAllBytes(Paths.get("build/obra/WorldDig.class"))).accept(new ClassRemapper(out,h),0);
-  Files.write(Paths.get("build/labtest/obra/WorldDig.class"),out.toByteArray());
+  new ClassReader(Files.readAllBytes(Paths.get("build/obra/"+type+".class"))).accept(new ClassRemapper(out,h),0);
+  Files.write(Paths.get("build/labtest/obra/"+type+".class"),out.toByteArray());
+  }
  }
 }

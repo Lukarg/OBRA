@@ -32,6 +32,6 @@ final class Wand {
  static void protect(Engine.State site,String op){
   if(site==null){check("marcaA".equals(op),"Primero marcá A con clic izquierdo");return;}
   check(site.ring==null,"Salí de Perímetro antes de usar el hacha");
-  check(site.prev==null&&site.design.isEmpty(),"Hay una obra activa. Usá A en el panel para iniciar otra");
+  check(site.wall==null&&site.prev==null&&site.design.isEmpty(),"Hay una obra activa. Usá A en el panel para iniciar otra");
  }
 }

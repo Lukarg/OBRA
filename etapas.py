@@ -12,7 +12,7 @@ import tempfile
 import time
 from arquitectura import compile_plan, BadOperation
 
-JOBS=Path.home()/'.local/share/obra/proyectos'
+JOBS=Path.home()/'.local/share/obra2/proyectos'
 MAX_STAGES=8
 SECONDS=1200
 MAX_OPS=512

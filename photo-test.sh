@@ -24,6 +24,8 @@ def fake(cmd,**kw):
     assert path.read_bytes()==p.read_bytes()
     assert b'puente' in kw['input']
     Path(cmd[cmd.index('-o')+1]).write_text('{"ops":["box base 0 1 0 0 1 0 4:0"]}')
+    assert '--json' in cmd
+    return pedir.subprocess.CompletedProcess(cmd,0,stdout=b'')
 with patch.object(pedir.subprocess,'run',fake):
     out=pedir.generate(s,'puente',photo=base64.b64encode(p.read_bytes()).decode())
 assert out['blocks']=={'0,1,0':'4:0'} and not paths[0].exists()

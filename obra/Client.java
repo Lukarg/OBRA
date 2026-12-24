@@ -23,8 +23,8 @@ public final class Client extends Obra.Proxy {
   Bar[] bars={};
   String shortText="Sin conectar",detail="";
  }
- static final Path ROOT=Paths.get(System.getProperty("user.home"),".local","share","obra");
- static final Path PREF=Paths.get("config","obra-client.properties");
+ static final Path ROOT=Paths.get(System.getProperty("user.home"),".local","share","obra2");
+ static final Path PREF=Paths.get("config","obra2-client.properties");
  final Minecraft mc=Minecraft.func_71410_x();
  final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra");
  Profile account=new Profile();
@@ -110,7 +110,19 @@ public final class Client extends Obra.Proxy {
   catch(IOException e){info="No se guardaron las preferencias";}
  }
  long now(){return System.currentTimeMillis();}
+ WallGhost ghost;
+ double[] look;
+ String usage="";
+ boolean wallRequest;
+ WallBrief wallBrief;
+ void clearGhost(){if(ghost!=null){ghost.release();ghost=null;}}
+ void rememberLook(){
+  if(mc.field_71439_g==null)return;
+  net.minecraft.util.math.Vec3d pos=mc.field_71439_g.func_174824_e(1),dir=mc.field_71439_g.func_70676_i(1);
+  look=new double[]{pos.field_72450_a,pos.field_72448_b,pos.field_72449_c,dir.field_72450_a,dir.field_72448_b,dir.field_72449_c};
+ }
  void open(){
+  rememberLook();
   enabled=true;
   mc.func_147108_a(new Panel(this));
   if(!busy())send("estado");
@@ -124,18 +136,18 @@ public final class Client extends Obra.Proxy {
    if(session!=current)axe=false;queuedB=null;
    showDig=false;dig=new DigSpec();
    if(task!=null)task.pause();task=null;resuming=false;
-   session=current;preview=null;download=new Wire.Download();site=new Wire.Data();pending=null;running=false;enabled=false;review=null;
+   clearGhost();wallRequest=false;wallBrief=null;look=null;usage="";session=current;preview=null;download=new Wire.Download();site=new Wire.Data();pending=null;running=false;enabled=false;review=null;
    request=null;pendingPhoto=null;wantScreen=false;text="";phase="";visible=0;info="Buscando selección";
   }
   if(mc.field_71439_g==null)return;
   if(pinned&&!enabled){enabled=true;profile(false);}
   if(key.func_151468_f()&&mc.field_71462_r==null)open();
   if(wantScreen&&now()>expiry){wantScreen=false;note("Vista no disponible. Activá la interfaz o desactivá Visión.");}
-  if(pending!=null&&now()>expiry){pending=null;pendingPhoto=null;running=false;note("Sin respuesta. Revisá Obra 0.10 en el servidor.");}
+  if(pending!=null&&now()>expiry){pending=null;pendingPhoto=null;running=false;note("Sin respuesta. Revisá Obra 2.0 en el servidor.");}
   if(enabled&&(pinned||mc.field_71462_r instanceof Panel||running)&&now()-lastProfile>90000)profile(false);
  }
  @SubscribeEvent public void selection(RenderWorldLastEvent e){
-  if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u())Selection.draw(mc,site,showDig?dig:null);
+  if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u()){Selection.draw(mc,site,showDig?dig:null);if(ghost!=null&&review!=null&&!showDig&&site.dim==dimension)ghost.draw(mc);}
  }
  @SubscribeEvent public void draw(RenderGameOverlayEvent.Post e){
   if(enabled&&e.getType()==RenderGameOverlayEvent.ElementType.ALL&&mc.field_71462_r==null&&
@@ -156,7 +168,7 @@ public final class Client extends Obra.Proxy {
    case "pieza":if(a.length==3&&!busy()){piece=a[2];send("pieza");}else note("Usá /obra pieza nombre");break;
    case "pausar":pauseDesign();break;
    case "retomar":resumeDesign(null);break;
-   case "pedir":if(a.length==3)ask(a[2]);else open();break;
+   case "pedir":rememberLook();if(a.length==3)ask(a[2]);else open();break;
    case "caja":selected[8]^=1;save();note(selected[8]==0?"Recuadro visible":"Recuadro oculto");if(site.a==null&&!busy())send("estado");break;
    case "hud":pinned=!pinned;save();note(pinned?"Panel fijo":"Panel automático");if(pinned)profile(false);break;
    case "cupo":profile(false);open();break;
@@ -170,7 +182,7 @@ public final class Client extends Obra.Proxy {
    mc.field_71439_g.func_145747_a(new TextComponentString("§bObra §8» §f"+msg));
  }
  Wire.Download download=new Wire.Download();
- String preview,piece;
+ String preview,piece;boolean fallback;
  int percent;
  boolean paused;
  boolean editing(){return pending!=null&&(Excavation.isJob(op)||"confirmar".equals(op)||"deshacer".equals(op)||"recuperar".equals(op));}
@@ -185,9 +197,12 @@ public final class Client extends Obra.Proxy {
  void send(String action,Engine.Plan plan){send(action,plan,null);}
  void send(String action,Engine.Plan plan,Wand click){
   if(busy())return;
-  if(!action.equals("proponer"))since=now();
+  if(!action.equals("proponer")&&!action.equals("wallPlan"))since=now();
   Wire.Request w=new Wire.Request();Wire.Data q=w.value;
   queuedB=null;
+  if(action.equals("wallScan")){q.anchor=site.anchor;q.hit=look;q.dim=site.dim;}
+  if(action.equals("wallPlan")){q.recipe=plan.recipe;plan=null;}
+  if(!action.equals("estado"))clearGhost();
   if(click!=null){q.dim=click.dim;q.a=click.block;q.hit=click.hit;}
   if(Excavation.isJob(action)){
    q.dim=site.dim;q.dig=dig;q.anchor=site.anchor;q.digReview=site.digReview;q.digConsent=Excavation.consent(dig);
@@ -199,7 +214,7 @@ public final class Client extends Obra.Proxy {
   paused=false;percent=0;
   q.op=op=action;q.id=pending=Engine.uuid();q.plan=plan;q.review=review;
   if(!action.equals("estado"))review=null;
-  if(!action.equals("estado")&&!action.equals("proponer")&&!action.equals("ver"))analysis="";
+  if(!action.equals("estado")&&!action.equals("proponer")&&!action.equals("ver")&&!action.equals("wallPlan"))analysis="";
   phase=action.equals("proponer")?"Validando plano":"Consultando servidor";
   expiry=now()+45000;
   try{for(Wire.Request frame:Wire.frames(w))Obra.channel.sendToServer(frame);}catch(Exception ex){pending=null;note("No se pudo enviar el pedido");}
@@ -212,7 +227,7 @@ public final class Client extends Obra.Proxy {
    java.awt.image.BufferedImage frame=net.minecraft.util.ScreenShotHelper.func_186719_a(
       mc.field_71443_c,mc.field_71440_d,mc.func_147110_a());
    pendingPhoto=Photo.encode(Photo.scale(frame,960)).png;
-   send("disenar");
+   send(wallRequest?"wallScan":"disenar");
   }catch(Exception ex){note("No se pudo capturar la vista");}
  }
  String pendingPhoto;
@@ -220,6 +235,8 @@ public final class Client extends Obra.Proxy {
  boolean lastLocal;
  void resumeDesign(String photo){
   if(busy())return;
+  if(wallRequest&&!text.trim().isEmpty()){ask(text,photo);return;}
+  wallRequest=false;wallBrief=null;
   resuming=true;pendingPhoto=photo;request="";analysis="";
   send("disenar");
  }
@@ -231,12 +248,13 @@ public final class Client extends Obra.Proxy {
  void ask(String prompt,String photo){
   if(site.ring!=null){note("Salí del perímetro para usar el taller");return;}
   if(busy()||prompt.trim().isEmpty())return;
-  analysis="";lastLocal=false;
-  if(selected[3]==1&&!"todo".equals(site.mode)){note("Nivelar requiere Todo seguro");return;}
+  analysis="";lastLocal=false;fallback=false;
+  wallRequest=WallPrompt.match(site,prompt);wallBrief=null;
+  if(!wallRequest&&selected[3]==1&&!"todo".equals(site.mode)){note("Nivelar requiere Todo seguro");return;}
   resuming=false;pendingPhoto=photo;request=prompt.trim();text=request;
   if(selected[5]==1&&photo==null){
    since=now();expiry=since+3500;phase="Capturando vista";wantScreen=true;
-  }else send("disenar");
+  }else send(wallRequest?"wallScan":"disenar");
  }
  public void receive(Wire.Reply msg){
   mc.func_152344_a((Runnable)()->{
@@ -255,6 +273,27 @@ public final class Client extends Obra.Proxy {
     site=r;
     if(r.ring!=null){ring=r.ring.clone();if(entering&&mc.field_71462_r instanceof Panel)((Panel)mc.field_71462_r).tab=1;}
     if(r.height>0){ring[1]=r.height;save();}
+    if("wallScan".equals(op)){
+     if(r.brief==null||request==null){note("Falta el contorno");return;}
+     wallBrief=r.brief;
+     Engine.State compact=new Engine.State();compact.token=wallBrief.token;
+     generate(compact,request);request=null;return;
+    }
+    if(r.ghost!=null&&r.review!=null){
+     final String encoded=r.ghost,key=r.review;final Object currentSession=session;
+     r.ghost=null;analysis=r.message;preview=null;
+     background(()->{
+      try{
+       WallView view=WallView.decode(encoded);
+       String png=Photo.encode(new WallSheet(view).image).png;
+       mc.func_152344_a((Runnable)()->{
+        if(key.equals(review)&&currentSession==session){
+         clearGhost();ghost=new WallGhost(view);preview=png;
+        }
+       });
+      }catch(Exception ex){mc.func_152344_a((Runnable)()->{if(key.equals(review))note("No se pudo leer la vista. Pulsá Revisar");});}
+     });
+    }
     if("disenar".equals(op)){
      if(r.site==null||request==null){note("Falta la captura");return;}
      Engine.State state=r.site;r.site=null;generate(state,request);request=null;return;
@@ -265,7 +304,7 @@ public final class Client extends Obra.Proxy {
     else if("estado".equals(op)&&r.a!=null)r.message=r.canReview?"Propuesta disponible · Pulsá Revisar":"Selección lista · Pulsá Diseñar";
     if(r.review!=null){
      review=r.review;
-     if("proponer".equals(op))r.message=(lastLocal?"Local ":"")+(now()-since)/1000+"s · "+r.message;
+     if("proponer".equals(op)||"wallPlan".equals(op))r.message=(fallback?"Sin IA · respaldo ":lastLocal?"Local ":"")+(now()-since)/1000+"s · "+r.message;
     }
     if("confirmar".equals(op)){text="";if(mc.field_71462_r instanceof Panel)((Panel)mc.field_71462_r).entry.func_146180_a("");}
     note(r.message);
@@ -313,6 +352,7 @@ public final class Client extends Obra.Proxy {
   Map<String,Object> req=new HashMap<>();
   if(pendingPhoto!=null){req.put("photo",pendingPhoto);pendingPhoto=null;}
   req.put("resume",resuming);resuming=false;
+  if(wallRequest&&wallBrief!=null)req.put("wall",wallBrief);
   req.put("options",options());req.put("site",state);req.put("prompt",prompt);req.put("model",model);
   background(()->{
    try{
@@ -326,9 +366,14 @@ public final class Client extends Obra.Proxy {
      if(job.paused||r.code==15){note("Pausado. Retomá desde la última etapa guardada.");return;}
      profile(false);
      if(plan!=null&&state.token.equals(plan.token)){
+      usage=plan.usage==null?"":plan.usage;plan.usage=null;
       preview=plan.preview;plan.preview=null;
       analysis=plan.summary==null?"":plan.summary;
-      lastLocal=plan.localEdit;plan.summary=null;plan.localEdit=false;
+      fallback="Perfil de respaldo".equals(plan.summary);lastLocal=plan.localEdit;plan.summary=null;plan.localEdit=false;
+      if(plan.recipe!=null){
+       if(!wallRequest||wallBrief==null||!wallBrief.ticket.equals(plan.recipe.ticket)){note("Cambió la selección");return;}
+       send("wallPlan",plan);return;
+      }
       send("proponer",plan);return;
      }
      if(r.code>=7&&r.code<=11){
@@ -337,6 +382,8 @@ public final class Client extends Obra.Proxy {
      if(r.code==12&&r.body.trim().matches("[0-9]{1,3} [a-z_]{1,18}")){
       note("Orden inválida "+r.body.trim()+" · Retomá la etapa");return;
      }
+     if(r.code==23){note("Apuntá al paño y abrí el Taller de nuevo");return;}
+     if(r.code==24){note("Cota inválida para esta muralla");return;}
      if(r.code==22){note("Paleta incompatible. Sumá bloques o usá Preferidos.");return;}
      if(r.code==21){note("No existe ese componente. Consultá Piezas.");return;}
      if(r.code==13){note("El modelo devolvió un plano vacío. Ajustá el pedido.");return;}

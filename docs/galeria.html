@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OBRA 2.0 · Galería de murallas</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vh 20px;max-width:1100px;background:#101820;color:#eef6f9;font:16px/1.5 system-ui}
+header{display:flex;justify-content:space-between;color:#63edcc;letter-spacing:.12em}h1{font-size:clamp(24px,4vw,42px);font-weight:550;margin:16px 0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0}button{font:inherit;background:#263946;color:inherit;border:none;border-radius:5px;padding:8px 15px;cursor:pointer}
+button:hover{background:#375361}button[aria-pressed=true]{background:#63edcc;color:#101820}button:focus-visible{outline:2px solid #fff}
+img{width:100%;aspect-ratio:1000/520;display:block}p{color:#b8cbd5}output{color:#ffcf80}code{color:#eef6f9}
+</style>
+<header><strong>OBRA 2.0</strong><span>JAVA 1.12.2</span></header>
+<h1>Una pared, ocho perfiles</h1>
+<p>Compará el ritmo de las columnas y el relieve sobre el mismo círculo de 128 bloques. Usá las flechas ← y → para pasar de un perfil a otro.</p>
+<nav aria-label="Estilos"></nav>
+<img alt="Vista del interior, contorno, fachada y perfil de la muralla" src="ejemplos/industrial.png">
+<p>Probá en Taller <output></output></p>
+<p>Vistas del compilador local sin conexión. El modelo puede proponer otras combinaciones.</p>
+<script>
+const names=['Clásico','Gótico','Industrial','Futurista','Oriental','Fantasía','Caliza','Nether']
+const files=['clasico','gotico','industrial','futuro','oriental','fantasia','caliza','nether']
+const nav=document.querySelector('nav')
+let index=2
+function select(i){
+ index=(i+files.length)%files.length
+ document.querySelector('img').src='ejemplos/'+files[index]+'.png'
+ document.querySelector('output').textContent='«Decorá la pared interior del perímetro en estilo '+names[index].toLowerCase()+'»'
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)))
+}
+names.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);nav.appendChild(b)})
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){select(index+(e.key==='ArrowRight'?1:-1));nav.children[index].focus()}})
+select(2)
+</script></html>

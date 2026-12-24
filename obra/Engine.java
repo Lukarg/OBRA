@@ -8,6 +8,10 @@ public class Engine {
  public interface Grid {
   default void extend(){}
   default void release(){}
+  default int packed(int x,int y,int z){return WallBlocks.code(read(x,y,z));}
+  default void column(int x,int z,int low,int high,int[] values){
+   for(int y=low;y<=high;y++)values[y]=packed(x,y,z);
+  }
   String read(int x,int y,int z);
   boolean write(int x,int y,int z,int id,int meta);
  }
@@ -15,12 +19,13 @@ public class Engine {
  static final String AIR="0:0";
  static class State {
   String token,world,mode="aire",prev;
+  String wall; boolean wallAir; DigSpec hollow; int wallCount; int[] wallFoot;
   int dim; int[] a,b,zone,ring; float yaw,pitch;
   Map<String,String> parts=new TreeMap<>();
   Map<String,String> columns;Integer low;
   Map<String,String> scan=new TreeMap<>(),base=new TreeMap<>(),design=new TreeMap<>();
  }
- static class Plan {boolean undo,localEdit; String summary,preview; String token; Map<String,String> parts=new TreeMap<>(),blocks;}
+ static class Plan {WallRecipe recipe; String usage;boolean undo,localEdit; String summary,preview; String token; Map<String,String> parts=new TreeMap<>(),blocks;}
  static class Tx { String review; State before,after; }
  final Path dir,box;
  final Grid g;
@@ -49,7 +54,7 @@ public class Engine {
   world=load(id,String.class);
   if(Files.exists(dir.resolve("current"))){
    s=load(dir.resolve("current"),State.class);
-   validate(s);
+   validate(s);WallArchive.finishCommit(this);
   }
  }
  void validate(State st){
@@ -65,7 +70,8 @@ public class Engine {
   int[] p=pos(k);check(inside(p),"Fuera de zona");
   return stable(g.read(p[0],p[1],p[2]));
  }
- static int[] bounds(State t){
+ static int[] bounds(State t){return bounds(t,false);}
+ static int[] bounds(State t,boolean allowWide){
   if(t.ring!=null)return Bounds.of(t.scan.keySet());
   int[] zone=t.zone;
   int[] a=t.a,b=t.b==null?a:t.b;
@@ -83,8 +89,11 @@ public class Engine {
    lo[i]=Math.max(zone[i],Math.min(lo[i],a[i]-radius));
    hi[i]=Math.min(zone[i+3],Math.max(hi[i],a[i]+radius));
   }
-  check((hi[0]-lo[0]+1)*(hi[2]-lo[2]+1)<=72000,"Máximo 256 × 256 para selecciones cuadradas");
+  check(allowWide||(hi[0]-lo[0]+1)*(hi[2]-lo[2]+1)<=72000,"Máximo 256 × 256 para selecciones cuadradas");
   return new int[]{lo[0],lo[1],lo[2],hi[0],hi[1],hi[2]};
+ }
+ static boolean wide(State s){
+  int[] b=bounds(s,true);return (b[3]-b[0]+1)*(b[5]-b[2]+1)>72000;
  }
  static String stable(String v){
   // Logs breaking nearby set CHECK_DECAY even on permanent leaves.
@@ -188,6 +197,7 @@ public class Engine {
  }
  static State copy(State t){
   State c=new State();c.world=t.world;c.dim=t.dim;c.zone=t.zone;c.token=t.token;c.prev=t.prev;
+  c.wall=t.wall;c.wallAir=t.wallAir;c.hollow=t.hollow;c.wallCount=t.wallCount;c.wallFoot=t.wallFoot;
   c.ring=t.ring==null?null:t.ring.clone();c.mode=t.mode;c.a=t.a;c.b=t.b;c.yaw=t.yaw;c.pitch=t.pitch;
   c.columns=t.columns;c.low=t.low;
   c.scan.putAll(t.scan);c.design.putAll(t.design);c.base.putAll(t.base);c.parts.putAll(t.parts);return c;
@@ -406,8 +416,8 @@ public class Engine {
    check(s!=null,"Primero /obra a");
    State t=copy(s);
    switch(op){
-    case "b":check(s.prev==null,"Hay un diseño activo. Iniciá otra selección con A");t.b=point;scan(t);publish(t);break;
-    case "aire":case "todo":t.mode=op;publish(t);break;
+    case "b":check(s.prev==null,"Hay un diseño activo. Iniciá otra selección con A");t.b=point;t.hollow=null;scan(t);publish(t);break;
+    case "aire":case "todo":t.mode=op;t.wallAir=op.equals("aire");publish(t);break;
     case "capturar":scan(t);publish(t);break;
     case "ver":
      t=plan();change(s,t,false,true);

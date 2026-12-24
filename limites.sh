@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source env.sh
+python3 - <<'PY'
+import direccion as d,json
+with open('build/styles.json','w') as file:json.dump({key:d.preset(key,{}) for key in d.PRESETS},file)
+PY
+mkdir -p build/tests
+javac --release 8 -Xlint:-options -cp "build:$D:$F" -d build/tests WallLab.java WallServerLab.java WallLimitsTest.java
+"$J" -Djava.awt.headless=true -Xmx768m -cp "build/tests:build:$D:$F" obra.WallLimitsTest

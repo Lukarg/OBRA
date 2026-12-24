@@ -52,7 +52,7 @@ class Icons{static String draw(Palette.Entry e,int x,int y){Gui.func_73734_a(x+1
 class Client{Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
  MC mc=new MC();Wire.Data site=new Wire.Data();HudPosition hud=new HudPosition();
  long now(){return 1;}boolean busy(){return false;}boolean editing(){return false;}
- String info="",analysis="",model="",op="",text="",review,preview,piece,last="";
+ String usage="",info="",analysis="",model="",op="",text="",review,preview,piece,last="";
  Profile account=new Profile();boolean loading,pinned,paused,running;int percent;
  static void background(Runnable r){}void note(String m){}void save(){}void profile(boolean b){}void pauseDesign(){}
  void send(String action){last=action;}void resumeDesign(String s){}void control(String s){}

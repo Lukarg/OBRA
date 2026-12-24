@@ -44,7 +44,7 @@ final class Panel extends GuiScreen {
    int dw=Math.min(w-16,328),dh=dw*52/100;
    Gui.func_152125_a(x+(w-dw)/2,y+25,0,0,1000,520,dw,dh,1000,520);
    label(c.analysis,8,199,w-16,WHITE);
-   label("Esc para volver y confirmar · Materiales aproximados",8,213,w-16,SOFT);
+   label(c.usage.isEmpty()?"Esc para volver y confirmar · Materiales aproximados":c.usage+" · Esc para volver",8,213,w-16,SOFT);
    return;
   }
   String[] pieces=c.site.pieces==null?new String[0]:c.site.pieces;
@@ -61,7 +61,7 @@ final class Panel extends GuiScreen {
   }
   button("<",10,188,30,false,offset>0,"Anterior",()->offset-=7);
   label((offset/7+1)+" / "+Math.max(1,(pieces.length+6)/7),48,193,80,SOFT);
-  button("Restaurar todo",w-151,188,105,false,c.site.count>0,"Proponer devolver todo el proyecto al terreno original",()->{release();c.send("restaurar");});
+  button("Restaurar todo",w-151,188,105,false,c.site.count>0,"Proponer devolver todo el proyecto al terreno original",()->{release();if(c.site.wall)c.ask("Retirá la muralla",null);else c.send("restaurar");});
   button(">",w-40,188,30,false,offset+7<pieces.length,"Siguiente",()->offset+=7);
   label(tip.isEmpty()?"Editar agrega @pieza al inicio del pedido":tip,10,212,w-20,SOFT);
  }
@@ -133,7 +133,7 @@ final class Panel extends GuiScreen {
   logo(x+8,y+6);
   label(f,"OBRA",x+27,y+8,40,MINT);
   label(f,c.site.ring!=null?"Tramo "+(c.site.ring[4]+1)+"/"+Ring.count(c.site.ring):c.model.isEmpty()?"Automático":c.model,x+69,y+8,107,SOFT);
-  label(f,c.status(),x+8,y+22,width-16,c.review!=null?GOLD:WHITE);
+  label(f,!c.busy()&&!c.usage.isEmpty()&&c.now()/3500%2==1?c.usage:c.status(),x+8,y+22,width-16,c.review!=null?GOLD:WHITE);
   Client.Bar[] rows=c.account.bars;
   if(rows.length==0)label(f,c.account.shortText,x+8,y+37,165,SOFT);
   for(int i=0;i<Math.min(2,rows.length);i++)meter(f,rows[i],x+8+i*86,y+35,78);
@@ -344,15 +344,17 @@ final class Panel extends GuiScreen {
   label(Bounds.size(c.site.area),w-141,83,64,MINT);
   label(Bounds.size(c.site.footprint),w-77,83,65,GOLD);
   label("REEMPLAZAR",11,110,80,SOFT);
-  boolean all="todo".equals(c.site.mode);
+  boolean wall=WallPrompt.match(c.site,c.text)||c.site.excavated;
+  boolean all=wall?!c.site.wallAir:"todo".equals(c.site.mode);
   int bw=(w-96)/2;
   button("Solo aire",82,105,bw,!all,free&&has,"Preservar terreno",()->c.send("aire"));
-  button("Todo seguro",86+bw,105,bw,all,free&&has,"Permitir sustitución de terreno compatible",()->c.send("todo"));
+  button(wall?"Natural +16":"Todo seguro",86+bw,105,bw,all,free&&has,wall?"Ajustar laderas hasta 16 bloques hacia afuera":"Permitir sustitución de terreno compatible",()->c.send("todo"));
   label("PEDIDO",11,132,52,SOFT);
   button("Paleta",w-78,125,68,false,free,"Elegir materiales y excluir bloques",()->{settings=true;paletteOpen=true;});
   String limit=c.choices[2][c.selected[2]];
   boolean large=c.site.area!=null&&Engine.large(c.site.area);
-  if(large&&c.selected[2]<4)
+  if(wall)label("Sectores · "+(!all||c.text.toLowerCase().contains("solo aire")?"Solo aire":"Natural +16"),67,132,w-150,GOLD);
+  else if(large&&c.selected[2]<4)
    button("Ampliar a 128k",65,125,w-147,false,free,"Conjunto grande · Hasta 131072 posiciones",()->{c.selected[2]=5;c.save();});
   else label(c.choices[7][c.selected[7]]+" / "+limit+" / "+(c.selected[5]==1?"Vista auto":"Vista off"),67,132,w-150,c.selected[5]==1?GOLD:SOFT);
   if(photo==null)button(reading?"...":"+ Foto",10,146,46,false,!reading,"Pegar foto · Ctrl+V",()->paste(false));
@@ -364,6 +366,7 @@ final class Panel extends GuiScreen {
   if(c.text.isEmpty())label(photo==null?"  ¿Qué querés construir?":"  Instrucciones opcionales",65,151,w-80,SOFT);
   label(c.status(),11,171,w-22,c.review==null?SOFT:GOLD);
   actions(false);
+  if(tip.isEmpty()&&wall)tip=c.review!=null?"Ámbar: retiros · Rosa: protegido · "+c.usage:all?"Natural hasta 16 afuera · Solo aire para limitar":"Solo aire · Sin excavar el terreno";
   if(tip.isEmpty())tip=c.review!=null&&!c.analysis.isEmpty()?c.analysis:"Enter  Diseñar     /     Ctrl+V  Pegar     /     Esc  Salir";
  }
  void actions(boolean ring){

@@ -7,6 +7,11 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 public abstract class Wire implements IMessage {
  static class Data {
+  int protocol=2;
+  boolean wall,wallAir,excavated,largeOnly;
+  WallBrief brief;
+  WallRecipe recipe;
+  String ghost;
   double[] hit;
   DigSpec dig;
   String anchor,digReview,digConsent;
@@ -42,6 +47,17 @@ public abstract class Wire implements IMessage {
  }
  // Split large captures before compression; each slice only holds bounded map entries.
  static List<Reply> replies(Reply original){
+  if(original.value.ghost!=null&&original.value.ghost.length()>180000){
+   String src=original.value.ghost;
+   int count=(src.length()+179999)/180000;
+   List<Reply> pages=new ArrayList<>();
+   for(int j=0;j<count;j++){
+    Reply page=j==0?original:new Reply();
+    Data d=page.value;d.id=original.value.id;d.review=original.value.review;d.total=count;d.index=j;
+    d.ghost=src.substring(j*180000,Math.min(src.length(),(j+1)*180000));pages.add(page);
+   }
+   return pages;
+  }
   Engine.State s=original.value.site;
   if(s==null)return Collections.singletonList(original);
   List<Reply> out=new ArrayList<>();
@@ -81,9 +97,18 @@ public abstract class Wire implements IMessage {
   return out;
  }
  static class Download {
-  Data start;int next;
+  Data start;int next;StringBuilder ghost;
   Data accept(Data d){
    if(d.total==0)return d;
+   if(d.ghost!=null){
+    if(d.index==0){start=d;next=0;ghost=new StringBuilder();}
+    Engine.check(start!=null&&ghost!=null&&d.total>1&&d.total<=89&&start.total==d.total&&
+      start.id.equals(d.id)&&start.review!=null&&start.review.equals(d.review)&&d.index==next++
+      &&d.ghost.length()<=180000&&ghost.length()+d.ghost.length()<=WallView.MAX,"Vista incompleta");
+    ghost.append(d.ghost);
+    if(next<d.total)return null;
+    Data result=start;result.ghost=ghost.toString();ghost=null;start=null;return result;
+   }
    if(d.index==0){start=d;next=0;}
    Engine.check(start!=null&&d.total>0&&d.total<=168&&start.total==d.total&&start.id.equals(d.id)&&
     d.index==next++&&start.site.token.equals(d.site.token)&&d.site.scan.size()<=6000,"Captura incompleta");

@@ -1,6 +1,7 @@
 """One local Minecraft request on stdin. Only a validated block plan goes to stdout."""
 import json, re, subprocess, sys, tempfile, signal
 import etapas, texturas, columnas, muralla
+from consumo import usage
 from taller import BRIEFS
 from proyecto import compact
 from vistas import render
@@ -78,8 +79,7 @@ def generate(s,prompt,model=None,photo=None,opt=None,stage=None,scene=None):
         instructions.update(preferidos=opt.get('use',[]),excluidos=opt.get('ban',[]),
                             solo_elegidos=opt.get('strict',False),catalogo=list(texturas.colors()))
         data=json.dumps(dict(pedido=prompt,ajustes=instructions,sitio=scene if scene is not None else compact(s,opt),etapa=stage),ensure_ascii=False,separators=(',',':'))
-        subprocess.run(cmd,input=((muralla.GUIDE if wall else INSTRUCTIONS)+data).encode(),cwd=tmp,check=True,
-                       stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=45 if wall else etapas.SECONDS)
+        usage.call(cmd,(muralla.GUIDE if wall else INSTRUCTIONS)+data,45 if wall else etapas.SECONDS,tmp,'legado' if wall else 'taller')
         result=json.loads(result.read_text())
         if stage:return result
         if not result.get('ops'):raise ValueError('Plano vacío')
@@ -101,6 +101,10 @@ if __name__=='__main__':
     try:
         req=json.load(sys.stdin)
         opt=req.get('options',{})
+        if req.get('wall'):
+            import direccion
+            print(json.dumps(direccion.design(req,CODEX,etapas.progress)))
+            sys.exit(0)
         study=re.fullmatch(r'casa de prueba ([123])',req['prompt'].strip().lower())
         if study and not req.get('resume'):
             from taller import demo
@@ -113,7 +117,7 @@ if __name__=='__main__':
             texturas.verify(req['site'],quick,opt)
             quick['localEdit']=True;quick['summary']=summary(req['site'],quick)
             quick["preview"]=render(quick)
-            print(json.dumps(quick));sys.exit(0)
+            print(json.dumps(dict(quick,usage=usage.summary())));sys.exit(0)
         try:
             plan=etapas.run(req,cached_generator(),authenticate)
             texturas.verify(req['site'],plan,opt)
@@ -121,7 +125,7 @@ if __name__=='__main__':
             plan['summary']=summary(req['site'],plan)
             if plan.pop('fallback',False):plan['summary']='Sin corrección visual · '+plan['summary']
             plan['preview']=render(plan)
-            print(json.dumps(plan))
+            print(json.dumps(dict(plan,usage=usage.summary())))
         except subprocess.CalledProcessError:
             if req.get('photo'):sys.exit(6)
             raise
@@ -131,5 +135,5 @@ if __name__=='__main__':
     except subprocess.TimeoutExpired:sys.exit(14)
     except (subprocess.SubprocessError,OSError,EOFError):sys.exit(2)
     except (ValueError,TypeError,KeyError,IndexError,OverflowError) as err:
-        reasons={'Paleta incompatible':22,'Componente desconocido':21,'Plano vacío':13,'Fuera de presupuesto':7,'Fuera de la captura':8,'Destino ocupado':9,'Nivelar requiere Todo seguro':10,'Piezas superpuestas':11}
+        reasons={'Apuntá a un paño':23,'Cota inválida':24,'Paleta incompatible':22,'Componente desconocido':21,'Plano vacío':13,'Fuera de presupuesto':7,'Fuera de la captura':8,'Destino ocupado':9,'Nivelar requiere Todo seguro':10,'Piezas superpuestas':11}
         sys.exit(reasons.get(str(err),3))

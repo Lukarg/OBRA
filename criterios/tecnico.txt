@@ -1,0 +1,1 @@
+Muro técnico con cuatro bloques de profundidad máxima y centro despejado. El motor ajusta terreno, protege el borde con losas inferiores o vidrio, conserva máquinas y controla el agua. No diseñes escalones transitables, redstone, mecanismos, salientes iluminados ni suelos en el centro.

@@ -12,7 +12,8 @@ class Lab extends MinecraftServer {
  boolean city=args.length>0&&args[0].equals("city");
  boolean tall=args.length>0&&args[0].equals("tall");
  boolean mural=args.length>0&&args[0].equals("mural");
- boolean big=mural||tall||city||args.length>0&&args[0].equals("large");
+ boolean walls=args.length>0&&args[0].equals("walls");
+ boolean big=walls||mural||tall||city||args.length>0&&args[0].equals("large");
  boolean ring=args.length>0&&args[0].equals("ring");
  boolean dig=args.length>0&&args[0].startsWith("dig");int dim=dig&&args[0].equals("digNether")?-1:0;
  boolean wand=args.length>0&&args[0].equals("wand");
@@ -41,6 +42,36 @@ class Lab extends MinecraftServer {
   }
  };
  java.nio.file.Path box=new File("obra-box").toPath();
+ if(walls){
+  for(int x=0;x<96;x++)for(int z=0;z<80;z++){
+   int height=(x>=16&&x<=79&&z>=16&&z<=63)?64:x>70&&z<20?102:95;
+   w.a(new et(x,64,z),aow.c(1).a(0),2);
+   for(int y=65;y<=height;y++)w.a(new et(x,y,z),aow.c(1).a(0),2);
+  }
+  grid.write(16,74,30,54,2);
+  Class<?> cls=Class.forName("obra.WallScan");
+  java.lang.reflect.Constructor<?> init=cls.getDeclaredConstructor();init.setAccessible(true);
+  Object scanner=init.newInstance();
+  java.lang.reflect.Method col=cls.getDeclaredMethod("column",axw.class,int.class,int.class,int.class,int.class,int[].class);
+  java.lang.reflect.Method code=cls.getDeclaredMethod("code",awt.class);
+  col.setAccessible(true);code.setAccessible(true);
+  obra.Engine.Grid fast=new obra.Engine.Grid(){
+   public String read(int x,int y,int z){return grid.read(x,y,z);}
+   public boolean write(int x,int y,int z,int id,int m){return grid.write(x,y,z,id,m);}
+   public int packed(int x,int y,int z){
+    try{return (Integer)code.invoke(scanner,w.o(new et(x,y,z)));}
+    catch(Exception f){throw new AssertionError(f);}
+   }
+   public void column(int x,int z,int lo,int hi,int[] out){
+    try{col.invoke(scanner,w.a(x>>4,z>>4),x,z,lo,hi,out);}
+    catch(Exception f){throw new AssertionError(f);}
+   }
+  };
+  int[] ys=new int[256];fast.column(16,30,0,255,ys);
+  if(ys[64]!=16||ys[74]>=0||ys[80]!=0||fast.packed(16,74,30)>=0)throw new AssertionError("Captura de cofre");
+  System.out.println("PASS WallScan SRG · Chunk real, piedra, aire y cofre protegido");
+  obra.WallServerLab.run(fast);System.exit(0);
+ }
  if(wand){
   grid.write(8,10,8,1,0);grid.write(10,10,8,54,2);
   obra.WandLab.run(grid,(start,end,point)->{
