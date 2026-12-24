@@ -39,6 +39,10 @@ class SchematicTest {
   ByteArrayOutputStream file=new ByteArrayOutputStream();Schematic.write(file,cells);
   Schematic s=read(file.toByteArray());check(s.blocks.toString().equals("{0,0,0=53:2, 0,0,1=17:4, 0,1,0=98:0, 1,0,0=5:1, 2,0,0=5:0}")&&s.w==3&&s.h==2&&s.l==2,"Ida y vuelta "+s.blocks);
   byte[] ok=file.toByteArray();
+  // An open door comes closed, and half a door stays out.
+  file=new ByteArrayOutputStream();Schematic.write(file,new int[][]{{0,4,0,5,0},{0,5,0,193,5},{0,6,0,193,9},{1,5,0,64,2},{1,4,0,5,0}});Schematic d=read(file.toByteArray());
+  check(d.blocks.toString().equals("{0,0,0=5:0, 0,1,0=193:1, 0,2,0=193:9, 1,0,0=5:0}")&&d.skipped==1,"Puerta "+d.blocks+" "+d.skipped);
+  check("64:1".equals(Engine.stable("64:5"))&&"197:9".equals(Engine.stable("197:11"))&&"19:1".equals(Engine.stable("19:1"))&&"1:0".equals(Engine.stable("1:0")),"Puerta abierta");
   reject(Arrays.copyOf(ok,ok.length/2),"dañado");reject("hola que tal".getBytes(),"dañado");
   reject(nbt(o->{tag(o,2,"Width");o.writeShort(600);tag(o,2,"Height");o.writeShort(5);tag(o,2,"Length");o.writeShort(5);}),"más grande");
   reject(nbt(o->{tag(o,7,"Blocks");o.writeInt(Integer.MAX_VALUE);}),"demasiado grande");reject(nbt(o->{tag(o,12,"BlockStates");o.writeInt(-1);}),"demasiado grande");
@@ -68,7 +72,7 @@ class SchematicTest {
   }
   // Everything a file may bring has to survive the whole trip: placed, taken away and undone.
   Map<String,String> before=new HashMap<>(world);Engine.Plan every=new Engine.Plan();every.blocks=new TreeMap<>();Set<String> seen=new TreeSet<>();
-  for(int id=0;id<256;id++)for(int m=0;m<16;m++){String v=Schematic.fit(id,m);if(v!=null&&!v.equals("0:0")&&seen.add(v))every.blocks.put((seen.size()%20*2)+",0,"+(seen.size()/20*2),v);}
+  for(int id=0;id<256;id++)for(int m=0;m<16;m++){String v=Schematic.fit(id,m);if(v!=null&&!v.equals("0:0")&&!Nature.paired(v)&&seen.add(v))every.blocks.put((seen.size()%20*2)+",0,"+(seen.size()/20*2),v);}
   Editor.load(e,every);
   p=new Editor(e,"pegar muestra 0 0 90 0").plan();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);
   check(Collections.frequency(e.s.parts.values(),"muestra_1")==seen.size()&&seen.size()>150,"Materiales "+seen.size());

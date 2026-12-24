@@ -28,6 +28,8 @@ Decisiones y datos que no se ven en el código. La leen las personas y los agent
 - **Tomar bloques del mundo guarda su lugar original.** Quitar todo los devuelve ahí, no los borra.
 - **Tres paletas completas por estilo** (`PALETTES` en `taller.py`). Cada pedido nuevo usa la siguiente. Antes sólo cambiaba el muro y todo parecía el mismo edificio.
 - **Si tocás cómo se ve un edificio, miralo con `herramientas/muestra.sh`.** Las pruebas dicen que está bien armado, no que sea lindo.
+- **Las puertas son dos bloques, como las camas.** `Nature.paired` y `PAIRED` las tratan juntas. El servidor lee una puerta abierta como cerrada, si no usarla contaría como cambio externo.
+- **Si detrás de la puerta hay una escalera o un tabique, queda el vano abierto.** Con la puerta angosta no se podía entrar en 4 de 240 croquis.
 - **La cámara libre vive sólo en el cliente.** El mouse sigue girando al jugador, así cada herramienta apunta igual con o sin cámara.
 - **Los archivos ajenos no son de fiar.** `Schematic.java` acota tamaño y profundidad, y el servidor vuelve a validar cada bloque.
 - **Kryxiom, Forma y Axiom son cerrados.** Miramos qué hacen, no su código.

@@ -1,6 +1,6 @@
 from arquitectura import compile_plan,allowed
 from materiales import options
-from texturas import family,colors,verify,orient,STAIRS
+from texturas import family,colors,verify,orient,STAIRS,PAIRED
 from pathlib import Path
 from vistas import render
 from base64 import b64decode
@@ -14,7 +14,7 @@ from columnas import read
 for i in range(256):
     for m in range(16):
         val=f'{i}:{m}'
-        if allowed(val) and not val.startswith('26:'):assert family(val) in colors(),val
+        if allowed(val) and not val.startswith(PAIRED):assert family(val) in colors(),val
 for i in STAIRS:
     for m in range(8):assert orient(f'{i}:{m}','109:0')==f'109:{m}'
 s=dict(world='mock',dim=0,mode='aire',a=[0,4,0],scan={},design={},token='prueba',low=4,columns={f'{x},{z}':'4=1:0;45=0:0;' for x in range(-21,22) for z in range(-21,22)})

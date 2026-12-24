@@ -106,6 +106,8 @@ public class Engine {
     case "161:12":return "161:4";case "161:13":return "161:5";
    }
   }
+  // A door that somebody opened is still the same door.
+  if((v.startsWith("64:")||v.startsWith("19")&&v.length()>4)&&Nature.door(v)&&!v.endsWith("!")){int m=Editor.meta(v);return Editor.id(v)+":"+(m>7?m&9:m&3);}
   return v;
  }
  static boolean large(int[] b){return (b[3]-b[0]+1)*(b[4]-b[1]+1)*(b[5]-b[2]+1)>160000;}
@@ -208,7 +210,7 @@ public class Engine {
  }
  static final int MAX=131072;
  static final java.util.regex.Pattern EXTRA=java.util.regex.Pattern.compile(
-    "(26:([0-3]|[89]|1[01])|(2|14|15|16|21|56|73|82|87|88|91|103|110|123|129|152|153|165|174):0|3:[012]|19:1|(99|100):([0-9]|10|14|15)|(107|18[3-7]|23[5-9]|24[0-9]|250):[0-3]|167:([0-3]|[89]|1[01])|170:[048]|198:[0-5]|9:0|18:[4-7]|161:[45]|31:[12]|37:0|38:[0-8]|(22|41|42|57|173|206|213|214|215):0|(24|168|179):[012]|(182|205):[08]|(202|216):[048]|162:[014589]|(53|67|108|109|114|128|134|135|136|156|163|164|180|203):[0-7]|(47|48|85|101|102|113|121|133|169|172|173|201|188|189|190|191|192|162):0|(44|95|96|159|160|251):([0-9]|1[0-5])|126:([0-5]|[89]|1[0-3])|139:[01]|155:[0-4])");
+    "(26:([0-3]|[89]|1[01])|(64|19[3-7]):[0-389]|(2|14|15|16|21|56|73|82|87|88|91|103|110|123|129|152|153|165|174):0|3:[012]|19:1|(99|100):([0-9]|10|14|15)|(107|18[3-7]|23[5-9]|24[0-9]|250):[0-3]|167:([0-3]|[89]|1[01])|170:[048]|198:[0-5]|9:0|18:[4-7]|161:[45]|31:[12]|37:0|38:[0-8]|(22|41|42|57|173|206|213|214|215):0|(24|168|179):[012]|(182|205):[08]|(202|216):[048]|162:[014589]|(53|67|108|109|114|128|134|135|136|156|163|164|180|203):[0-7]|(47|48|85|101|102|113|121|133|169|172|173|201|188|189|190|191|192|162):0|(44|95|96|159|160|251):([0-9]|1[0-5])|126:([0-5]|[89]|1[0-3])|139:[01]|155:[0-4])");
  static final java.util.regex.Pattern PART=java.util.regex.Pattern.compile("[a-z][a-z0-9_]{0,19}");
  static String blocks(int n){return n+(n==1?" bloque":" bloques");}
  static boolean material(String v){
@@ -217,7 +219,7 @@ public class Engine {
  }
  static boolean terrain(String v){
   // Allow new construction materials without making existing redstone installations replaceable.
-  if(Nature.bed(v)||v.startsWith("152:")||v.startsWith("123:")||v.startsWith("73:"))return false;
+  if(Nature.paired(v)||v.startsWith("152:")||v.startsWith("123:")||v.startsWith("73:"))return false;
   return !Nature.sensitive(v)&&(material(v)||v.matches("(2:0|3:[012]|24:[012]|82:0|87:0|172:0)"));
  }
  static String value(State t,String k){return t.design.containsKey(k)?t.design.get(k):observed(t,k);}

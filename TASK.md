@@ -17,7 +17,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Más adelante
 
-- [ ] Redstone, puertas, tolvas y cofres vacíos en los archivos `.schematic` y `.litematic`. Hoy se omiten.
+- [ ] Redstone, tolvas y cofres vacíos en los archivos `.schematic` y `.litematic`. Hoy se omiten.
 - [ ] Murallas en terreno plano, sin un hueco excavado.
 - [ ] Pruebas automáticas en GitHub.
 - [ ] Interiores: paredes que dividan ambientes grandes y naves de doble altura.
@@ -30,6 +30,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.7.0: puertas de verdad en los edificios y en los archivos, estanque con la piedra de la casa (themortamc)
 - [x] OBRA 2.6.0: carteles de texto con bloques y espejo en vivo para los pinceles (themortamc)
 - [x] OBRA 2.5.0: tres paletas por estilo, buhardillas, postigos, porche a dos aguas, muralla con contrafuertes y faroles armados (themortamc)
 - [x] OBRA 2.4.0: líneas, muros, pegar, bosque, reemplazar, derretir y cuentagotas (themortamc)

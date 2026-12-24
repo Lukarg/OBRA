@@ -116,7 +116,15 @@ def command(b,op,a,number):
     if op=='estanque':
         x,y,z,r,s=map(number,a)
         if not (1<=r<=8 and 1<=s<=8):raise ValueError()
-        basin(b,{(x+i,y,z+j) for i in range(-r,r+1) for j in range(-s,s+1) if (i/r)**2+(j/s)**2<=1})
+        cells={(x+i,y,z+j) for i in range(-r,r+1) for j in range(-s,s+1) if (i/r)**2+(j/s)**2<=1}
+        # The rim is the stone of the house, and closes its corners.
+        own=b.styled and b.style!='marino' and all(int(v.split(':')[0]) in SOLID for v in b.pal.get('cimiento',['0:0']))
+        if own:
+            for i,_,k in cells:
+                for u in (-1,1):
+                    for w in (-1,1):
+                        if (i+u,y,k+w) not in cells:b.put((i+u,y,k+w),'cimiento')
+        basin(b,cells,*(('cimiento','cimiento') if own else ()))
     else:
         x,y,z,h,width=map(number,a)
         if not(2<=h<=32 and 1<=width<=5):raise ValueError()

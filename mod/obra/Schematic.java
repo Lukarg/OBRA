@@ -85,12 +85,14 @@ final class Schematic {
  }
  /** Moves the lowest corner to zero, and leaves out half beds and flowers without their soil, which the server rejects. */
  void trim(){
+  Set<String> half=new HashSet<>();for(String k:blocks.keySet())if(Nature.halfDoor(blocks,k))half.add(k);
+  blocks.keySet().removeAll(half);skipped+=half.size();check(!blocks.isEmpty(),"El archivo no tiene bloques que se puedan colocar");
   int[] b=Bounds.of(blocks.keySet());Map<String,String> moved=new TreeMap<>();
   for(Map.Entry<String,String> e:blocks.entrySet()){int[] p=pos(e.getKey());moved.put(key(p[0]-b[0],p[1]-b[1],p[2]-b[2]),e.getValue());}
   blocks.clear();blocks.putAll(moved);w=b[3]-b[0]+1;h=b[4]-b[1]+1;l=b[5]-b[2]+1;size(w,h,l);
  }
  static final int[] DOUBLE={98,24,5,4,45,98,112,155};
- /** The nearest block that OBRA can place and restore. Null when there is none: chests, redstone, doors, liquids. */
+ /** The nearest block that OBRA can place and restore. Null when there is none: chests, redstone, liquids. */
  static String fit(int id,int meta){
   if(id==0)return AIR;
   if(id==18)meta=meta&3|4;else if(id==161)meta=meta&1|4;
@@ -100,6 +102,7 @@ final class Schematic {
   else if(id==12){id=24;meta=0;}else if(id==13){id=4;meta=0;}
   else if(id==252){id=251;}
   else if(id==107||id>=183&&id<=187)meta&=3;
+  else if(id==64||id>=193&&id<=197)meta=meta>7?meta&9:meta&3;
   String v=id+":"+meta;
   return material(v)&&!Nature.bed(v)&&!Nature.sensitive(v)?v:null;
  }

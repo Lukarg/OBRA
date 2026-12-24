@@ -1,4 +1,4 @@
-# Estado de OBRA 2.6.0
+# Estado de OBRA 2.7.0
 
 Versión de prueba independiente de Obra 0.12.1. La guía actual es [README.md](../README.md). HISTORICO-0.12.1.md sólo documenta el comportamiento anterior.
 

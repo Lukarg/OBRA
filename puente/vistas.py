@@ -1,6 +1,7 @@
 """Three orthographic views with real block shapes, soft shadow and the materials' own colors. Optional Pillow."""
 import base64,io
 from arquitectura import AIR,parse
+from texturas import DOORS
 COLORS={9:0x288bdd,3:0x845637,18:0x418347,161:0x346c35,31:0x8baa46,37:0xffd83f,38:0xe06680,4:0x8c928d,5:0xc79a60,17:0x875639,20:0x93dbea,44:0xbdbfbc,45:0xb66145,
         53:0xad7947,85:0x976030,89:0xffcd72,95:0x6bc6cf,98:0x929ca5,102:0x9bcede,
         126:0xd3a571,134:0x795637,155:0xf0ece7,169:0xbef6eb}
@@ -21,6 +22,7 @@ def color_for(i,m):
     if i==1 and m in (5,6):return 0x777b81
     if i==44:return [0xaaa9a8,0xdfd09b,0xa98a53,0x868686,0xb46450,0x929697,0x512636,0xe1ded9][m%8]
     if i==26:return 0xe8e4dc if m&8 else 0xa82a2a
+    if i in DOORS:return [0xbf995f,0x80603f,0xd6c688,0xac7653,0xb65d36,0x503522][DOORS.index(i)]
     return COLORS.get(i,0xb2b6ba)
 
 THIN={85,113,139,188,189,190,191,192}
@@ -32,6 +34,9 @@ def boxes(p,v,pts):
     i,m=v
     if i in (44,126,182,205):return [(0,.5,0,1,1,1)] if m>=8 else [(0,0,0,1,.5,1)]
     if i==26:return [(0,.2,0,1,.55,1)]
+    if i in DOORS:
+        f=m if m<8 else pts.get((p[0],p[1]-1,p[2]),(i,0))[1]&3
+        return [((0,0,0,.2,1,1),(0,0,0,1,1,.2),(.8,0,0,1,1,1),(0,0,.8,1,1,1))[f]]
     if i in STAIRS:
         half=[(.5,0,1,1),(0,0,.5,1),(0,.5,1,1),(0,0,1,.5)][m&3]
         a,c,A,C=half

@@ -2,7 +2,7 @@
 
 Zero tokens. The model only names what a room is for, or nothing at all. Rules from Merrell et al. 2011:
 big pieces against a wall, nothing tall over a window, free space in front of each piece and one connected walkway."""
-from texturas import cell
+from texturas import cell,DOORS,PAIRED
 
 STEP={(1,0):0,(-1,0):1,(0,1):2,(0,-1):3}
 BED={(0,1):0,(-1,0):1,(0,-1):2,(1,0):3}
@@ -77,8 +77,28 @@ def bed(b,a,number):
     x,y,z=map(number,a[:3]);d=NAMED[a[3]]
     b.put((x,y,z),f'26:{BED[d]}');b.put((x+d[0],y,z+d[1]),f'26:{BED[d]|8}')
 
+def door(b,x,y,z,d,glass):
+    """Fills a doorway of 3 by 3 on the wall plane: a real door, its frame and a transom."""
+    if b.options.get('strict'):return
+    wood=next((int(v[2:]) for v in b.pal.get('tabla',()) if v.startswith('5:')),1)
+    i=DOORS[wood];along=(1,0) if d[1] else (0,1)
+    for s in (-1,1):
+        for j in range(3):b.put((x+s*along[0],y+j,z+s*along[1]),'vidrio' if glass or j==2 else 'borde')
+    # It opens inwards, so its data is the way in: east, south, west, north.
+    b.put((x,y,z),f'{i}:{ {(-1,0):0,(0,-1):1,(1,0):2,(0,1):3}[d]}');b.put((x,y+1,z),f'{i}:8');b.put((x,y+2,z),'vidrio')
+    b.doorways.append(((x,y,z),d,along))
+
 def pairs(b):
-    """A later order may have covered half a bed. The other half goes too."""
+    """A later order may have covered half a bed or a door. The other half goes too."""
+    for (x,y,z),d,along in b.doorways:
+        # Stairs or a wall right behind the door: the wide open doorway is the only way in.
+        if b.data.get((x,y,z),('',))[0].startswith(PAIRED[1:]) and any((x-d[0],y+j,z-d[1]) in b.data for j in (0,1)):
+            for s in (-1,0,1):
+                for j in range(3):b.data.pop((x+s*along[0],y+j,z+s*along[1]),None)
+    for p,(v,_) in list(b.data.items()):
+        if v.startswith(PAIRED[1:]):
+            top=int(v.split(':')[1])>7;other=b.data.get((p[0],p[1]+(-1 if top else 1),p[2]),('0:0',))[0]
+            if other.split(':')[0]!=v.split(':')[0] or (int(other.split(':')[1])>7)==top:del b.data[p]
     back={m:d for d,m in BED.items()}
     for p,(v,_) in list(b.data.items()):
         if v.startswith('26:'):

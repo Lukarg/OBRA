@@ -50,12 +50,12 @@ Cada paso se puede usar solo y se sube cuando pasa `verificar.sh`.
 2. ~~Formas y reemplazo.~~ Hecho en 2.3.0.
 3. ~~Selección mágica.~~ Hecho en 2.3.0. "Pedir cambio" manda a la IA sólo la pieza elegida.
 4. ~~Flechas 3D con la rueda.~~ Hecho en 2.3.0. Arrastrar con el mouse queda para la cámara libre.
-5. ~~Guardar y cargar `.schematic`.~~ Hecho en 2.3.0. Falta redstone, puertas y bloques con datos.
+5. ~~Guardar y cargar `.schematic`.~~ Hecho en 2.3.0. Falta redstone y bloques con datos.
 6. ~~Pinceles de terreno.~~ Hecho en 2.3.0.
 7. ~~Cámara libre.~~ Hecho en 2.3.0.
 8. ~~Copiar y pegar a mano, líneas, muros, bosque, reemplazar, derretir y cuentagotas.~~ Hecho en 2.4.0. Un camino se hace con Pintar.
 9. ~~Colocar en el aire, espejo en vivo y texto.~~ Hecho en 2.6.0.
-10. **Archivos completos.** Puertas, redstone y cofres vacíos en `.schematic` y `.litematic`.
+10. **Archivos completos.** Puertas hechas en 2.7.0. Falta redstone y cofres vacíos en `.schematic` y `.litematic`.
 
 ## Reglas para cada herramienta
 

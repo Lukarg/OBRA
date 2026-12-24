@@ -1,6 +1,6 @@
 # OBRA 2.0 · Taller de perímetros
 
-Versión **2.6.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
+Versión **2.7.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
 
 [Tareas](TASK.md) · [Memoria del proyecto](MEMORY.md) · [Plan del editor](docs/EDITOR.md) · [Guía para agentes](AGENTS.md) · [Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md) · [IA, velocidad y construcción](docs/investigacion/IA-y-construccion.md)
 
@@ -15,10 +15,10 @@ Versión **2.6.0** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 
 No usa IA ni gasta cupo. Lo que se hace con botones se aplica al instante y se deshace con un clic.
 
 - **O → Piezas → Pieza.** Elegí una parte de la obra y movela, girala, espejala, copiala o borrala. **Pegar** te da una copia en la mano, que gira con la rueda. **Rueda** te la da en la mano: la rueda la mueve hacia donde mirás, clic derecho la deja, clic izquierdo la suelta.
-- **O → Piezas → Formas.** Caja, esfera, cúpula, cilindro, cono o pirámide, llena o hueca. Sigue a la mira y la rueda cambia el tamaño. **Línea** y **Muro** se trazan con dos clics y siguen desde el último punto. El muro baja hasta el suelo en terreno desparejo.
+- **O → Piezas → Formas.** Caja, esfera, cúpula, cilindro, cono o pirámide, llena o hueca. Sigue a la mira y la rueda cambia el tamaño. **Línea** y **Muro** se trazan con dos clics y siguen desde el último punto. El muro baja hasta el suelo en terreno desparejo. **Texto** escribe un cartel con bloques, de frente a vos.
 - **O → Piezas → Selección.** Convertí en pieza los bloques iguales que mirás, o todo lo que hay entre A y B, aunque lo haya construido otro. También cambia un material por otro.
-- **O → Piezas → Archivos.** Coloca construcciones `.schematic` y `.litematic` de la carpeta `schematics` del juego y guarda cualquier pieza como `.schematic`. La rueda gira y Shift con rueda sube o baja. Omite lo que OBRA no puede restaurar, como redstone, cofres, puertas y líquidos, y dice cuántos bloques quedaron afuera.
-- **O → Terreno.** Doce pinceles: subir, bajar, suavizar, aplanar, ruido, pintar, plantar, árboles, reemplazar, lápiz, goma y derretir. Con un tronco elegido en Materiales, el bosque es de esa madera. Mantené apretado el clic derecho y arrastrá. Rueda cambia el radio y Shift con rueda la fuerza. No hace falta marcar A. Lo construido y los cofres no se tocan.
+- **O → Piezas → Archivos.** Coloca construcciones `.schematic` y `.litematic` de la carpeta `schematics` del juego y guarda cualquier pieza como `.schematic`. La rueda gira y Shift con rueda sube o baja. Omite lo que OBRA no puede restaurar, como redstone, cofres y líquidos, y dice cuántos bloques quedaron afuera.
+- **O → Terreno.** Doce pinceles: subir, bajar, suavizar, aplanar, ruido, pintar, plantar, árboles, reemplazar, lápiz, goma y derretir. Con un tronco elegido en Materiales, el bosque es de esa madera. Mantené apretado el clic derecho y arrastrá. Rueda cambia el radio y Shift con rueda la fuerza. No hace falta marcar A. Lo construido y los cofres no se tocan. **Espejo** repite cada trazo del otro lado de donde estabas al activarlo.
 - **Cuentagotas.** Con una herramienta en la mano, el clic del medio toma el material que mirás.
 - **Cámara libre.** G despega la vista del jugador, que queda quieto. WASD, espacio y agacharse vuelan, correr acelera, y atraviesa bloques. Todas las herramientas apuntan desde la cámara. Un clic sin herramienta no rompe nada. Sólo en creativo.
 - **Teclas.** Z deshace, Y rehace, V devuelve a la mano la última herramienta. Se cambian en Controles → Obra.

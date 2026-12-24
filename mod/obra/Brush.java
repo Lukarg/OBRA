@@ -48,7 +48,7 @@ final class Brush {
   check(radius>=1&&radius<=24&&power>=1&&power<=10,"Tamaño de pincel inválido");
   check(e.inside(new int[]{cx,cy,cz}),"Fuera de la zona permitida");
   // Sand and gravel would fall from the pencil, but they rest well on the ground.
-  check((material(block)||tool<9&&GROUND.contains(block))&&!Nature.bed(block)&&!"9:0".equals(block),"Ese material no sirve para el pincel");
+  check((material(block)||tool<9&&GROUND.contains(block))&&!Nature.paired(block)&&!"9:0".equals(block),"Ese material no sirve para el pincel");
   drag=drags.get(e.dir);
   if(drag==null||!drag.id.equals(a[8])){drag=new Drag();drag.id=a[8];drags.put(e.dir,drag);}
   if(a.length==9){run(tool);}

@@ -24,9 +24,14 @@ def light(states):
     known=[colors()[family(v)] for v in states if family(v) in colors()]
     return sum(.3*r+.59*g+.11*b for r,g,b in known)/max(1,len(known))
 
+# Wooden doors by plank data. Two blocks that only exist together, like beds.
+DOORS=(64,193,194,195,196,197)
+PAIRED=('26:',*(f'{i}:' for i in DOORS))
+
 @lru_cache(None)
 def shape(v):
     i=int(v.split(':')[0])
+    if i in DOORS:return 'door'
     if i in STAIRS:return 'stairs'
     if i in (44,126,182,205):return 'slab'
     if i in (17,162):return 'log'
@@ -86,7 +91,7 @@ def finish(builder):
     current=builder.s['design']
     choices={}
     for pos,(v,name) in builder.data.items():
-        if v=='0:0' or v.startswith('26:') or current and current.get(builder.world(pos))==v:continue
+        if v=='0:0' or v.startswith(PAIRED) or current and current.get(builder.world(pos))==v:continue
         key=family(v)
         if key not in choices:
             group=shape(key)

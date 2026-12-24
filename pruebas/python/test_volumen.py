@@ -5,6 +5,7 @@ from multiprocessing import get_context
 from arquitectura import compile_plan,STAIRS,Builder
 from materiales import options,STYLES
 from relieve import contrast,light,roofing
+from texturas import DOORS
 from proyecto import execute
 import caminar
 
@@ -146,6 +147,21 @@ _,parts=build(['volumen casa -7 1 -5 7 6 2 dosaguasx','interior casa vacio']);as
 t,_=build(['volumen casa -7 1 -8 7 9 1 dosaguasz','jardin j -20 1 -20 -16 1 -16','interior casa nave']);assert sum(v.startswith(('134:','164:','53:')) and p[1]==2 for p,v in t.items())>20
 
 # Real beds: both halves, never one alone, turned with the building, and none where they explode.
+# Every building gets a real door: two halves, a frame, and it survives turns. Fixed palettes keep the open doorway.
+def leaves(t):return {p:v for p,v in t.items() if ident(v) in DOORS}
+def paired(t):
+    d=leaves(t)
+    return bool(d) and all((d.get((x,y+(-1 if int(v.split(':')[1])>7 else 1),z),'0:0').split(':')[0]==v.split(':')[0]) for (x,y,z),v in d.items())
+for style in STYLES:
+    for side in 'nseo':
+        t,_=build(['volumen casa -7 1 -8 7 8 2 cuatroaguas',f'entrada puerta casa {side}'],style=style,variant=1);assert paired(t),(style,side)
+        (x,y,z),v=next((p,v) for p,v in leaves(t).items() if v.split(':')[1]<'8')
+        i,k={'n':(0,1),'s':(0,-1),'e':(-1,0),'o':(1,0)}[side]
+        assert (i,k)==[(1,0),(0,1),(-1,0),(0,-1)][int(v.split(':')[1])],(style,side,v)
+        assert (x+i,y,z+k) not in t and (x-i,y,z-k) not in t,(style,side)
+house2=['volumen casa -7 1 -8 7 8 1 plano','entrada puerta casa n']
+for op in ('rotate casa 90','mirror casa x 3'):assert paired(build(house2+[op.replace('casa','all')])[0]),op
+assert not leaves(build(house2+['box tapa -9 2 -9 9 2 9 5:1'])[0])
 def beds(t):return {p:int(v[3:]) for p,v in t.items() if ident(v)==26}
 def whole(t):
     c=beds(t);D=((0,1),(-1,0),(0,-1),(1,0))

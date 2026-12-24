@@ -440,6 +440,7 @@ def doors(b,g,masks,edges,fresh):
         b.name=name
         if b.style in FLAT:matlib.portico(b,x,y,z,side,width,2 if width==5 else 3,4)
         else:matlib.porch(b,x,y,z,side,width//2,2 if width==5 else 3)
+        interior.door(b,x,y,z,d,width==7 or b.style in FLAT)
         # A step down, so the threshold is reachable from the ground.
         for i in (-1,0,1):
             for s in range(1,4 if width==7 else 3):

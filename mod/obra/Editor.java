@@ -175,16 +175,16 @@ final class Editor {
  }
  void swap(){
   size(3);
-  for(int i=1;i<3;i++)check(material(a[i])&&!Nature.sensitive(a[i])&&!Nature.bed(a[i]),"Ese material no se puede cambiar así");
+  for(int i=1;i<3;i++)check(material(a[i])&&!Nature.sensitive(a[i])&&!Nature.paired(a[i]),"Ese material no se puede cambiar así");
   String from=family(a[1]);int n=0;
   for(Map.Entry<String,String> b:group(a[0]).entrySet())
-   if(!Nature.sensitive(b.getValue())&&!Nature.bed(b.getValue())&&family(b.getValue()).equals(from)){blocks.put(b.getKey(),recolor(b.getValue(),a[2]));n++;}
+   if(!Nature.sensitive(b.getValue())&&!Nature.paired(b.getValue())&&family(b.getValue()).equals(from)){blocks.put(b.getKey(),recolor(b.getValue(),a[2]));n++;}
   check(n>0,"Esa pieza no tiene ese material");
  }
  /** linea linea|muro BLOQUE grosor alto x y z x y z, from the top of one block to another. A wall reaches down to the ground. */
  void line(){
   size(10);boolean wall=a[0].equals("muro");check(wall||a[0].equals("linea"),"Línea desconocida");
-  check(material(a[1])&&!Nature.sensitive(a[1])&&!Nature.bed(a[1]),"Ese material no sirve para una línea");
+  check(material(a[1])&&!Nature.sensitive(a[1])&&!Nature.paired(a[1]),"Ese material no sirve para una línea");
   int w=number(2,1,16),h=number(3,1,64);int[] from=target(4),to=target(7);
   double dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],flat=Math.hypot(dx,dz);
   double length=wall?Math.max(Math.abs(dx),Math.abs(dz)):Math.max(Math.abs(dy),Math.max(Math.abs(dx),Math.abs(dz)));check(length<=512,"Es más larga que 512 bloques");
@@ -211,7 +211,7 @@ final class Editor {
  void shape(){
   size(8);int kind=Arrays.asList(SHAPES).indexOf(a[0]);
   check(kind>=0,"Forma desconocida");int[] look=target(5);
-  check(material(a[1])&&!Nature.sensitive(a[1])&&!Nature.bed(a[1]),"Ese material no sirve para una forma");
+  check(material(a[1])&&!Nature.sensitive(a[1])&&!Nature.paired(a[1]),"Ese material no sirve para una forma");
   int w=number(2,1,128),h=number(3,1,128);boolean hollow=number(4,0,1)==1;
   String label=fresh(a[0]);int low=-(w-1)/2;
   for(int y=0;y<h;y++)for(int x=0;x<w;x++)for(int z=0;z<w;z++){
@@ -232,7 +232,7 @@ final class Editor {
  }
  /** texto BLOQUE tamaño hacia(0 sur|1 oeste|2 norte|3 este) TEXTO x y z: stands on that block, read by who looks that way. */
  void text(){
-  size(7);check(material(a[0])&&!Nature.sensitive(a[0])&&!Nature.bed(a[0]),"Ese material no sirve para un texto");
+  size(7);check(material(a[0])&&!Nature.sensitive(a[0])&&!Nature.paired(a[0]),"Ese material no sirve para un texto");
   int size=number(1,1,16),way=number(2,0,3);int[] at=target(4);String s=a[3],label=fresh("texto");
   check(s.equals(sign(s))&&!s.replace("_","").isEmpty(),"Ese texto no se puede escribir");
   int[] right=Hold.cross(Hold.ahead(way));int left=-(s.length()*6-1)*size/2;
@@ -264,6 +264,7 @@ final class Editor {
   if(STAIRS.contains(i))m=m&~3|new int[][]{{2,3,1,0},{1,0,2,3},{0,1,3,2}}[n][m&3];
   else if(i==96||i==167)m=m&~3|new int[][]{{3,2,0,1},{0,1,3,2},{1,0,2,3}}[n][m&3];
   else if(i==26||horizontal(i))m=m&~3|new int[][]{{1,2,3,0},{0,3,2,1},{2,1,0,3}}[n][m&3];
+  else if(Nature.door(v))m=m<8?new int[][]{{1,2,3,0},{2,1,0,3},{0,3,2,1}}[n][m]:how=='r'?m:m^1;
   else if((i==17||i==162||i==202||i==216||i==170)&&m>=4&&how=='r')m^=12;
   else if(i==155&&(m==3||m==4)&&how=='r')m=7-m;
   return i+":"+m;

@@ -1,6 +1,6 @@
 """Walks like a player who never jumps: up half a block at a time, two blocks of head room, falls allowed."""
 STAIRS={53,67,108,109,114,128,134,135,136,156,163,164,180,203}
-TALL={85,113,139,188,189,190,191,192};OPEN={0,31,37,38}
+TALL={85,113,139,188,189,190,191,192};OPEN={0,31,37,38,64,193,194,195,196,197}
 def halves(blocks):
     """Solid half cells of {(x,y,z):'id:meta'}."""
     out=set()
