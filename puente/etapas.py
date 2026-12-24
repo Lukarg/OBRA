@@ -194,8 +194,26 @@ def prune(site,job,ops):
             if len(omitted)==3 or not 0<=at<len(ops) or exc.label.split()[1] not in ('box','line','wall','pillars','arch','window','arbol','jardin','estanque','cascada','mueble','relieve'):raise
             cmd=ops.pop(at).split();omitted.append(cmd[1] if len(cmd)>1 else cmd[0])
 
+def sketch(site,job,infer,path):
+    """One short answer with no coordinates. Anything it cannot express returns None and takes the full guide."""
+    import croquis
+    started=time.monotonic();progress('Croquis · unos segundos')
+    try:
+        result=infer(site,job['prompt'],job['model'],None,job['options'],stage=dict(numero=1,croquis=True))
+        ops,plan=croquis.build(site,result['ops'],job['options'])
+    except (ValueError,KeyError,TypeError,IndexError,AttributeError,OverflowError,subprocess.TimeoutExpired) as exc:
+        diagnostic(path,1,started,'croquis_no',error=type(exc).__name__,reason=str(exc)[:60] if isinstance(exc,croquis.Full) else '')
+        return None
+    missing=str(result.get('falta') or '').strip()[:300]
+    diagnostic(path,1,started,'croquis',orders=len(ops),blocks=len(plan['blocks']))
+    job.update(ops=ops,step=1,done=not missing,anchor=anchor(site),footprint=footprint(site,plan),
+               next='El edificio ya está terminado. Agregá únicamente: '+missing if missing else '')
+    store(path,job);progress(f"Croquis listo · {len(plan['blocks'])} bloques")
+    return plan
+
 def advance(site,job,photo,infer,path):
-    plan=None
+    import croquis
+    plan=sketch(site,job,infer,path) if job['step']==0 and croquis.wanted(site,job,photo) else None
     while not job['done']:
         retry_left=True
         n=job['step']+1

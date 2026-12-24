@@ -86,7 +86,7 @@ def finish(builder):
     current=builder.s['design']
     choices={}
     for pos,(v,name) in builder.data.items():
-        if v=='0:0' or current and current.get(builder.world(pos))==v:continue
+        if v=='0:0' or v.startswith('26:') or current and current.get(builder.world(pos))==v:continue
         key=family(v)
         if key not in choices:
             group=shape(key)

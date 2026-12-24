@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="2.1.0";
+ public static final String VERSION="2.2.0";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -179,6 +179,10 @@ public class Obra {
   }else r.message=d.recover?"Excavación recuperada":d.undo?"Sector restaurado":"Sector vacío · "+d.s.changes+" bloques";
   return true;
  }
+ /** Block data we cannot restore. A plain red bed carries none, any other color does. */
+ static boolean foreign(net.minecraft.tileentity.TileEntity te){
+  return te!=null&&!(te instanceof net.minecraft.tileentity.TileEntityBed&&((net.minecraft.tileentity.TileEntityBed)te).func_193048_a()==net.minecraft.item.EnumDyeColor.RED);
+ }
  static List<String> allowed(Properties c){return Arrays.asList(c.getProperty("player","").trim().split("\\s*,\\s*"));}
  static class Active {
   WallJob wall; Sweep sweep;boolean designCapture;String mark;
@@ -330,7 +334,7 @@ public class Obra {
        IBlockState st=w.func_180495_p(b);Block block=st.func_177230_c();
        if(block==net.minecraft.init.Blocks.field_150350_a)return "0:0";
        int m=block.func_176201_c(st);
-       return Block.func_149682_b(block)+":"+m+(w.func_175625_s(b)!=null||block.func_176203_a(m)!=st?"!":"");
+       return Block.func_149682_b(block)+":"+m+(foreign(w.func_175625_s(b))||block.func_176203_a(m)!=st?"!":"");
       }catch(RuntimeException ex){return "error";}
      }
      public boolean write(int x,int y,int z,int id,int m){

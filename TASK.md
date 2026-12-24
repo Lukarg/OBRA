@@ -9,6 +9,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [ ] Probar el panel con Codex y con Claude (O → Cuenta → Modelo).
 - [ ] Anotar acá abajo lo que falle.
 
+- [ ] **Editor tipo Axiom con IA.** Plan, herramientas y orden de trabajo en [docs/EDITOR.md](docs/EDITOR.md).
+
 ## Después
 
 - [ ] Probar el servidor en Windows 10.
@@ -18,6 +20,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [ ] Murallas en terreno plano, sin un hueco excavado.
 - [ ] Repetir y mover edificios enteros ya construidos.
 - [ ] Pruebas automáticas en GitHub.
+- [ ] Interiores: paredes que dividan ambientes grandes y naves de doble altura.
 
 ## Fallas encontradas
 
@@ -27,6 +30,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.2.0: croquis en unos 3 segundos, escaleras que se suben sin saltar, interiores amueblados con camas reales (themortamc)
 - [x] OBRA 2.1.0: edificios coherentes por volúmenes, árboles grandes naturales, plano con formas reales y Piezas en la barra (themortamc)
 - [x] Varios jugadores, cada uno con su proyecto (themortamc)
 - [x] JAR en Releases, sin pestaña Perímetro y materiales sin cuadros violetas (themortamc)

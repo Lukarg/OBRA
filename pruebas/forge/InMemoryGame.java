@@ -209,6 +209,31 @@ final class InMemoryGame extends Obra.Proxy {
   check(diff==0,operation+" · estados distintos "+diff);
   check(tile().equals(nbt),operation+" · cambió el cofre");
  }
+ /** Real beds: two halves with block data, placed, turned and undone like any other block. */
+ void beds(Desktop app,int[] initial,Object nbt)throws Exception{
+  app.send("estado");app.settle();site=app.site;Obra.proxy=this;
+  String head="{\"token\":\""+site.anchor+"\",\"blocks\":{\"48,65,50\":\"26:0\"",tail="},\"parts\":{\"48,65,50\":\"cama\"";
+  Path plan=Paths.get("exchange/plan.json");
+  Files.write(plan,(head+tail+"}}").getBytes("UTF-8"));
+  Wire.Data r=send(request("ver"));
+  check(r.error&&r.message.contains("Cama incompleta")&&Arrays.equals(initial,snapshot()),"Se aceptó media cama: "+r.message);
+  Files.write(plan,(head+",\"48,65,51\":\"26:8\""+tail+",\"48,65,51\":\"cama\"}}").getBytes("UTF-8"));
+  r=run(request("ver"));Wire.Data q=request("confirmar");q.review=r.review;run(q);bed(48,50,0);bed(48,51,8);
+  // Neighbors notified, as when somebody builds next to it.
+  world.func_175685_c(new BlockPos(48,65,51),net.minecraft.init.Blocks.field_150348_b,true);bed(48,50,0);bed(48,51,8);
+  int[] built=snapshot();
+  Obra.proxy=app;app.send("estado");app.settle();app.ask("giralo 90 grados");app.settle();app.commit();
+  check(!Arrays.equals(built,snapshot()),"No giró la cama");bed(46,48,1);bed(45,48,9);
+  app.send("deshacer");app.settle();compare(built,nbt,"Falló deshacer el giro de la cama");
+  app.send("deshacer");app.settle();compare(initial,nbt,"Falló deshacer la cama");
+  check(world.func_175625_s(new BlockPos(48,65,50))==null,"Quedaron datos de la cama");
+  System.out.println("PASS camas reales, media cama rechazada, giro y dos deshacer");
+ }
+ void bed(int x,int z,int meta){
+  BlockPos p=new BlockPos(x,65,z);net.minecraft.block.state.IBlockState st=world.func_180495_p(p);
+  check(net.minecraft.block.Block.func_149682_b(st.func_177230_c())==26&&st.func_177230_c().func_176201_c(st)==meta
+    &&world.func_175625_s(p) instanceof net.minecraft.tileentity.TileEntityBed,"Falta la cama en "+x+","+z+" · "+st);
+ }
  void start()throws Exception{
   run(request("estado"));
   prepare();
@@ -284,6 +309,7 @@ final class InMemoryGame extends Obra.Proxy {
    compare(expected,nbt,"Falló deshacer casa: "+app.info);
   }
   System.out.println("PASS casa, rotación de 90 grados y dos deshacer sobre el mismo suelo");
+  beds(app,initial,nbt);
   twoPlayers(initial,nbt);
   System.out.println("PASS Taller + Forge · "+received+" paquetes · A/B, chat en frío, Python, vista, reconexión, tres revisiones, agua, cofre y tres deshacer");
  }

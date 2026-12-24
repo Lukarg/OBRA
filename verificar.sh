@@ -36,7 +36,7 @@ py=pruebas/python
   prueba iconos bash pruebas/iconos.sh
   prueba foto bash pruebas/foto.sh
   prueba tarea bash pruebas/tarea.sh
-  for t in inicio direccion claude cupo profile etapas pedir volumen arquitectura proyecto texturas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
+  for t in inicio direccion claude cupo profile etapas pedir volumen croquis arquitectura proyecto texturas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
   for t in Safety NatureTest BatchTest DigTest SweepTest RingTest HeightTest WideTest WallLab WallTxTest WallBandTest; do prueba $t bash pruebas/unidad.sh $t; done
   prueba red bash pruebas/unidad.sh WireTest build/fixture.json
   if [[ -f pruebas/privado/hueco.json ]]; then prueba paquetes bash pruebas/unidad.sh WireTest pruebas/privado/hueco.json; fi

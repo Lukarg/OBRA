@@ -8,6 +8,7 @@ final class Nature {
  static final Set<String> PLANTS=new HashSet<>(Arrays.asList("31:1","31:2","37:0","38:0","38:1","38:2","38:3","38:4","38:5","38:6","38:7","38:8"));
  static final Set<String> WALL=new HashSet<>(Arrays.asList("1","3","4","5","17","20","24","45","48","49","89","95","98","112","155","159","162","168","169","172","179","201","206","215","251"));
  static boolean solid(String v){return v!=null&&v.contains(":")&&WALL.contains(v.substring(0,v.indexOf(':')));}
+ static boolean bed(String v){return v!=null&&v.startsWith("26:");}
  static boolean sensitive(String v){return WATER.equals(v)||PLANTS.contains(v);}
  static int rank(String from,String to,boolean soilFirst){
   // Water can become a flower during rotation. Put its solid substrate in place
@@ -48,5 +49,12 @@ final class Nature {
   check(state.dim!=-1||!state.design.containsValue(WATER),"No se admite agua en el Nether");
   check(Collections.frequency(state.design.values(),WATER)<=256,"Máximo 256 fuentes por plano");
   for(String k:state.design.keySet())checkCell(state,k,null,null,false);
+  // Half a bed breaks with the first neighbor update. Outside the overworld a bed explodes.
+  for(Map.Entry<String,String> e:state.design.entrySet())if(bed(e.getValue())){
+   check(state.dim==0,"Las camas explotan fuera del mundo normal");
+   int m=Integer.parseInt(e.getValue().substring(3)),s=m<8?1:-1;int[] p=pos(e.getKey());
+   String other=key(p[0]+s*new int[]{0,-1,0,1}[m&3],p[1],p[2]+s*new int[]{1,0,-1,0}[m&3]);
+   check(("26:"+(m^8)).equals(state.design.get(other)),"Cama incompleta en "+e.getKey());
+  }
  }
 }

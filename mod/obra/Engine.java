@@ -204,7 +204,7 @@ public class Engine {
  }
  static final int MAX=131072;
  static final java.util.regex.Pattern EXTRA=java.util.regex.Pattern.compile(
-    "((2|14|15|16|21|56|73|82|87|88|91|103|110|123|129|152|153|165|174):0|3:[012]|19:1|(99|100):([0-9]|10|14|15)|(107|18[3-7]|23[5-9]|24[0-9]|250):[0-3]|167:([0-3]|[89]|1[01])|170:[048]|198:[0-5]|9:0|18:[4-7]|161:[45]|31:[12]|37:0|38:[0-8]|(22|41|42|57|173|206|213|214|215):0|(24|168|179):[012]|(182|205):[08]|(202|216):[048]|162:[014589]|(53|67|108|109|114|128|134|135|136|156|163|164|180|203):[0-7]|(47|48|85|101|102|113|121|133|169|172|173|201|188|189|190|191|192|162):0|(44|95|96|159|160|251):([0-9]|1[0-5])|126:([0-5]|[89]|1[0-3])|139:[01]|155:[0-4])");
+    "(26:([0-3]|[89]|1[01])|(2|14|15|16|21|56|73|82|87|88|91|103|110|123|129|152|153|165|174):0|3:[012]|19:1|(99|100):([0-9]|10|14|15)|(107|18[3-7]|23[5-9]|24[0-9]|250):[0-3]|167:([0-3]|[89]|1[01])|170:[048]|198:[0-5]|9:0|18:[4-7]|161:[45]|31:[12]|37:0|38:[0-8]|(22|41|42|57|173|206|213|214|215):0|(24|168|179):[012]|(182|205):[08]|(202|216):[048]|162:[014589]|(53|67|108|109|114|128|134|135|136|156|163|164|180|203):[0-7]|(47|48|85|101|102|113|121|133|169|172|173|201|188|189|190|191|192|162):0|(44|95|96|159|160|251):([0-9]|1[0-5])|126:([0-5]|[89]|1[0-3])|139:[01]|155:[0-4])");
  static final java.util.regex.Pattern PART=java.util.regex.Pattern.compile("[a-z][a-z0-9_]{0,19}");
  static boolean material(String v){
   if(v!=null&&EXTRA.matcher(v).matches())return true;
@@ -212,7 +212,7 @@ public class Engine {
  }
  static boolean terrain(String v){
   // Allow new construction materials without making existing redstone installations replaceable.
-  if(v.startsWith("152:")||v.startsWith("123:")||v.startsWith("73:"))return false;
+  if(Nature.bed(v)||v.startsWith("152:")||v.startsWith("123:")||v.startsWith("73:"))return false;
   return !Nature.sensitive(v)&&(material(v)||v.matches("(2:0|3:[012]|24:[012]|82:0|87:0|172:0)"));
  }
  static String value(State t,String k){return t.design.containsKey(k)?t.design.get(k):observed(t,k);}
@@ -329,7 +329,7 @@ public class Engine {
     if(phase==0){
      boolean validSource=actual.equals(a)&&(!recovery||touched.contains(k));
      check(validSource||(recovery&&actual.equals(b)),"Conflicto "+k);
-     check(AIR.equals(b)||terrain(b)||to.design.containsKey(k)&&Nature.sensitive(b),"Destino protegido");
+     check(AIR.equals(b)||terrain(b)||to.design.containsKey(k)&&(Nature.sensitive(b)||Nature.bed(b)),"Destino protegido");
     }else if(phase==1){
      if(!recovery||!actual.equals(b)){
       check(actual.equals(a)&&(!recovery||touched.contains(k)),"Cambio durante edición "+k);

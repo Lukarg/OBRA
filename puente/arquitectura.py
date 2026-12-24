@@ -1,6 +1,6 @@
 """Bounded integer geometry for Obra. All coordinates are relative to A."""
 import materiales as matlib
-import paisaje, columnas, relieve, volumen
+import paisaje, columnas, relieve, volumen, interior
 import math
 import re
 from itertools import product
@@ -16,6 +16,7 @@ def allowed(v):
     if v!=f'{i}:{m}' or m<0:return False
     if i in (2,14,15,16,21,56,73,82,87,88,91,103,110,123,129,152,153,165,174):return m==0
     if i==3:return m<=2
+    if i==26:return m<=3 or 8<=m<=11
     if i==19:return m==1
     if i in (99,100):return m<=10 or m in (14,15)
     if i in (107,183,184,185,186,187) or 235<=i<=250:return m<=3
@@ -33,7 +34,7 @@ def allowed(v):
 
 def ground(v):
     if v.startswith(("152:","123:","73:")):return False
-    return (allowed(v) and v not in paisaje.PLANTS and v!=paisaje.WATER) or v in ('2:0','3:0','3:1','3:2','24:0','24:1','24:2','82:0','87:0')
+    return (allowed(v) and v not in paisaje.PLANTS and v!=paisaje.WATER and not v.startswith('26:')) or v in ('2:0','3:0','3:1','3:2','24:0','24:1','24:2','82:0','87:0')
 
 def transform(v,op):
     i,m=map(int,v.split(':'))
@@ -41,6 +42,7 @@ def transform(v,op):
         table={'r':[2,3,1,0],'x':[1,0,2,3],'z':[0,1,3,2]}
         if i==96:table={'r':[3,2,0,1],'x':[0,1,3,2],'z':[1,0,2,3]}
         m=(m&~3)+table[op][m&3]
+    elif i==26:m=m&8|{'r':[1,2,3,0],'x':[0,3,2,1],'z':[2,1,0,3]}[op][m&3]
     elif i in (17,162,202,216) and m>=4 and op=='r':m^=12
     elif i==155 and m in (3,4) and op=='r':m=7-m
     return f'{i}:{m}'
@@ -162,10 +164,13 @@ class Builder:
         if not isinstance(cmd,str) or len(cmd)>200:raise ValueError()
         op,self.name,*a=cmd.split()
         if not NAME.fullmatch(self.name):raise ValueError()
-        if op in ('ritmo','volumen','torreon','entrada'):
+        if op in ('ritmo','volumen','torreon','entrada') or op=='interior' and self.grid:
             if not self.grid:self.grid=volumen.Grid(self.style)
             volumen.command(self,op,a);return
         if op not in ('style','palette'):self.flush()
+        if op=='cerco':volumen.fence(self,a);return
+        if op=='cama':interior.bed(self,a,number);return
+        if op=='escalera':interior.flight(self,a,number);return
         if op in ('roof','cuatroaguas','jardin') and len(a)>5 and re.fullmatch(r'-?\d+',a[5]):
             # The model often writes a full box here. The upper Y is redundant.
             del a[4]
@@ -341,6 +346,7 @@ class Builder:
                     break
     def finish(self):
         if not self.data or len(self.data)>self.max:raise ValueError('Fuera de presupuesto')
+        interior.steps(self);interior.pairs(self)
         from texturas import finish
         finish(self)
         paisaje.check(self.data)
@@ -369,7 +375,7 @@ class Builder:
 class BadOperation(ValueError):
     def __init__(self,index,cmd):
         op=str(cmd).split()[:1]
-        known={'volumen','torreon','entrada','ritmo','relieve','barrio','mueble','vivienda','cuatroaguas','arbol','jardin','estanque','cascada','isla','portico','style','fachada','pasarela','place','template','end','freeze','zone','link','palette','move','rotate','mirror','repeat','remove','bridge','tower','roof','line','arch','box','wall','window','pillars','cut'}
+        known={'cama','escalera','interior','cerco','volumen','torreon','entrada','ritmo','relieve','barrio','mueble','vivienda','cuatroaguas','arbol','jardin','estanque','cascada','isla','portico','style','fachada','pasarela','place','template','end','freeze','zone','link','palette','move','rotate','mirror','repeat','remove','bridge','tower','roof','line','arch','box','wall','window','pillars','cut'}
         self.label=f"{index} {op[0] if op and op[0] in known else 'desconocida'}"
         super().__init__(self.label)
 

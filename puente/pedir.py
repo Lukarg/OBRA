@@ -1,6 +1,6 @@
 """One local Minecraft request on stdin. Only a validated block plan goes to stdout."""
 import json, re, subprocess, sys, tempfile, signal
-import etapas, texturas, columnas, muralla, claude
+import etapas, texturas, columnas, muralla, claude, croquis
 from consumo import usage
 from taller import BRIEFS
 from proyecto import compact
@@ -18,11 +18,12 @@ bridge N ancho_impar_3_a_9 elevacion_0_a_8 V_piso V_arco (une A y B, arco etique
 palette N V V ... (mezcla determinista, repetí el dominante). Ej.: "palette roca 98:0 98:0 98:2", "wall casa -4 1 -3 4 5 3 roca", "cut entrada -1 1 -3 0 3 -3 -".
 move N dx dy dz, remove N, rotate N grados (90/180/270 horario sobre A), mirror N x|z coordenada (copia reflejada), repeat N copias dx dy dz (1-32). all refiere al conjunto.
 PAISAJE. "arbol N x y z altura especie" primera celda del tronco, altura 4..60, pino/roble/abedul/acacia/oscuro. Hasta 18 reservá radio 4 y altura+2. Desde 19 sale un árbol viejo con tronco que se afina, raíces y ramas, radio de copa altura*0.45, que esquiva lo ya construido: ponelo después del edificio. Para árboles gigantes, míticos o antiguos usá siempre esta orden, nunca cajas ni líneas. "jardin N x y z X Z" tierra estéril con hierbas, helechos y flores, y es el suelo del cantero. "estanque N x y z rx rz" centro del agua, radios 1..8, incluye fondo en y-1 y borde de un bloque. "cascada N x y z altura ancho" columna de agua contenida entre cristales, desde arriba hacia abajo por y, ancho 1..5 en +X, altura 2..32, fondo en y-altura, reservá margen de 1. Máximo 256 fuentes en total. Usá estas operaciones para agua, nunca vidrio azul ni agua suelta. No toques agua preexistente. Hojas permanentes 18:4-7, 161:4-5. "isla N x y z radioX radioZ profundidad" superficie orgánica, agregá jardines y arbolado real.
-REGLAS DE OBRA. Usá solo los bloques de CATÁLOGO, excepto excluidos. Cada ID representa también sus orientaciones. Evitá cofres, hornos, carteles, puertas, camas, arena, grava, antorchas y cualquier entidad de bloque. En su lugar usá "mueble N x y z ancho x|z" para un armario decorativo con frentes de trampilla. Si solo_elegidos es verdadero usá únicamente preferidos. Distribuí las masas de conjuntos grandes en una primera etapa, luego detalle local por edificio, sin repetir fachadas idénticas. Dejá calles y patios, conectá accesos. Usá "barrio N x y z columnas filas ancho fondo pisos" para edificios modulares con calle de 6, ancho y fondo 9..31, pisos de 5 bloques más la cubierta dentro de bounds, origen en la esquina mínima del primer edificio, frente al norte. Repetí el módulo con otras dimensiones, patios y retranqueos. En terreno resumido respetá alturas, riesgos y límites, cada construcción debe caber en el presupuesto. Reservá una etapa para cubiertas, otra para interiores. No emitas una orden por bloque.
+REGLAS DE OBRA. Usá solo los bloques de CATÁLOGO, excepto excluidos. Cada ID representa también sus orientaciones. Evitá cofres, hornos, carteles, puertas, arena, grava, antorchas y cualquier entidad de bloque. En su lugar usá "mueble N x y z ancho x|z" para un armario decorativo con frentes de trampilla. Si solo_elegidos es verdadero usá únicamente preferidos. Distribuí las masas de conjuntos grandes en una primera etapa, luego detalle local por edificio, sin repetir fachadas idénticas. Dejá calles y patios, conectá accesos. Usá "barrio N x y z columnas filas ancho fondo pisos" para edificios modulares con calle de 6, ancho y fondo 9..31, pisos de 5 bloques más la cubierta dentro de bounds, origen en la esquina mínima del primer edificio, frente al norte. Repetí el módulo con otras dimensiones, patios y retranqueos. En terreno resumido respetá alturas, riesgos y límites, cada construcción debe caber en el presupuesto. Reservá una etapa para cubiertas, otra para interiores. No emitas una orden por bloque.
+SUBIDAS. Nadie tiene que saltar. Fuera de los volúmenes usá "escalera N x y z lado alto ancho" (primer escalón en x y z, sube alto bloques hacia n|s|e|o, abre sola el hueco del piso de arriba). Nunca escalones con box de bloques enteros. "cama N x y z lado" pone una cama real, pies en x y z y almohada hacia ese lado, sólo con dimension 0.
 EDIFICIOS POR VOLÚMENES. Para casas, castillos, templos, torres y cualquier edificio con paredes y techo declará las masas y el compilador resuelve lo demás de forma pareja: paredes, entrepisos, postes en un mismo ritmo, ventanas, zócalo, cornisas, cubierta con aleros, escalera a cada piso, luces y puerta.
 "volumen N x y z X Z pisos techo" masa rectangular de lados 5..97. "torreon N x y z radio pisos techo" masa redonda, centro x z, radio 3..20. techo = dosaguasx|dosaguasz (cumbrera en ese eje) cuatroaguas aguja almenas plano. "entrada N volumen lado" puerta con pórtico, lado n s e o. "ritmo N alto_piso vano" opcional y antes del primer volumen (alto 4..8, vano 3..9, normal 5 y 6, gótico 6 y 5).
 Todos los volúmenes comparten nivel de piso. El primero es el más bajo, y=1, y un volumen apoyado más arriba usa y=1+pisos*alto. Superponé los volúmenes 1 a 4 bloques para unirlos: el muro compartido se abre y las ventanas tapadas se cierran solas. Alto total = pisos*alto + techo (medio lado menor en aguas, 1.3 lados en aguja, 2 en almenas). La paleta del estilo ya está equilibrada: elegí style y cambiá con palette sólo muro, techo u otro rol que el pedido exija, ANTES de los volúmenes. "palette techo ID:0" con un ID de escalera fija la cubierta.
-Después de los volúmenes sumá sólo lo propio del pedido: chimenea, balcón, puente, jardín, árboles, interior. No repitas encima fachada, relieve, roof, portico ni cut. Ejemplo de castillo: "volumen salon -8 1 0 8 14 2 dosaguasz", "volumen ala 7 1 4 17 12 1 dosaguasx", "torreon torre -9 1 14 4 4 aguja", "entrada puerta salon n".
+Después de los volúmenes sumá sólo lo propio del pedido: chimenea, balcón, puente, jardín, árboles. Cada piso ya sale amueblado según nombre y lugar. "interior VOLUMEN salon|comedor|cocina|dormitorio|biblioteca|nave|trono|deposito|vacio" cambia el uso. No repitas encima fachada, relieve, roof, portico ni cut. Ejemplo de castillo: "volumen salon -8 1 0 8 14 2 dosaguasz", "volumen ala 7 1 4 17 12 1 dosaguasx", "torreon torre -9 1 14 4 4 aguja", "entrada puerta salon n".
 COMPOSICIÓN. Cada pedido es un diseño original, no clones obras existentes. Primero fijá UNA idea (época, uso, materiales) y que cada parte la repita: mismo techo, mismas ventanas y misma paleta en todos los volúmenes, y un solo elemento especial. Con volumen ya tenés resueltos 2, 3 y 4. Resolvelo en este orden:
 1 Masas. Un volumen dominante y uno o dos menores de otra altura, planta en L, T o cruz, nunca una caja sola. La silueta se tiene que leer desde la entrada. Más de 15 bloques de lado pide varias cubiertas. Ancho impar si hay puerta o cumbrera centrada.
 2 Tres planos de fachada. Plano de estructura (postes, zócalo, cornisa) un bloque afuera, pared, y vanos hundidos. "relieve N R" lo hace solo: sobre la pared R ya puesta, y por fuera, agrega zócalo, pilastras cada 5, alféizares, dinteles y cornisa, sin tapar puertas. "relieve N R V_poste V_zocalo ID_escalera" elige materiales. fachada ya lo incluye con acabado=true. Usalo en toda pared de 4+ de alto y dejá 1 bloque libre alrededor. No lo repitas a mano con orden por orden.
@@ -70,6 +71,7 @@ def cached_generator():
         nonlocal cached
         if stage.get('muralla'):
             return generate(s,prompt,model,photo,opt,stage,scene={'dim':s['dim']})
+        if stage.get('croquis'):return generate(s,prompt,model,photo,opt,stage,scene={})
         if cached is None:
             cached=compact(s,opt)
             x,y,z=s['a']
@@ -87,15 +89,15 @@ def generate(s,prompt,model=None,photo=None,opt=None,stage=None,scene=None):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         schema=root/'schema.json'
-        wall=stage and stage.get('muralla')
-        schema.write_text(json.dumps(muralla.SCHEMA if wall else SCHEMA if stage else LEGACY))
+        wall=stage and stage.get('muralla');quick=stage and stage.get('croquis')
+        schema.write_text(json.dumps(muralla.SCHEMA if wall else croquis.SCHEMA if quick else SCHEMA if stage else LEGACY))
         result=root/'respuesta.json'
         cmd=[str(CODEX),'exec','--ephemeral','--ignore-user-config','--skip-git-repo-check',
              '--sandbox','read-only','--no-subagents','--disable','shell_tool','--disable','unified_exec',
              '--output-schema',str(schema),'-o',str(result),'-']
         # The first stage decides the building. What follows only continues or fixes it.
         if stage and (stage.get('correccion') or stage.get('numero',1)>1):effort='medium' if effort=='high' else 'low'
-        if stage and stage.get('arreglo'):effort='low'
+        if stage and (stage.get('arreglo') or quick):effort='low'
         cmd[2:2]=['-c',f'model_reasoning_effort="{effort}"']
         if photo:
             import base64
@@ -113,8 +115,9 @@ def generate(s,prompt,model=None,photo=None,opt=None,stage=None,scene=None):
         instructions.update(preferidos=opt.get('use',[]),excluidos=opt.get('ban',[]),
                             solo_elegidos=opt.get('strict',False))
         data=json.dumps(dict(pedido=prompt,ajustes=instructions,sitio=scene if scene is not None else compact(s,opt),etapa=stage),ensure_ascii=False,separators=(',',':'))
-        guide=muralla.GUIDE if wall else INSTRUCTIONS
-        seconds=45 if wall else etapas.SECONDS;kind='legado' if wall else 'taller'
+        if quick:data=json.dumps(dict(pedido=prompt,**croquis.request(s,opt,instructions['estudio'])),ensure_ascii=False,separators=(',',':'))
+        guide=muralla.GUIDE if wall else croquis.GUIDE if quick else INSTRUCTIONS
+        seconds=45 if wall or quick else etapas.SECONDS;kind='legado' if wall else 'taller'
         if claude.wanted(model,CODEX):
             result=claude.ask(guide,data,json.loads(schema.read_text()),photo,model,effort,seconds,tmp,kind)
         else:

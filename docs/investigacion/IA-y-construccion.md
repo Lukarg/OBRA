@@ -89,3 +89,53 @@ En qué nos basamos:
 `test_volumen.py` arma 400 edificios al azar y comprueba que nada flote y que se pueda caminar desde la calle hasta cada piso.
 
 Cuatro pedidos reales con Sonnet y Equilibrada, sin crítica, sobre un terreno ya capturado: castillo medieval 35 s, castillo del infierno 40 s, templo japonés 52 s, catedral 52 s, de 4.390 a 6.870 tokens de salida y de una a tres consultas. Una corrida de cada uno.
+
+## Croquis: de 35-52 segundos a 3
+
+Medimos en qué se iba el tiempo de un pedido con Sonnet:
+
+| Parte | Segundos |
+|---|---|
+| Arrancar el programa y primer dato | 1,5 |
+| **Razonar, casi todo sobre coordenadas** | **28** |
+| Escribir las órdenes | 4,5 |
+| Compilar y dibujar | menos de 1 |
+
+El CLI no deja apagar el razonamiento: probamos `MAX_THINKING_TOKENS=0` y `alwaysThinkingEnabled=false` y siguió igual. Entonces sacamos el motivo para razonar. En el croquis la IA sólo dice qué partes hay y cómo se relacionan ("torre al noreste de la nave"). `croquis.py` calcula posiciones, achica hasta que entre, esquiva obstáculos y orienta la entrada hacia el jugador.
+
+| Pedido (Sonnet, Equilibrada, una corrida) | Antes | Croquis |
+|---|---|---|
+| Castillo medieval | 35 s · 4.390 tokens | 3 s · 205 |
+| Catedral gótica | 52 s · 6.870 tokens | 3 s · 185 |
+| Casa de campo con biblioteca | sin medir | 3 s · 187 |
+| Barco pirata (no es un edificio) | sin medir | 67 s · 8.589, camino completo |
+
+Con el croquis, Haiku 5.5 tardó 9 s y razonó de más. Conviene Sonnet.
+
+Cuándo no se usa: con foto, al modificar algo existente, con calidad Máxima, con estilo Libre o si lo pedido no es un edificio. Si algo falla sigue el camino completo, sin avisos raros. Si el pedido suma algo que el croquis no cubre, se hace una segunda consulta sólo por eso.
+
+Es la misma idea de [SpatialGrammar](https://arxiv.org/abs/2604.27555) (los modelos razonan mal sobre coordenadas, conviene un lenguaje que se compila) y [HDSL](https://arxiv.org/abs/2606.09738) (posiciones relativas al padre).
+
+### Otros métodos que miramos
+
+| Método | Licencia | Por qué no |
+|---|---|---|
+| [MCVoxelAI](https://github.com/ChthollySeniorious1105/MCVoxelAI), difusión de vóxeles | MIT | Sus autores abandonaron la difusión para la estructura y pasaron a un compilador, como acá |
+| [Dream Cubed](https://arxiv.org/html/2604.22847), difusión entrenada con mapas | Artículo | El propio artículo señala la velocidad como barrera. No es editable por partes |
+| [TRELLIS](https://github.com/microsoft/TRELLIS), texto a 3D | MIT | Hace una malla, no pisos, puertas ni escaleras. Pide placa de video. Serviría para estatuas |
+| [difforge](https://github.com/Gannon44/difforge) | Sin licencia | Cubos de 32, y sin licencia no se puede reutilizar |
+| [BuilderGPT](https://github.com/CyniaAI/BuilderGPT) | Apache 2.0 | Pide al modelo cada bloque, que es lo lento |
+| [GDPC](https://github.com/avdstaaij/gdpc) | MIT | Buena biblioteca, pero para versiones nuevas del juego |
+
+## Interiores y escaleras
+
+**Por qué había que saltar.** Tres causas, las tres nuestras: la IA dibujaba escalones con bloques enteros, la escalera caracol elegía mal por dónde salir en algunos pisos, y en terreno con lomas la puerta quedaba alta sin escalones. La prueba lo tapaba porque permitía saltar.
+
+- `interior.steps` convierte en escaleras toda subida hecha con bloques enteros. Respeta escalones sueltos y pendientes anchas.
+- Orden `escalera`: tramo recto que abre solo el hueco del piso de arriba.
+- `volumen.core` sólo acepta una salida que dé a la parte grande del ambiente.
+- La puerta baja escalones hasta el suelo.
+
+**Muebles.** `interior.furnish` los pone sin gastar tokens, con las reglas de [Merrell y otros, 2011](https://graphics.stanford.edu/projects/furniture/): contra la pared, espacio libre delante y circulación conectada. Nada alto tapa una ventana. El uso sale del nombre del volumen y del piso, o de la orden `interior`. Quedan en una pieza aparte (`casa_int`) para poder sacarlos. Con detalle Básico no hay muebles.
+
+**Camas.** Son reales y rojas. Guardan datos propios, así que el mod acepta sólo la roja, que se puede restaurar igual. En el Nether y el End no se ponen porque explotan.

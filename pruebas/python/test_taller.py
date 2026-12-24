@@ -29,6 +29,7 @@ import etapas
 with TemporaryDirectory() as td,patch.object(etapas,'JOBS',Path(td)):
     seen=[]
     def fixed(site,prompt,model,image,opt,stage):
+        if stage.get('croquis'):return dict(ops=['completo'],falta='')
         seen.append(opt['variant'])
         return dict(ops=['vivienda casa 0 1 0 auto 0'],done=True,next='')
     req=dict(site=s,prompt='casa con personalidad',options=o)

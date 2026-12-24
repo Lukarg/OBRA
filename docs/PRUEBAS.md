@@ -1,11 +1,13 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron todos los grupos con el JAR 2.1.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.2.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
 | Forge, canal y Taller | Jugador creativo de prueba, hacha, A y B, chat sin estado en memoria, puente, agua Y=90 y desnivel hasta Y=96. 16.223 cambios, 1.605 al invertir color, 326 en un paño. Verificación del cofre y de 589.824 estados en cada deshacer |
 | Control de sesión | Consultar estado conserva la vista. Editar el texto, usar otra dimensión o enviar otra revisión impide confirmar. Volver a marcar las esquinas al revés recupera la obra. Reemplazo de borrador, pausa, desconexión parcial y recuperación |
+| Camas reales | Media cama se rechaza. La cama completa se coloca con sus datos, aguanta el aviso de un bloque vecino, gira 90° y dos deshacer dejan todo igual |
+| Subir sin saltar | 400 edificios y 240 croquis al azar, recorridos con pasos de medio bloque como máximo, con lomas y las cuatro orientaciones |
 | Dos jugadores | Sin permiso no entra. Autorizado, construye y deshace en su propio proyecto sin tocar el del primero. Mientras uno construye, el otro recibe un aviso |
 | Íconos | Los 253 materiales del panel tienen ícono en el registro real de Minecraft |
 | Casa y estanque | 1.587 bloques, girar 90°, dos deshacer y comparación de ID y metadatos sin normalizar. La prueba cubre el estanque sobre hojas, la tierra bajo plantas y el indicador de descomposición que cambia al retirar un tronco |

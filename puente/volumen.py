@@ -2,6 +2,7 @@
 
 Two rules keep a building coherent (Müller et al. 2006). Snap lines: every mass shares floor levels and bays.
 Occlusion: nothing is placed where two masses meet. All pending masses are built together, never one by one."""
+import interior
 from relieve import contrast,roofing
 
 POINTED=('gotico','infernal')
@@ -10,7 +11,6 @@ FULL={53:'5:0',134:'5:1',135:'5:2',136:'5:3',163:'5:4',164:'5:5',67:'4:0',108:'4
       128:'24:0',156:'155:0',180:'179:0',203:'201:0'}
 SIDES={'n':(0,-1),'s':(0,1),'e':(1,0),'o':(-1,0)}
 FACING={(0,-1):2,(0,1):3,(1,0):1,(-1,0):0}
-RING=[(i,-2) for i in range(-2,2)]+[(2,k) for k in range(-2,2)]+[(i,2) for i in range(2,-2,-1)]+[(-2,k) for k in range(2,-2,-1)]
 AROUND=[(-1,-1),(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0)]
 
 class Mass:
@@ -22,6 +22,7 @@ class Grid:
     def __init__(self,style):
         self.zero=None;self.height=6 if style in POINTED else 5;self.bay=5 if style in POINTED else 6
         self.pending=[];self.built=[];self.doors=[];self.entered=False
+        self.shafts=[];self.openings=[];self.uses={};self.stale=False
     def level(self,f):return self.zero+f*self.height
     def mask(self,f):
         out={}
@@ -41,6 +42,11 @@ def command(b,op,a):
         h,w=map(number,a)
         if g.zero is not None or not (4<=h<=8 and 3<=w<=9):raise ValueError('ritmo va antes del primer volumen, piso 4..8 y vano 3..9')
         g.height,g.bay=h,w;return
+    if op=='interior':
+        from interior import USES
+        name=b.name;use=a[0]
+        if use not in USES or name not in [m.name for m in g.pending+g.built]:raise ValueError('interior requiere un volumen ya declarado y '+', '.join(USES))
+        g.uses[name]=use;g.stale=True;return
     if op=='entrada':
         name,side=a
         if side not in SIDES or name not in [m.name for m in g.pending+g.built]:raise ValueError('entrada requiere un volumen ya declarado y lado n, s, e u o')
@@ -64,6 +70,26 @@ def command(b,op,a):
     base=round((y-g.zero)/g.height)
     if base<0:raise ValueError('El primer volumen tiene que ser el más bajo')
     g.pending.append(Mass(b.name,cells,(x,z,X,Z),base,floors,roof))
+
+def fence(b,a):
+    """Curtain wall with merlons, corner turrets and a gate at the given border cell."""
+    x,y,z,X,Z,gx,gz=map(number,a);trim=contrast(b,'borde')
+    if X-x<8 or Z-z<8:raise ValueError('cerco requiere lados de 9 o más')
+    ring=[(i,k) for i in range(x,X+1) for k in range(z,Z+1) if i in (x,X) or k in (z,Z)]
+    along=0 if gz in (z,Z) else 1
+    for i,k in ring:
+        off=abs((i,k)[along]-(gx,gz)[along]) if (i,k)[1-along]==(gx,gz)[1-along] else 99
+        if off<=1:
+            b.put((i,y+4,k),trim);b.put((i,y+5,k),'muro');continue
+        tall=6 if off in (2,3) else 4
+        for j in range(tall):b.put((i,y+j,k),'cimiento' if j==0 else trim if j==tall-1 else 'muro')
+        if off in (2,) or tall==4 and (i+k)%2:b.put((i,y+tall,k),'muro' if tall==4 else 'luz')
+    for i in (x,X-2):
+        for k in (z,Z-2):
+            for u in range(3):
+                for w in range(3):
+                    for j in range(7):b.put((i+u,y+j,k+w),'cimiento' if j==0 else trim if j==6 else 'muro')
+                    if (u+w)%2==0 and (u,w)!=(1,1):b.put((i+u,y+7,k+w),'muro')
 
 def bays(length,lines,width):
     """Post positions 0..length. Corners of touching masses split the run, then an odd count keeps a center bay if it fits."""
@@ -99,7 +125,10 @@ def window(style,n,height):
 
 def build(b):
     g=b.grid
-    if not g.pending:return
+    if not g.pending:
+        if g.stale and g.built:
+            name=b.name;interior.furnish(b,g);b.name=name;g.stale=False
+        return
     name=b.name;H=g.height;fresh=list(g.pending);old={id(m) for m in g.built}
     # Reuse the contrast pick for every trim, so the whole building has a single accent.
     post=contrast(b,'viga');trim='borde' if b.style=='moderno' else contrast(b,'borde');stair=roofing(b)
@@ -181,8 +210,10 @@ def build(b):
         for x,z in m.cells:
             if (x,z) not in over:put(m,(x,y,z),trim if (x,z) in ring else 'tabla')
         if m.roof in ('almenas','plano'):
+            # Terraces at the same height share one parapet around both.
+            joint={p for o in everything if o.roof in ('almenas','plano') and o.base+o.floors==m.base+m.floors for p in o.cells}
             for x,z in ring:
-                if (x,z) in over:continue
+                if (x,z) in over or all((x+i,z+k) in joint for i,k in AROUND):continue
                 put(m,(x,y+1,z),trim if m.roof=='plano' else 'muro','_techo')
                 if m.roof=='almenas' and ((x+z-x0-z0)%2==0):put(m,(x,y+2,z),'muro','_techo')
             if m.roof=='almenas':
@@ -249,24 +280,27 @@ def build(b):
                     if free(p):put(m,p,'cimiento')
     g.built+=g.pending;g.pending=[]
     doors(b,g,masks,edges,fresh)
+    interior.furnish(b,g);g.stale=False
     b.name=name
 
 def core(b,g,fresh,masks,edges,put):
     """One spiral stair per mass, in the same place on every floor, and lamps in the ceilings."""
     H=g.height;served=[];taken=set()
-    def joined(m,o):
-        """On every floor of m you can step into o."""
-        return all(any((x+i,z+k) in o.cells-edges[f] for x,z in m.cells-edges[f] for i,k in SIDES.values()) for f in range(m.base,m.base+m.floors))
+    reached={}
+    def covered(m):
+        """Earlier stairs already let you walk into most of every upper floor of m."""
+        rooms=[(f,m.cells-edges[f]) for f in range(max(m.base,1),m.base+m.floors)]
+        return all(len(reached.get(f,set())&r)*2>=len(r) for f,r in rooms)
     # Highest first. One stair serves everything it touches, and a battlement needs a way up.
     for m in sorted(fresh,key=lambda m:(-m.base-m.floors,-len(m.cells))):
         for f in range(m.base+1,m.base+m.floors+1):
             y=g.level(f)
             for x,z in m.cells:
-                if (x-m.box[0])%5==2 and (z-m.box[1])%5==2 and (x,z) not in edges[f-1] and b.data.get((x,y,z),('',))[0]!='':
+                if (x-m.box[0])%5==2 and (z-m.box[1])%5==2 and (x,z) not in taken and (x,z) not in edges[f-1] and b.data.get((x,y,z),('',))[0]!='':
                     put(m,(x,y,z),'luz')
         top=m.base+m.floors+(m.roof=='almenas')
         if top-m.base<2:continue
-        if m.roof!='almenas' and any(m.base>=o.base and top<=o.base+o.floors and joined(m,o) for o in served):continue
+        if m.roof!='almenas' and any(m.base>=o.base and top<=o.base+o.floors for o in served) and covered(m):continue
         own={p for p in m.cells if all((p[0]+i,p[1]+k) in m.cells for i,k in AROUND)}
         if m.roof=='almenas':
             own-={p for o in g.built+g.pending if o is not m and o.base+o.floors>=top-1 for p in o.cells}
@@ -275,34 +309,43 @@ def core(b,g,fresh,masks,edges,put):
         spots=[(x,z) for x,z in inner if all((x+i,z+k) in inner and (x+i,z+k) not in taken for i,k in AROUND)]
         # Leave a way around earlier stairs. A terrace without room for one stays closed, a floor does not.
         clear=[(x,z) for x,z in spots if not any((x+i,z+k) in taken for i in range(-2,3) for k in range(-2,3))]
-        if not clear and m.roof=='almenas' and any(joined(m,o) and m.base>=o.base and m.base+m.floors<=o.base+o.floors for o in served):continue
+        if not clear and m.roof=='almenas' and served and covered(m):continue
         spots=clear or spots
         if not spots:continue
         low,high=g.level(m.base),g.level(top-1)
         rooms=[set(masks[f])-edges[f] if f<m.base+m.floors else own-set(masks[f]) for f in range(m.base,top)]
-        rooms=[r-taken for r in rooms]
+        rooms=[frozenset(r-taken) for r in rooms]
+        seen={}
+        def around(p,room):
+            """(largest walkable area near the shaft, whether the shaft leaves it in one piece)"""
+            at=(p,room)
+            if at not in seen:
+                near=[(i,k) for i in range(p[0]-8,p[0]+9) for k in range(p[1]-8,p[1]+9) if (i,k) in room and max(abs(i-p[0]),abs(k-p[1]))>1]
+                parts=interior.areas(near);seen[at]=max(parts,key=len,default=set()),len(parts)<=1
+            return seen[at]
         def exits(x,z,turn):
-            """Floors where the spiral lets you out into the room and not into a wall."""
-            hole={(x+i,z+k) for i,k in AROUND};good=0
+            """Floors where the spiral lets you out, without a jump, into the room and not into a corner of it."""
+            good=0
             for f,room in zip(range(m.base,top),rooms):
-                n=g.level(f)-low-1
-                for t in (0,1) if f==m.base else (1,2,3) if f==top-1 else (-1,0,1):
+                n=g.level(f)-low-1;big,_=around((x,z),room)
+                for t in (1,2,3) if f==top-1 else (0,1):
                     i,k=AROUND[(n+t+turn)%8]
-                    if any((x+i+u,z+k+v) in room and (x+i+u,z+k+v) not in hole for u,v in SIDES.values()):good+=1;break
+                    if any((x+i+u,z+k+v) in big for u,v in SIDES.values()):good+=1;break
             return good
         def away(p):return abs(p[0]-(m.box[0]+m.box[2])/2)+abs(p[1]-(m.box[1]+m.box[3])/2),p
-        def whole(p):
-            """Floors the shaft does not cut in two: the free cells around it form a single arc."""
-            good=0
-            for room in rooms:
-                around=[(p[0]+i,p[1]+k) in room for i,k in RING]
-                good+=sum(a and not around[i-1] for i,a in enumerate(around))<=1
-            return good
-        spots=sorted(spots,key=away)[-400:];most=max(map(whole,spots));spots=[p for p in spots if whole(p)==most]
+        def whole(p):return sum(around(p,room)[1] for room in rooms)
+        spots={p:whole(p) for p in sorted(spots,key=away)[-200:]}
         x,z,turn=max(((*p,t) for p in spots for t in range(8)),
-                     key=lambda q:(exits(*q),away(q[:2]),q))
+                     key=lambda q:(exits(*q)+spots[q[:2]],away(q[:2]),q))
         steps=AROUND[turn:]+AROUND[:turn]
+        g.shafts.append(({(x+i,z+k) for i,k in AROUND}|{(x,z)},m.base,top))
         served.append(m);taken|={(x+i,z+k) for i,k in AROUND}|{(x,z)}
+        for f,room in zip(range(m.base,top),rooms):
+            n=g.level(f)-low-1;out=set()
+            for t in (1,2,3) if f==top-1 else (0,1):
+                i,k=steps[(n+t)%8];out|={(x+i+u,z+k+v) for u,v in SIDES.values()}
+            for part in interior.areas(room-taken):
+                if part&out:reached.setdefault(f,set()).update(part)
         for f in range(m.base+1,top):
             for i,k in AROUND:b.data.pop((x+i,g.level(f),z+k),None)
         for j in range(low+1,high+1):put(m,(x,j,z),'viga')
@@ -334,12 +377,16 @@ def doors(b,g,masks,edges,fresh):
         for i in range(-(width//2),width//2+1):
             for j in range(-1,5):
                 for s in (1,2,3):b.data.pop((x+(i if d[1] else d[0]*s),y+j,z+(i if d[0] else d[1]*s)),None)
+        g.openings.append(((x,z),m.base))
         b.name=name;matlib.portico(b,x,y,z,side,width,2 if width==5 else 3,4)
         # A step down, so the threshold is reachable from the ground.
         for i in (-1,0,1):
             for s in range(1,4 if width==7 else 3):
                 p=(x+(i if d[1] else d[0]*s),y-1,z+(i if d[0] else d[1]*s))
                 if b.old(p)=='0:0':b.put(p,'cimiento')
-            s=4 if width==7 else 3;p=(x+(i if d[1] else d[0]*s),y-1,z+(i if d[0] else d[1]*s))
-            if b.old(p)=='0:0':b.put(p,f'{b.stair}:{FACING[d]}')
+            # On a slope the flight goes on down to the ground.
+            for t in range(24):
+                s=(4 if width==7 else 3)+t;p=(x+(i if d[1] else d[0]*s),y-1-t,z+(i if d[0] else d[1]*s))
+                if b.old(p)!='0:0':break
+                b.put(p,f'{b.stair}:{FACING[d]}')
         g.entered=True

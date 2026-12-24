@@ -2,7 +2,7 @@
 
 Mod cliente y servidor para **Minecraft Java 1.12.2 / Forge 14.23.5.2859 / Java 8**. El jugador pide una construcción en castellano desde el panel (tecla **O**), un modelo la diseña, se ve un holograma y recién al confirmar se escribe en el mundo.
 
-Este archivo lo leen Codex (`AGENTS.md`) y Claude Code (`CLAUDE.md` lo importa). Editá sólo este. Lo pendiente está en [TASK.md](TASK.md): leelo al empezar y actualizalo al terminar.
+Este archivo lo leen Codex (`AGENTS.md`) y Claude Code (`CLAUDE.md` lo importa). Editá sólo este. Lo pendiente está en [TASK.md](TASK.md): leelo al empezar y actualizalo al terminar. Lo que ya se decidió y por qué está en [MEMORY.md](MEMORY.md).
 
 ## Cómo viaja un pedido
 
@@ -27,7 +27,7 @@ El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que s
 | Entrada del mod, permisos, ticks | `Obra.java` |
 | Interfaz | `Panel.java` (pantallas), `Widgets.java` (controles), `Theme.java` (colores e iconos), `Hud.java` |
 | Cliente | `Client.java` (teclas, eventos), `Workshop.java` (lógica sin gráficos), `Wire.java` (red) |
-| Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `volumen.py` (edificios), `relieve.py`, `texturas.py`, `materiales.py` |
+| Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `croquis.py` (camino rápido), `volumen.py` (edificios), `interior.py` (escaleras y muebles), `relieve.py`, `texturas.py`, `materiales.py` |
 | Murallas de perímetro (hasta 5 millones) | `Wall*.java`, `direccion.py`, `criterios/` |
 | Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
 | Proveedores de IA | `pedir.py` y `direccion.py` (Codex), `claude.py` (Claude), `cupo.py` (cuenta), `consumo.py` (uso) |
@@ -71,9 +71,13 @@ Si tocás el pedido, el esquema o la foto, mantené los dos caminos funcionando.
 - `INSTRUCTIONS` en `pedir.py` es fijo a propósito: el proveedor lo reutiliza de caché. Lo que cambia por pedido va en los datos.
 - Lo que el compilador puede hacer solo (relieve, vetas, apoyos) no se le pide al modelo. Cada token de salida es tiempo de espera.
 - En la interfaz hay una sola acción amarilla (`MAIN`) por pantalla. Rojo (`RISK`) es para lo que borra. Mirá las capturas de `panel.sh` antes de dar por buena una pantalla.
+- Nadie tiene que saltar para subir. `test_volumen.py` y `test_croquis.py` caminan cada edificio con `caminar.py`, que sube medio bloque como máximo.
+- No descompiles ni copies código de Axiom, Kryxiom o Forma: son *All Rights Reserved* y este repo es MIT. Ver [docs/EDITOR.md](docs/EDITOR.md).
 - Textos del juego en castellano rioplatense y cortos: el panel es chico.
 - **El repo es público.** No subas `server/`, mundos, `obra.properties`, UUID, capturas privadas, JAR de Minecraft o Forge ni credenciales.
 
 ## Trabajo compartido
 
 Lukarg usa Codex y themortamc usa Claude Code. Antes de empezar hacé `git pull`. Commits chicos en castellano, que digan qué cambia.
+
+**Cada cambio terminado se sube con la documentación al día**: código, pruebas, `TASK.md`, `MEMORY.md` si hubo una decisión, y `docs/`. El otro tiene que poder seguir sin preguntar.

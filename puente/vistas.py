@@ -20,6 +20,7 @@ def color_for(i,m):
     if i==168:return [0x6ca69d,0x64b6a2,0x345853][m]
     if i==1 and m in (5,6):return 0x777b81
     if i==44:return [0xaaa9a8,0xdfd09b,0xa98a53,0x868686,0xb46450,0x929697,0x512636,0xe1ded9][m%8]
+    if i==26:return 0xe8e4dc if m&8 else 0xa82a2a
     return COLORS.get(i,0xb2b6ba)
 
 THIN={85,113,139,188,189,190,191,192}
@@ -30,6 +31,7 @@ def boxes(p,v,pts):
     from texturas import STAIRS
     i,m=v
     if i in (44,126,182,205):return [(0,.5,0,1,1,1)] if m>=8 else [(0,0,0,1,.5,1)]
+    if i==26:return [(0,.2,0,1,.55,1)]
     if i in STAIRS:
         half=[(.5,0,1,1),(0,0,.5,1),(0,.5,1,1),(0,0,1,.5)][m&3]
         a,c,A,C=half

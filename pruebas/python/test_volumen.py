@@ -6,6 +6,7 @@ from arquitectura import compile_plan,STAIRS,Builder
 from materiales import options,STYLES
 from relieve import contrast,light,roofing
 from proyecto import execute
+import caminar
 
 N=30
 scan={f'{x},{y},{z}':'2:0' if y==0 else '0:0' for x in range(-N,N+1) for z in range(-N,N+1) for y in range(0,71)}
@@ -17,20 +18,12 @@ def build(ops,**k):
     return {tuple(map(int,p.split(','))):v for p,v in r['blocks'].items() if v!='0:0'},r['parts']
 def ident(v):return int(v.split(':')[0])
 
-def walk(blocks,start):
-    """Cells where a player can stand, climbing one block at a time."""
-    def solid(p):return p[1]<=0 or p in blocks
-    def stand(p):return max(map(abs,(p[0],p[2])))<=N and not solid(p) and not solid((p[0],p[1]+1,p[2])) and solid((p[0],p[1]-1,p[2]))
-    seen={start};todo=[start]
-    while todo:
-        x,y,z=todo.pop()
-        for i,k in ((1,0),(-1,0),(0,1),(0,-1)):
-            for j in (0,1,-1,-2,-3):
-                q=(x+i,y+j,z+k)
-                if q in seen or not stand(q):continue
-                if j==1 and solid((x,y+2,z)) or j<0 and any(solid((x+i,y+t,z+k)) for t in range(j,2)):continue
-                seen.add(q);todo.append(q)
-    return seen
+def walk(blocks):
+    """Cells a player reaches from the ground without a single jump."""
+    X=[p[0] for p in blocks];Z=[p[2] for p in blocks];a,c,A,C=2*min(X)-4,2*min(Z)-4,2*max(X)+5,2*max(Z)+5
+    cells=caminar.halves(blocks)
+    seen=caminar.reach(lambda u,h,w:h<2 or (u,h,w) in cells,[(a,2,c)],lambda u,w:a<=u<=A and c<=w<=C)
+    return {(u>>1,h>>1,w>>1) for u,h,w in seen}
 
 open_terrace=[]
 def check(ops,masses,height,label,terraces=(),**k):
@@ -44,7 +37,7 @@ def check(ops,masses,height,label,terraces=(),**k):
                 for q in ((x+i,y+j,z+k) for k in (-1,0,1)):
                     if q in left:left.remove(q);todo.append(q)
     assert not left,(label,'flota',len(left),sorted(left)[:4])
-    seen=walk(blocks,(N,1,-N))
+    seen=walk(blocks)
     for x,z,X,Z,base,floors in masses:
         for f in range(base,base+floors):
             ok=any((i,1+f*height+1,j) in seen for i in range(x+1,X) for j in range(z+1,Z))
@@ -119,4 +112,37 @@ try:build(['volumen casa 0 1 0 8 8 1 plano','volumen lejos 25 1 0 40 8 1 plano']
 except BadOperation as err:assert str(err)=='Fuera de la captura' and err.label=='2 volumen' and 'X 31..' in str(err.__cause__),(err.label,str(err.__cause__))
 else:raise AssertionError('captura')
 build([f'volumen borde {N-8} 1 0 {N} 8 1 dosaguasz'])
+
+# Climbs drawn with full blocks become stairs. A lone step, a wide slope and a wall stay as they were.
+def ground(ops):return build(ops,style='bosque')[0]
+up=['palette p 5:1']+[f'box subida 0 {1+i} {i} 2 {1+i} {i} p' for i in range(5)]+['box piso -3 5 5 5 5 10 p']
+t=ground(up);assert all(t[1,1+i,i]=='134:2' for i in range(1,5)) and t[1,5,7]=='5:1'
+assert any(p[1]==6 and p[2]>6 for p in walk(t))
+t=ground(['palette p 5:1','box a 0 1 0 6 1 6 p','box a 2 2 2 4 2 4 p']);assert set(t.values())=={'5:1'}
+t=ground(['palette p 5:1']+[f'box loma -12 {1+i} {i} 12 {1+i} {i} p' for i in range(6)]);assert not {ident(v) for v in t.values()}&STAIRS
+# The explicit order opens the floor above and is walkable in the four directions.
+for side,(i,k) in dict(n=(0,-1),s=(0,1),e=(1,0),o=(-1,0)).items():
+    # Without supports, they would wall in the space under the floor.
+    r=compile_plan(SITE,['palette p 5:1','box piso -9 6 -9 9 6 9 p',f'escalera sube 0 1 0 {side} 6 3'],dict(opts(),terrain='ignorar'))
+    seen=walk({tuple(map(int,p.split(','))):v for p,v in r['blocks'].items()})
+    assert (i*7,7,k*7) in seen,side
+
+# Furniture: rooms are used, windows stay clear, and it leaves with one order or with plain detail.
+t,parts=build(['volumen casa -7 1 -5 7 6 2 dosaguasx','entrada p casa n']);used=[p for p,n in parts.items() if n=='casa_int']
+assert 60<len(used)<250 and '47:0' in t.values()
+for x,y,z in [p for p,v in t.items() if ident(v)==160]:
+    assert all((x+i,y,z+k) not in t for i,k in ((0,1),(0,-1),(1,0),(-1,0)) if -7<x+i<7 and -5<z+k<6 and y<11),(x,y,z)
+_,parts=build(['volumen casa -7 1 -5 7 6 2 dosaguasx','interior casa vacio']);assert 'casa_int' not in parts.values()
+t,_=build(['volumen casa -7 1 -8 7 9 1 dosaguasz','jardin j -20 1 -20 -16 1 -16','interior casa nave']);assert sum(v.startswith(('134:','164:','53:')) and p[1]==2 for p,v in t.items())>20
+
+# Real beds: both halves, never one alone, turned with the building, and none where they explode.
+def beds(t):return {p:int(v[3:]) for p,v in t.items() if ident(v)==26}
+def whole(t):
+    c=beds(t);D=((0,1),(-1,0),(0,-1),(1,0))
+    return c and all(c.get((p[0]+D[m&3][0]*(1 if m<8 else -1),p[1],p[2]+D[m&3][1]*(1 if m<8 else -1)))==m^8 for p,m in c.items())
+house=['volumen casa -7 1 -5 7 6 2 dosaguasx']
+assert whole(build(house)[0])
+for side in 'nseo':assert whole(build([f'cama c 0 1 0 {side}','rotate c 90','mirror c x 3'])[0]),side
+assert not beds(build(['cama c 0 1 0 n','box tapa 0 1 -1 0 1 -1 5:1'])[0])
+r=compile_plan(dict(SITE,dim=-1),house,opts());assert not any(ident(v)==26 for v in r['blocks'].values())
 print('PASS volumen')

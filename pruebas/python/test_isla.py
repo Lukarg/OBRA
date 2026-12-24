@@ -16,6 +16,7 @@ plan=local(s)
 print('PASS isla local, revisión sin proveedor y sin tocar el anclaje')
 with tempfile.TemporaryDirectory() as tmp,patch.object(etapas,'JOBS',Path(tmp)):
     def fake(*args,stage):
+        if stage.get('croquis'):return dict(ops=['completo'],falta='')
         if not stage['correccion']:
             return dict(ops=['box base 0 1 0 0 1 0 1:0']*17+['box agua 0 2 0 0 3 0 9:0'],done=True,next='')
         assert '9:0' in stage['correccion'] and '18 box' in stage['correccion']
@@ -23,6 +24,7 @@ with tempfile.TemporaryDirectory() as tmp,patch.object(etapas,'JOBS',Path(tmp)):
     p=etapas.run(dict(site=s,prompt='pedido privado',options=opts),fake,lambda:None)
     log=next(Path(tmp).glob('*.log'))
     events=[json.loads(line) for line in log.read_text().splitlines()]
+    events=[e for e in events if e['event']!='croquis_no']
     assert events[1]['order']=='18 box' and events[1]['material']=='9:0' and events[-1]['event']=='validado'
     assert not log.stat().st_mode&0o077 and 'pedido privado' not in log.read_text() and s['token'] not in log.read_text()
     print('PASS simulación de error 18 box, registro privado, reintento y validación')
