@@ -3,7 +3,7 @@ P=${PRISM:-$HOME/.local/share/PrismLauncher}
 L=$P/libraries
 C=$L/com/mojang/minecraft/1.12.2/minecraft-1.12.2-client.jar
 F=$(echo $L/net/minecraftforge/forge/*2859/*universal.jar)
-J=$(echo $P/java/azul*z*8.0*/bin/java)
+J=${OBRA_JAVA8:-$(echo $P/java/azul*z*8.0*/bin/java)}
 D=$(python - "$P" <<'PY'
 import sys,json,glob
 p=sys.argv[1]
@@ -13,5 +13,7 @@ for l in json.load(open(p+'/meta/net.minecraft/1.12.2.json'))['libraries']:
 PY
 )
 A=$L/org/ow2/asm
-A=$A/asm/9.5/asm-9.5.jar:$A/asm-commons/9.5/asm-commons-9.5.jar
+# Prism downloads whichever ASM its instances need. Any recent version can read these classes.
+V=$(ls $A/asm-commons|sort -V|tail -1)
+A=$A/asm/$V/asm-$V.jar:$A/asm-commons/$V/asm-commons-$V.jar
 mkdir -p build
