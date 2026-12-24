@@ -41,12 +41,7 @@ if not (game/'servers.dat').exists():
     (game/'servers.dat').write_bytes(b'\x0a'+s('')+b'\x09'+s('servers')+b'\x0a'+struct.pack('>i',1)+
         string('name','OBRA 2.0 local')+string('ip','127.0.0.1:25566')+b'\x00\x00')
 PY
-mkdir -p "$root/criterios"
-for f in muralla.py texturas.py colores.tsv columnas.py pedir.py cupo.py arquitectura.py etapas.py proyecto.py vistas.py materiales.py isla.py paisaje.py taller.py consumo.py direccion.py criterios/*.txt; do
- install -m600 "$f" "$root/$f.new"
- mv "$root/$f.new" "$root/$f"
-done
-(cd "$root"; python3 -B -c 'import pedir,cupo,direccion; assert direccion.valid(direccion.preset("gótico",{}))')
+bash instalar-puente.sh "$root"
 mods="$inst/minecraft/mods"
 install -m644 Obra.jar "$mods/Obra.jar.new"
 mv "$mods/Obra.jar.new" "$mods/Obra.jar"

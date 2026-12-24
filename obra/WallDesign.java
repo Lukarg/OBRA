@@ -33,7 +33,13 @@ final class WallDesign {
   }
   int target=prior==null?p.typical:prior.top;
   if(r.top>=0&&!r.focus)target=r.top;
-  next.top=g.choose(target,r.airOnly);
+  if(prior!=null&&r.top<0){
+   check(target>=p.water,"El agua supera la cota de la pared");
+   next.top=target;
+  }else{
+   next.top=g.choose(target,r.airOnly);
+   check(r.top<0||next.top==r.top,"No se puede respetar la cota con este terreno y modo");
+  }
   if(r.focus)check(next.top==prior.top,"La cota cambió. Revisá el proyecto completo");
   upper=next.top;
   if(r.action.equals("repeat")){
@@ -53,12 +59,12 @@ final class WallDesign {
   check(focus>=0&&focus<=modules,"Paño inexistente");
   if(r.focus){
    t.previous.visit((i,y,v)->{if(owner(v)!=focus)out.put(i,y,v);});
-  }else if(prior!=null&&prior.top==upper&&!r.action.equals("compose")){
+  }else if(prior!=null&&prior.top==upper){
    t.previous.visit((i,y,v)->{if(owner(v)==0)out.put(i,y,v);});
   }else{
    g.apply(out,upper,r.airOnly);exterior=g.changed;protectedColumns=g.skipped;
   }
-  compile();
+  compile(prior!=null&&prior.top==upper&&r.action.equals("paint"));
   validate();
   metrics();
  }
@@ -70,7 +76,7 @@ final class WallDesign {
   }
   return false;
  }
- void compile(){
+ void compile(boolean paintOnly){
   int h=upper-p.bottom+1;
   check(h>=6&&h<=256,"Altura fuera de rango");
   int[] row=new int[h];
@@ -84,8 +90,15 @@ final class WallDesign {
    WallFacade f=new WallFacade(s,layout,j,h);
    for(int y=0;y<h;y++)row[y]=f.row(y);
    for(int y=upper;y>=p.bottom;y--){
-    int style=row[y-p.bottom];if((style>>4)<=layer)continue;
-    if(layer>0&&!attached(i,y,layer))continue;
+    int style=row[y-p.bottom];
+    if(paintOnly){
+     int original=owner(t.previous.get(i,y));
+     if(original==0)continue;
+     check(original==m,"La geometría del paño cambió");
+    }else{
+     if((style>>4)<=layer)continue;
+     if(layer>0&&!attached(i,y,layer))continue;
+    }
     int old=t.base(i,y);
     check(old!=UNKNOWN,"Falta una columna de la muralla");
     if(!natural(old)||request.airOnly&&old!=0&&owner(t.previous.get(i,y))==0){

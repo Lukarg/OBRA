@@ -5,5 +5,6 @@ zone=-32,45,-32,32,100,32
 box=C:/MC/obra-box
 # Para Vaciar, autorizar explicitamente la altura completa del corte.
 # Ejemplo para el mismo mundo de pruebas con dim=0
-# zone=-256,0,-256,256,255,256
+# Ejemplo 512 x 512 con margen exterior de 16 y centro en 0,0
+# zone=-272,0,-272,271,255,271
 # zoneNether=-256,0,-256,256,127,256

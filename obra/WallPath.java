@@ -24,6 +24,7 @@ final class WallPath {
   Arrays.fill(surface,-1);Arrays.fill(wet,-1);
   int[] votes=new int[256];int lost=0;
   for(int i=0;i<n;i++){
+   if(t.columns[i]==null){surface[i]=-2;continue;}
    int start=a.lo,free=-1;
    boolean floor=false;
    for(int run:t.columns[i]){

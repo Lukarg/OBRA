@@ -3,12 +3,13 @@ import datetime as dt
 import json, subprocess, sys, signal
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from consumo import client_env
 CODEX=Path.home()/'.local/bin/codex'
 
 def query(profile=False):
     with TemporaryDirectory() as tmp:
         p=subprocess.Popen([str(CODEX),'app-server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                           stderr=subprocess.DEVNULL,text=True,cwd=tmp)
+                           stderr=subprocess.DEVNULL,text=True,cwd=tmp,env=client_env())
         def send(method,params=None,n=None):
             obj=dict(method=method)
             if n is not None:obj['id']=n
@@ -21,7 +22,7 @@ def query(profile=False):
                     if msg.get('id')==n and 'method' not in msg:return msg['result']
                 raise EOFError()
         try:
-            send('initialize',{'clientInfo':{'name':'obra','version':'0.3','title':'Obra'},'capabilities':None},1)
+            send('initialize',{'clientInfo':{'name':'obra','version':'2.0','title':'Obra'},'capabilities':None},1)
             send('initialized')
             if not profile:return send('account/rateLimits/read',{'excludeResetCreditDetails':True},2)
             account=send('account/read',{'refreshToken':False},2).get('account')
@@ -72,7 +73,7 @@ if __name__=='__main__':
     signal.signal(signal.SIGALRM,timeout)
     if '--login' in sys.argv:
         try:
-            subprocess.run([str(CODEX),'login'],timeout=180,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            subprocess.run([str(CODEX),'login'],env=client_env(),timeout=180,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         except (OSError,subprocess.SubprocessError):sys.exit(1)
     signal.alarm(25)
     try:print(json.dumps(query(True) if '--profile' in sys.argv else display(query())))

@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import net.minecraft.client.gui.*;
 
 final class Panel extends GuiScreen {
@@ -16,11 +17,12 @@ final class Panel extends GuiScreen {
  ResourceLocation texture;
  boolean reading;
  ResourceLocation sheet;
+ final SheetViewport lens=new SheetViewport();
  boolean project;
  int offset;
  void release(){
   if(sheet!=null)c.mc.func_110434_K().func_147645_c(sheet);
-  sheet=null;project=false;
+  sheet=null;project=false;lens.reset();
  }
  void project(){
   if(project)return;
@@ -36,15 +38,19 @@ final class Panel extends GuiScreen {
  void showProject(){
   hits.clear();tip="";
   rect(x,y,w,228,BG);rect(x,y,w,2,MINT);
-  label(sheet!=null?"PLANO  /  Vistas aproximadas":"PIEZAS  /  Revisión aplicada",10,10,w-46,MINT);
+  if(sheet!=null){
+   label(String.format(Locale.ROOT,"PLANO  %.1f×",1000./lens.w()),10,10,81,MINT);
+   label(lens.level==0?"Clic o rueda para ampliar":"Arrastrar · Derecho para volver",94,10,w-129,SOFT);
+  }else label("PIEZAS  /  Revisión aplicada",10,10,w-46,MINT);
   button("X",w-29,6,20,false,true,"Cerrar",this::release);
   if(sheet!=null){
    c.mc.func_110434_K().func_110577_a(sheet);
    net.minecraft.client.renderer.GlStateManager.func_179131_c(1,1,1,1);
-   int dw=Math.min(w-16,328),dh=dw*52/100;
-   Gui.func_152125_a(x+(w-dw)/2,y+25,0,0,1000,520,dw,dh,1000,520);
+   int dw=Math.min(w-16,328);
+   lens.place(x+(w-dw)/2,y+25,dw);
+   Gui.func_152125_a(lens.left,lens.top,lens.u,lens.v,lens.w(),lens.h(),lens.width,lens.height,1000,520);
    label(c.analysis,8,199,w-16,WHITE);
-   label(c.usage.isEmpty()?"Esc para volver y confirmar · Materiales aproximados":c.usage+" · Esc para volver",8,213,w-16,SOFT);
+   label(c.usage.isEmpty()?"Esc para volver · Materiales aproximados":c.usage+" · Esc para volver",8,213,w-16,SOFT);
    return;
   }
   String[] pieces=c.site.pieces==null?new String[0]:c.site.pieces;
@@ -82,7 +88,7 @@ final class Panel extends GuiScreen {
     if(c.mc.field_71462_r!=this)return;
     entry.func_146195_b(true);
     if(incoming!=null){
-     remove();photo=incoming;
+     c.invalidateDraft();remove();photo=incoming;
      texture=c.mc.func_110434_K().func_110578_a("obra_foto",new DynamicTexture(photo.preview));
     }else if(allowText){
      String raw=GuiScreen.func_146277_j().replaceAll("[\\r\\n]+"," ");
@@ -195,11 +201,17 @@ final class Panel extends GuiScreen {
   button("Cancelar",12+bw,base-y+18,bw,false,true,"",()->finishMove(false));
   button("Fijar HUD",16+2*bw,base-y+18,bw,true,true,"",()->finishMove(true));
  }
+ public void func_146274_d(){
+  super.func_146274_d();
+  int delta=Mouse.getEventDWheel();
+  if(project&&sheet!=null&&delta!=0)lens.zoom(mouseX,mouseY,delta>0?1:-1,false);
+ }
  protected void func_146273_a(int mx,int my,int which,long hold){
+  if(project&&sheet!=null&&which==0){lens.drag(mx,my);return;}
   if(painting)canvas(mx,my,which,false);
   if(positioning&&drag)c.hud.move(mx-dx,my-dy,field_146294_l,field_146295_m);
  }
- protected void func_146286_b(int mx,int my,int which){drag=false;painting=false;}
+ protected void func_146286_b(int mx,int my,int which){if(which==0)lens.release(mx,my);drag=false;painting=false;}
  int tool,px,py;
  boolean painting,paintValue;
  void invalidateDig(){c.site.digReview=null;guard="";}
@@ -376,6 +388,11 @@ final class Panel extends GuiScreen {
    rect(x+9,y+183,w-18,2,LINE);rect(x+9,y+183,(w-18)*c.percent/100,2,MINT);
    button(c.paused?"Retomar":"Pausar",9,188,b,true,true,"Controlar colocación",()->c.control(c.paused?"retomar":"pausar"));
    button(guard.equals("cancel")?"¿Cancelar?":"Cancelar",13+b,188,b,false,!"recuperar".equals(c.op),"Revertir lo colocado",()->protect("cancel","Pulsá otra vez para cancelar",()->c.control("cancelar")));
+   return;
+  }
+  if(c.site.partial){
+   label("Obra parcial",9,193,2*b-8,GOLD);
+   button("Recuperar",17+2*b,188,b,true,free,"Revertir la aplicación interrumpida",()->c.send("recuperar"));
    return;
   }
   button(guard.equals("undo")?"¿Deshacer?":"Deshacer",9,188,b,false,free&&has,"Volver a la revisión anterior",()->protect("undo","Pulsá otra vez para deshacer.",()->c.send("deshacer")));
@@ -567,6 +584,7 @@ final class Panel extends GuiScreen {
   button(">",w-38,201,26,false,(page+1)*8<total,"",()->page++);
  }
  protected void func_73864_a(int mx,int my,int which){
+  if(project&&sheet!=null&&lens.press(mx,my,which))return;
   if(paletteOpen&&which==1){for(Hit h:bans)if(h.in(mx,my)){h.action.run();return;}return;}
   if(canvas(mx,my,which,true))return;
   if(which!=0)return;mouseX=mx;mouseY=my;
@@ -581,6 +599,7 @@ final class Panel extends GuiScreen {
   }
  }
  protected void func_73869_a(char ch,int code){
+  if(project&&sheet!=null&&lens.key(code))return;
   if(positioning){
    if(code==1)finishMove(false);
    else if(code==28)finishMove(true);

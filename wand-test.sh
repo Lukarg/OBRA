@@ -33,7 +33,8 @@ class MouseTest {
  boolean busy(){return blocked;} void note(String msg){}
  void send(String action,Object plan,Wand click){op=action;pending="sent";blocked=true;}
 JAVA
-sed -n '/^ boolean showDig,axe;/,/^ final\|^ DigSpec dig=/p' obra/Client.java |sed '/@SubscribeEvent/d;/^ DigSpec dig=/d;s/net.minecraft.init.Items/Items/g' >>"$tmp/MouseTest.java"
+sed -n '/^ boolean showDig,axe;/p;/^ Wand queuedB;/p' obra/Workshop.java >>"$tmp/MouseTest.java"
+sed -n '/^ void toggleAxe()/,/^ final HudPosition/p' obra/Client.java |sed '/@SubscribeEvent/d;/^ final HudPosition/d;s/net.minecraft.init.Items/Items/g' >>"$tmp/MouseTest.java"
 cat >>"$tmp/MouseTest.java" <<'JAVA'
  void check(int button,boolean down,boolean consume){
   MouseEvent m=new MouseEvent(button);m.down=down;mouse(m);

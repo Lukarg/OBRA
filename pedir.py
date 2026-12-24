@@ -85,13 +85,16 @@ def generate(s,prompt,model=None,photo=None,opt=None,stage=None,scene=None):
         if not result.get('ops'):raise ValueError('Plano vacío')
         return compile_plan(s,result['ops'],opt)
 
-def authenticate():
+def chatgpt_active():
     import cupo
     signal.signal(signal.SIGALRM,cupo.timeout)
     signal.alarm(30)
     try:info=cupo.query("auth")
     finally:signal.alarm(0)
-    if not info.get('connected'):raise etapas.JobError(4)
+    return bool(info.get('connected'))
+
+def authenticate():
+    if not chatgpt_active():raise etapas.JobError(4)
 
 def stop(*_):
     raise SystemExit(15)
@@ -103,7 +106,7 @@ if __name__=='__main__':
         opt=req.get('options',{})
         if req.get('wall'):
             import direccion
-            print(json.dumps(direccion.design(req,CODEX,etapas.progress)))
+            print(json.dumps(direccion.design(req,CODEX,etapas.progress,chatgpt_active)))
             sys.exit(0)
         study=re.fullmatch(r'casa de prueba ([123])',req['prompt'].strip().lower())
         if study and not req.get('resume'):
@@ -135,5 +138,5 @@ if __name__=='__main__':
     except subprocess.TimeoutExpired:sys.exit(14)
     except (subprocess.SubprocessError,OSError,EOFError):sys.exit(2)
     except (ValueError,TypeError,KeyError,IndexError,OverflowError) as err:
-        reasons={'Apuntá a un paño':23,'Cota inválida':24,'Paleta incompatible':22,'Componente desconocido':21,'Plano vacío':13,'Fuera de presupuesto':7,'Fuera de la captura':8,'Destino ocupado':9,'Nivelar requiere Todo seguro':10,'Piezas superpuestas':11}
+        reasons={'Edición sin modelo':28,'Edición global':27,'Ritmo inválido':26,'Sin muralla':25,'Apuntá a un paño':23,'Cota inválida':24,'Paleta incompatible':22,'Componente desconocido':21,'Plano vacío':13,'Fuera de presupuesto':7,'Fuera de la captura':8,'Destino ocupado':9,'Nivelar requiere Todo seguro':10,'Piezas superpuestas':11}
         sys.exit(reasons.get(str(err),3))

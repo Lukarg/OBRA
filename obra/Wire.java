@@ -8,7 +8,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 public abstract class Wire implements IMessage {
  static class Data {
   int protocol=2;
-  boolean wall,wallAir,excavated,largeOnly;
+  boolean wall,wallAir,excavated,largeOnly,partial;
+  String visible;
   WallBrief brief;
   WallRecipe recipe;
   String ghost;
@@ -36,7 +37,7 @@ public abstract class Wire implements IMessage {
   Data q=null;
   for(Map.Entry<String,String> e:in.plan.blocks.entrySet()){
    if(q==null||q.plan.blocks.size()==512){
-    Request frame=new Request();q=frame.value;q.id=in.id;q.op=in.op;
+    Request frame=new Request();q=frame.value;q.id=in.id;q.op=in.op;q.dim=in.dim;q.anchor=in.anchor;
     q.total=(in.plan.blocks.size()+511)/512;q.index=frames.size();frames.add(frame);
     q.plan=new Engine.Plan();q.plan.token=in.plan.token;q.plan.blocks=new TreeMap<>();
    }

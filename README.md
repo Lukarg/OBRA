@@ -1,6 +1,6 @@
 # OBRA 2.0 · Taller de perímetros
 
-Mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
+Versión **2.0.1** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
 
 [Galería interactiva](docs/galeria.html) · [Pruebas](docs/PRUEBAS.md) · [Cómo se diseña y qué se envía](docs/DISENO.md)
 
@@ -8,14 +8,16 @@ Mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. 
 
 ## Prueba rápida en este equipo
 
-1. Abrí una terminal en la carpeta de OBRA 2.0 y ejecutá `bash server/consola.sh`. Dejá la consola abierta hasta que indique **Done**. Para guardar y cerrar, escribí `stop` en esa consola. El servidor de prueba tiene su propio mundo plano con césped en Y=63. Usa el puerto **25566** y acepta únicamente conexiones locales, con autenticación y lista blanca. El mundo anterior no se copia.
-2. Reiniciá Prism si estaba abierto. Entrá en **OBRA 2.0 → Multijugador → OBRA 2.0 local**. Dirección manual `127.0.0.1:25566`. La instancia tiene su propio directorio de juego. En el equipo local ya están instalados el cliente y el puente.
+1. En la carpeta `OBRA 2.0` de CachyOS hacé doble clic en **Abrir OBRA 2.0.desktop** o ejecutá `./iniciar-obra.py`. Se verifican la instancia, el puente, los JAR, la lista blanca y el mundo. Se abre una consola visible y el lanzador espera a que Forge anuncie la versión del mod, el puerto local y **Done** antes de abrir Prism. Para guardar y cerrar, escribí `stop` en la consola. Si el servidor ya estaba abierto, se conserva su consola.
+2. La conexión automática usa `127.0.0.1:25566` con autenticación y lista blanca. Si Prism no muestra la instancia nueva, reinicialo. El servidor de pruebas tiene un mundo plano independiente con césped en Y=63. En este mundo está habilitada toda la superficie para el jugador de pruebas y en el Nether se limita a X y Z de −256 a 256. El mundo anterior queda separado. Para arrancar por separado usá `bash server/consola.sh` y **OBRA 2.0 → Multijugador → OBRA 2.0 local**.
 3. Con el jugador autorizado en creativo, pulsá **O**. Si querés usar tu cuenta de ChatGPT, revisá Cuenta e iniciá sesión en Codex en tu PC. Para probar sin conexión al modelo hay ocho perfiles locales. La autenticación de Minecraft sí requiere conexión.
 4. Si ya hay un hueco, activá `/obra hacha`, equipá el hacha de madera y marcá dos esquinas opuestas con clic izquierdo y derecho. Incluí el corte completo y una pequeña franja exterior. La altura de las marcas no limita el muro. Si ya hay obra activa, marcá A desde el panel para iniciar otro proyecto.
 5. En un mundo plano nuevo, marcá A en el centro y probá primero un círculo de **64 × 64** desde **Vaciar**. **Vaciar todo es destructivo e irreversible**. Borra el volumen del dibujo y puede retirar inventarios y entidades. Usalo sólo en un terreno de pruebas. En modo normal conserva Y=5 y la bedrock. El Nether usa Y=6–122, Quitar techo incluye 123–127 y Void Perimeter incluye 0–5. Al terminar, volvé al Taller sin cambiar A. El contorno se recuerda. Para un radio de 150 usá diámetro 300.
 6. En **Taller**, escribí `Decorá las paredes internas del perímetro con una muralla gótica, arcos apuntados, basamento de piedra oscura, nervios de cuarzo y acentos rojos`. Pulsá **Diseñar**. La opción **Natural +16** puede recortar terreno natural en la franja exterior de hasta 16 bloques. Elegí **Solo aire** si querés conservarlo. Las dos opciones permiten cambiar bloques propios de una revisión anterior.
-7. Mirá **Plano** para ver el interior, el contorno, la fachada y un perfil. Con Esc podés volar y revisar el holograma. Verde agua marca el contorno, ámbar los retiros o el terreno afectado, rosa las posiciones protegidas y dorado el paño elegido. Volvé a O y pulsá **Confirmar** una vez. No se escribe al generar la vista.
+7. Mirá **Plano** para ver el interior, el contorno, la fachada y un perfil. Ampliá el plano con la rueda o un clic. Arrastrá para recorrerlo y usá clic derecho para restablecerlo. También funcionan +, −, las flechas y 0. Esc cierra el plano y luego el Taller para poder volar y revisar el holograma. Verde agua marca el contorno, ámbar los retiros o el terreno afectado, rosa las posiciones protegidas y dorado el paño elegido. Volvé a O y pulsá **Confirmar** una vez. No se escribe al generar la vista.
 8. Probá `pintá los pilares de cuarzo`, `invertí el degradado`, `subí la muralla dos bloques` o `separá los pilares cada 24 bloques`. Para una edición localizada apuntá al paño **antes de abrir O** y pedí `sacá los pilares de este tramo`. Para copiar el resultado, volvé a apuntarle y pedí `repetí este paño en todo el perímetro`. Confirmá cada revisión. **Deshacer** vuelve un paso. `Retirá la muralla` prepara una revisión que devuelve el terreno original.
+
+Podés combinar instrucciones conocidas en el mismo pedido, por ejemplo `subí la muralla dos bloques y pintá los pilares de cuarzo, después invertí el degradado`. Si editás el texto, la foto o la paleta antes de confirmar, se invalida la propuesta visible. Para volver a una muralla ya construida, marcá las mismas esquinas A y B, incluso en orden inverso. Si te desconectaste antes de confirmar, pulsá **Revisar** para volver a cargar la propuesta.
 
 ### Atajos dentro de Minecraft
 
@@ -35,14 +37,20 @@ Si un bloque que iba a cambiar fue editado por alguien más, la operación se de
 
 **Cliente CachyOS.** Partí de una instancia Prism llamada `1.12.2 Forge` con la versión indicada. Requiere Python 3 y Pillow para funciones de imágenes del Taller. El ejecutable del cliente de Codex se busca en `~/.local/bin/codex`. Descomprimí el paquete y ejecutá `bash instalar-cliente.sh`. Podés pasar el nombre de la instancia de referencia como primer argumento y cambiar el directorio de Prism con PRISM. Sólo se copian las versiones necesarias a una instancia nueva. El puente queda en `~/.local/share/obra2`, aparte del anterior. Los ajustes del juego viven en `config/obra2-client.properties`.
 
+El acceso directo y la carpeta `server` pertenecen a esta instalación local. El ZIP permite instalar el mod en otro servidor. Usá `./iniciar-obra.py --comprobar` en el equipo local para verificar la instalación sin abrir el juego. Para jugar en Windows desde CachyOS ejecutá `./iniciar-obra.py --cliente` y elegí el servidor remoto en Multijugador.
+
 **Servidor Forge en Windows 10.** Instalá Forge 1.12.2-14.23.5.2859 en un directorio de pruebas y usá Java 8. Con el servidor detenido y una copia del mundo, dejá una sola versión de `Obra.jar` en `mods`, copiá `obra.properties.example` a `obra.properties` junto a `server.properties` y ajustá estos valores.
 
 - `player` contiene tu UUID con guiones, verificable en la lista blanca. Se exige ese jugador en creativo, sin necesidad de OP ni RCON.
 - `world` es el directorio real del mundo cargado y `box` es una ruta local del servidor. Usá barras como en `C:/MC/world`. No se comparte esta carpeta.
-- `zone` tiene los límites inclusivos X mínima, Y mínima, Z mínima, X máxima, Y máxima, Z máxima. Reservá margen para la ladera. `zoneNether` es opcional. No habilites dimensiones o terrenos ajenos a las pruebas.
+- `zone` tiene los límites inclusivos X mínima, Y mínima, Z mínima, X máxima, Y máxima, Z máxima. Reservá margen para la ladera. Por ejemplo, un cuadrado de 512 × 512 centrado en 0,0 con el margen completo requiere `zone=-272,0,-272,271,255,271`. El archivo de ejemplo arranca con una zona chica. `zoneNether` es opcional. No habilites dimensiones o terrenos ajenos a las pruebas.
 - Usá `online-mode=true`, `white-list=true` y `enable-rcon=false`. Arrancá Forge como de costumbre en su carpeta de trabajo. Limitá el puerto de juego en el firewall a tu red privada. En Prism agregá la IP privada de Windows con su puerto. El servidor de Windows no necesita Python, Codex, credenciales de ChatGPT ni el puente local.
 
-**Compilar y verificar.** En esta máquina, con JDK moderno para compilar a Java 8, los artefactos de Prism ya descargados, Python 3, Pillow, unzip y xz, ejecutá `bash build.sh` y `bash verificar.sh`. Los registros quedan en `build/pruebas/`. Para actualizar repetí el instalador y reemplazá el JAR del servidor con el juego y el servidor cerrados. El ZIP no distribuye el juego, Forge, cuentas, el mundo ni la configuración privada.
+**Compilar y verificar.** En esta máquina, con JDK 17 actualizado o posterior para compilar a Java 8, los artefactos de Prism ya descargados, Python 3, Pillow, unzip y xz, ejecutá `bash build.sh` y `bash verificar.sh`. Los registros quedan en `build/pruebas/`. Para actualizar repetí el instalador y reemplazá el JAR del servidor con el juego y el servidor cerrados. El ZIP no distribuye el juego, Forge, cuentas, el mundo ni la configuración privada.
+
+### Diagnóstico
+
+En el registro `logs/latest.log` de la instancia y del servidor buscá `[OBRA2]`. La carga indica la versión. El puente indica código de salida, tiempo y si se usó un perfil de respaldo. El servidor indica columnas leídas, dimensión, duración, ticks y cambios. Los eventos de Obra omiten contenido de pedidos, fotos, identificadores de jugador y secretos. Otros componentes pueden registrar datos propios. En la PC cliente, `~/.local/share/obra2/uso.jsonl` guarda sólo métricas y estados. Si el cliente indica **Respaldo**, se usó un perfil local. Si hay una obra previa y el pedido necesita IA sin especificar un estilo de reemplazo, se conserva el diseño anterior ante un fallo.
 
 ### Alcance
 

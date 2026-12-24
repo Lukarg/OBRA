@@ -18,11 +18,14 @@ PRESETS={
  'nether':('49:0 112:0 215:0 251:15 1:6 159:14',17,3,16,12,'pointed','taper','key',[18,80],[[51,57,22,66,2,5],[74,93,12,28,3,3]])}
 def norm(s):
     return ''.join(c for c in unicodedata.normalize('NFD',s.lower().strip()) if unicodedata.category(c)!='Mn')
-def preset(text,opts):
+def theme(text,opts):
     t=norm(text+' '+opts.get('style',''))
     key=next((k for k,regex in [('caliza','titan|caliza|blanca'),('nether','nether|infernal'),
         ('gotico','gotic|catedral'),('oriental','oriental|japon|chin[oa]'),('industrial','industr|fabrica'),
-        ('futuro','futur|modern|sci.fi'),('fantasia','fantas|marin|ocean|elfic')] if re.search(regex,t)),'clasico')
+        ('futuro','futur|modern|sci.fi'),('fantasia','fantas|marin|ocean|elfic')] if re.search(regex,t)),None)
+    return key or ('clasico' if 'clasic' in t else None)
+def preset(text,opts):
+    key=theme(text,opts) or 'clasico'
     colors,span,per,base,crown,arch,rib,motif,belts,relief=PRESETS[key]
     return dict(colors=colors.split(),span=span,period=per,plinth=base,crown=crown,arch=arch,rib=rib,
                 motif=motif,belts=belts,relief=relief,gradient=93,weather=32,depth=4)
@@ -84,14 +87,27 @@ MATERIAL={'ladrillos de piedra':'98:0','piedra labrada':'98:0','piedra lisa':'1:
 for i,c in enumerate('blanco naranja magenta celeste amarillo lima rosa gris gris_claro cian morado azul marron verde rojo negro'.split()):
     MATERIAL['hormigon '+c.replace('_',' ')]=f'251:{i}'
 def local_change(t,context,old):
+    if re.fullmatch(r'(?:retira|borra|quita|elimina|saca)(?:me)? (?:toda |todo )?(?:la |el )?(?:muralla|pared|muro|decoracion)(?: completa)?[.! ]*',t):
+        if not old and not context.get('legacy'):raise ValueError('Sin muralla')
+        return 'restore',old or preset('clasico',{}),-1
     if not old:return
     style=dict(old);colors=list(old['colors']);style['colors']=colors
-    if re.search(r'\b(retira|borra|quita|elimina|saca)\w* (?:toda |todo )?(?:la |el )?(muralla|pared|muro|decoracion)(?: completa)?[.! ]*$',t):
-        return 'restore',style,-1
-    if re.search(r'(?:repeti|aplica|copia|extende|replica).*?(?:todo|toda|resto|alrededor)',t) and context.get('module'):
+    if re.search(r'^(?:repeti|aplica|copia|extende|replica).*?(?:este|esto|esta|pano|modulo|tramo|mirando).*?(?:todo|toda|resto|alrededor)',t):
+        if not context.get('module'):raise ValueError('Apuntá a un paño')
         return 'repeat',style,-1
+    if re.search(r'\b(?:paleta|bloques) (?:que elegi|elegid\w*|seleccionad\w*|del taller)\b',t):
+        return 'paint',style,-1
+    if re.fullmatch(r'(?:pone |hace |usa |cambia a )?(?:los )?arcos? (?:de )?(?:medio punto|redondos?|apuntados?|ojivales?|escalonados?|conopiales?|rectos?)[.! ]*',t):
+        style['arch']=next((name for word,name in [('apuntad','pointed'),('ojival','pointed'),('escalon','steps'),('conopial','ogee'),('recto','lintel')] if word in t),'round')
+        return 'compose',style,-1
+    if re.fullmatch(r'(?:pone |hace |usa )?(?:los )?(?:pilares|contrafuertes) (?:dobles|gemelos|estriados|lisos|escalonados)[.! ]*',t):
+        style['rib']=next((name for word,name in [('estriados','fluted'),('lisos','solid'),('escalonados','taper')] if word in t),'twin')
+        return 'compose',style,-1
+    if re.fullmatch(r'(?:agrega |pone |hace )?(?:mas|menos) (?:textura|desgaste|variacion)[.! ]*',t):
+        style['weather']=max(0,min(100,style['weather']+(-20 if 'menos' in t else 20)))
+        return 'paint',style,-1
     top=context['top']
-    h=re.search(r'(?:\by\s*=?\s*|cota\s+)(\d{1,3})\b',t)
+    h=re.search(r'(?:\by(?:\s*=\s*|(?=\d))|^y\s+|cota\s+|hasta y\s+)(\d{1,3})\b',t)
     delta=re.search(r'\b(subi|eleva|baja|levanta|aumenta|reduci)\w* (?:la )?(?:muralla |pared |altura |corona )?(?:en )?(\d+|un|uno|dos|tres|cuatro|cinco)(?: bloques?)?\b',t)
     if h:top=int(h[1])
     elif delta:
@@ -101,13 +117,15 @@ def local_change(t,context,old):
         if not context['bottom']+5<=top<=255:raise ValueError('Cota inválida')
         return 'height',style,top
     spacing=re.search(r'(?:separacion|espaciado|ritmo|cada|separa\w*.*?pilares|pilares.*?cada)\D{0,15}(\d+)',t)
-    if spacing and 7<=int(spacing[1])<=48:
+    if spacing and not 7<=int(spacing[1])<=48:
+        raise ValueError('Ritmo inválido')
+    if spacing:
         style['span']=int(spacing[1]);return 'spacing',style,-1
     if 'pilar' in t or 'columna' in t or 'contrafuerte' in t:
         if re.search('elimina|saca|quita|sin |borra',t):style['rib']='none';return 'compose',style,-1
         if re.search('mas separad|separa mas|mas espacio',t):
             style['span']=min(48,old['span']+4);return 'spacing',style,-1
-    if re.search('mas profund|mas relieve|mas relieve|menos profund|menos relieve',t):
+    if re.search('mas profund|mas relieve|menos profund|menos relieve',t):
         style['depth']=max(1,min(4,old['depth']+(-1 if 'menos' in t else 1)))
         if style['depth']==old['depth'] and style['depth']==4:style['rib']='fluted'
         return 'compose',style,-1
@@ -133,7 +151,25 @@ def local_change(t,context,old):
             else:return
             if valid(style):return 'paint',style,-1
 
-def design(req,cli,progress):
+# Do not silently drop a second request after resolving the first one.
+# Split only at a new instruction, keeping "blanco y negro" intact.
+FOLLOW=re.compile(r'(?:\s+y\s+|[,;.]\s*(?:y )?)(?=(?:despues |luego )?(?:subi|baja|eleva|cambia|saca|aplica|pone|usa|agrega|hace|quita|retira|pinta|inverti|separa|mas |menos |arcos? |pilares ))')
+def changes(t,context,old):
+    parts=FOLLOW.split(t)
+    if len(parts)==1:return local_change(t,context,old)
+    if not old or len(parts)>6:return
+    style=old;top=-1;action='height'
+    order=['height','paint','compose','spacing']
+    for part in parts:
+        piece=re.sub(r'^(?:despues|luego) ','',part.strip())
+        step=local_change(piece,context if top<0 else dict(context,top=top),style)
+        if not step or step[0] not in order:return
+        kind,style,level=step
+        if level>=0:top=level
+        if order.index(kind)>order.index(action):action=kind
+    return action,style,top
+
+def design(req,cli,progress,connected):
     context=req['wall'];opt=req['options'];t=norm(req['prompt'])
     aim=bool(re.search(r'\b(este|esta|estos|estas|aca|aqui|apunto|mirando)\b',t) and
              re.search(r'tramo|esquina|pano|modulo|aca|aqui|apunto|mirando|columnas|pilares|arcos',t))
@@ -141,22 +177,35 @@ def design(req,cli,progress):
     if aim and not context.get('module'):raise ValueError('Apuntá a un paño')
     old=context.get('selected' if aim else 'style')
     if old and not valid(old):raise ValueError('Perfil anterior inválido')
-    change=local_change(t,context,old)
-    local=False;fallback=False;top=-1
+    change=changes(t,context,old)
+    local=False;fallback=False;top=-1;reason=''
     if change:
         action,style,top=change;local=True
+        if aim and (top>=0 or action in ('spacing','restore','repeat')):raise ValueError('Edición global')
         progress('Editando el perfil local')
     else:
         paint=old and re.search('degrad|color|paleta|textura|pint|material|oscurec|aclar',t) and not re.search('otro estilo|reconstrui|agrega|arco|relieve|forma|contrafuerte|columna',t)
         action='paint' if paint else 'compose'
-        progress('Diseñando el perfil y la paleta')
-        try:style=ask(req,brief(req,old,action),cli)
-        except (ValueError,subprocess.SubprocessError,OSError,EOFError):
-            local=fallback=True;progress('Modelo no disponible · perfil local')
+        progress('Verificando cuenta de ChatGPT')
+        try:
+            if not connected():reason='cuenta'
+        except (ValueError,KeyError,TypeError,subprocess.SubprocessError,OSError,EOFError):
+            reason='conexion'
+        if not reason:
+            progress('Diseñando el perfil y la paleta')
+            try:style=ask(req,brief(req,old,action),cli)
+            except subprocess.TimeoutExpired:reason='tiempo'
+            except (subprocess.SubprocessError,OSError,EOFError):reason='modelo'
+            except (ValueError,TypeError,KeyError):reason='perfil'
+        if reason:
+            local=fallback=True;progress('Perfil local · '+reason)
+            if old and theme(t,{}) is None:
+                usage.log('perfil',dict(local=True,fallback=True,reason=reason,unchanged=True))
+                raise ValueError('Edición sin modelo')
             style=preset(t,opt)
     if not valid(style):raise ValueError('Perfil inválido')
     recipe=dict(version=2,ticket=context['ticket'],action=action,style=style,top=top,focus=aim,
         airOnly=bool(re.search(r'\b(solo aire|sin tocar (?:el )?terreno|conserva el terreno)\b',t)),
         scale=opt.get('scale',1),use=opt.get('use',[]),ban=opt.get('ban',[]),strict=opt.get('strict',False))
-    usage.log('perfil',dict(local=local,fallback=fallback,length=context.get('length',0),focused=aim))
-    return dict(token=context['token'],recipe=recipe,localEdit=local,summary='Perfil de respaldo' if fallback else 'Diseño local' if local else 'Diseño con IA',usage=usage.summary())
+    usage.log('perfil',dict(local=local,fallback=fallback,reason=reason,length=context.get('length',0),focused=aim))
+    return dict(token=context['token'],recipe=recipe,localEdit=local,summary='Respaldo · '+reason if fallback else 'Diseño local' if local else 'Diseño con IA',usage=usage.summary())

@@ -75,8 +75,12 @@ final class WallJob {
   if(op.equals("wallScan")){
    check(e.s.token.equals(q.anchor),"Cambió el sitio. Actualizá la selección");
    recent=null;
-   Files.deleteIfExists(e.dir.resolve(REVIEW));
-   terrain=new WallTerrain(WallArea.of(e.s));phase="Leyendo el perímetro";
+   work("Localizando el borde",()->{
+    WallTerrain capture=new WallTerrain(WallArea.of(e.s));
+    String prior=WallArchive.find(e);
+    capture.limit(prior==null?null:head(e,prior).memory,e.s.b==null?e.s.hollow:null,q.hit);
+    return capture;
+   });
   }else if(op.equals("wallPlan")){
    expire();final Survey survey=recent;
    check(survey!=null&&q.recipe!=null&&survey.brief.ticket.equals(q.recipe.ticket)
@@ -150,11 +154,12 @@ final class WallJob {
     }
     if(result instanceof Preview){
      Preview view=(Preview)result;
-     Engine.save(e.dir.resolve(REVIEW),new Ref(view.h.id,e.s.token));
+     replaceDraft(e,view.h);
      r.ghost=view.data;r.review=view.h.id;r.footprint=view.h.foot;r.canReview=true;
      r.message=view.h.summary;return true;
     }
-    batch=(WallBatch)result;
+    if(result instanceof WallTerrain){terrain=(WallTerrain)result;phase="Leyendo el perímetro";}
+    else batch=(WallBatch)result;
    }
    if(batch!=null&&batch.step(4000000L)){
     r.message=batch.recovery?"Operación revertida":batch.journal.undo?"Revisión deshecha":"Listo · "+batch.data.h.changed+" cambios";return true;

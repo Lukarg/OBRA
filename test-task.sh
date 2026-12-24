@@ -9,15 +9,15 @@ package obra;
 import java.nio.file.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
-class Client {
+class Workshop {
  static Path ROOT;
  static class Result {int code;String body;}
 }
 class TaskTest {
  public static void main(String[] args)throws Exception{
-  Client.ROOT=Paths.get(args[0]);
+  Workshop.ROOT=Paths.get(args[0]);
   AtomicReference<String> seen=new AtomicReference<>();
-  Client.Result r=new DesignTask().run("ok",seen::set);
+  Workshop.Result r=new DesignTask().run("ok",seen::set);
   if(!"Etapa 1".equals(seen.get())||r.code!=0||!"ok".equals(r.body.trim()))throw new AssertionError();
   DesignTask task=new DesignTask();
   CountDownLatch ready=new CountDownLatch(1);

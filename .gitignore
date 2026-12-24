@@ -11,3 +11,6 @@ logs/
 .gradle/
 *.class
 .env*
+*.desktop
+
+OBRA-2.0-galeria.html

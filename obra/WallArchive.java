@@ -45,10 +45,11 @@ final class WallArchive {
   Files.deleteIfExists(e.dir.resolve(PENDING));
   return true;
  }
- static Head head(Engine e,String id)throws IOException{
+ static Head head(Engine e,String id)throws IOException{return head(e,id,e.s);}
+ static Head head(Engine e,String id,Engine.State selection)throws IOException{
   Head h=Engine.load(file(e,id,".json"),Head.class);
   check(h!=null&&id.equals(h.id)&&e.world.equals(h.world)&&e.dim==h.dim&&Arrays.equals(e.zone,h.zone)
-    &&h.area.same(WallArea.of(e.s)),"Cambió el mundo, zona o perímetro");
+    &&h.area.same(WallArea.of(selection)),"Cambió el mundo, zona o perímetro");
   return h;
  }
  static Head review(Engine e,String id)throws IOException{
@@ -56,11 +57,14 @@ final class WallArchive {
   check(r.token.equals(e.s.token)&&(id==null||r.id.equals(id)),"La propuesta venció. Diseñá de nuevo");
   Head h=head(e,r.id);check(e.s.token.equals(h.token),"La captura venció");return h;
  }
- static boolean available(Engine e){
-  if(e.s==null||!Files.isRegularFile(e.dir.resolve(REVIEW)))return false;
-  try{return Engine.load(e.dir.resolve(REVIEW),Ref.class).token.equals(e.s.token);}
-  catch(Exception ex){return false;}
+ static String visible(Engine e){
+  if(e.s==null||pending(e)||!Files.isRegularFile(e.dir.resolve(REVIEW)))return null;
+  try{
+   Ref r=Engine.load(e.dir.resolve(REVIEW),Ref.class);
+   return r.token.equals(e.s.token)?r.id:null;
+  }catch(Exception ex){return null;}
  }
+ static boolean available(Engine e){return visible(e)!=null;}
  final Head h;
  final int[] at,values,source,goal;
  final WallArea a;
@@ -133,6 +137,34 @@ final class WallArchive {
  }
  static String location(Engine.State s){
   return "zona-"+s.dim+"-"+Arrays.toString(WallArea.of(s).bounds()).replaceAll("[^0-9-]+","_")+".ref";
+ }
+ static boolean attach(Engine e,Engine.State selection)throws IOException{
+  if(selection.a==null||selection.b==null||selection.ring!=null||selection.wall!=null||!selection.design.isEmpty())return false;
+  int width=Math.abs(selection.b[0]-selection.a[0])+1,length=Math.abs(selection.b[2]-selection.a[2])+1;
+  if(width<8||length<8||width>512||length>512||e.zone[4]-e.zone[1]<9)return false;
+  Path link=e.dir.resolve(location(selection));
+  if(!Files.isRegularFile(link,LinkOption.NOFOLLOW_LINKS))return false;
+  Ref ref=Engine.load(link,Ref.class);
+  Head h=head(e,ref.id,selection);
+  Engine.State applied=Engine.load(file(e,h.id,".after"),Engine.State.class);e.validate(applied);
+  check(h.id.equals(applied.wall)&&h.count>0,"Revisión archivada no disponible");
+  selection.wall=h.id;selection.wallCount=h.count;selection.wallFoot=h.foot;
+  selection.wallAir=selection.wallAir||applied.wallAir;
+  selection.scan.clear();selection.columns=null;selection.low=null;
+  return true;
+ }
+ // Replaced drafts are not part of the undo chain. Only the uncommitted
+ // record tied to this exact selection may be removed.
+ static void replaceDraft(Engine e,Head incoming)throws IOException{
+  String old=visible(e);
+  if(incoming==null)Files.deleteIfExists(e.dir.resolve(REVIEW));
+  else Engine.save(e.dir.resolve(REVIEW),new Ref(incoming.id,e.s.token));
+  if(old==null||old.equals(e.s.wall)||incoming!=null&&old.equals(incoming.id))return;
+  try{
+   Head prior=head(e,old);
+   if(!prior.token.equals(e.s.token)||pending(e))return;
+   for(String ext:new String[]{".view",".before",".after",".bin",".json"})Files.deleteIfExists(file(e,old,ext));
+  }catch(IOException|IllegalArgumentException ignored){/* keep unreadable history intact */}
  }
  static String find(Engine e)throws IOException{
   if(e.s.wall!=null)return e.s.wall;

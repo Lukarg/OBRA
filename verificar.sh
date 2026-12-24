@@ -16,6 +16,7 @@ testgroup(){
     echo "ERROR $name";tail -5 "build/pruebas/$name.log" | cut -c1-200;failed=1
   fi
 }
+testgroup arranque python3 test_inicio.py
 testgroup perfil python3 test_direccion.py
 testgroup geometria bash walls.sh
 testgroup limites bash limites.sh
@@ -29,4 +30,12 @@ if test -f pruebas/privado/hueco.json; then testgroup paquetes bash wire-test.sh
 for t in cupo profile etapas pedir arquitectura proyecto muralla; do testgroup "$t" python3 "test_$t.py";done
 testgroup vaciar bash lab.sh dig
 testgroup inframundo bash lab.sh digNether
+if [[ -f "${OBRA_FORGE:-$PWD/server}/forge.jar" ]]; then
+  testgroup forge bash forge-lab.sh
+  testgroup forgeNether bash forge-lab.sh -1
+  testgroup radio150 bash forge-lab.sh 300
+  testgroup escala512 bash forge-lab.sh 512
+else
+  echo "SKIP ForgeLab · hace falta el servidor Forge 1.12.2 en OBRA_FORGE"
+fi
 exit "$failed"

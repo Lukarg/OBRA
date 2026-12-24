@@ -12,15 +12,23 @@ def run():
              options={'ban':['251:4'],'use':['1:5']},prompt='Diseñá una muralla gótica de prueba')
     def one(prompt,**kw):
         r=subprocess.run([sys.executable,'pedir.py'],input=json.dumps(dict(req,prompt=prompt,**kw)),
-            env={**os.environ,'HOME':str(home)},text=True,capture_output=True,timeout=12,check=True)
+            env={**os.environ,'HOME':str(home),'OPENAI_API_KEY':'NOT-A-REAL-KEY','CODEX_API_KEY':'NOT-A-REAL-KEY'},text=True,capture_output=True,timeout=12,check=True)
         return json.loads(r.stdout)
     with tempfile.TemporaryDirectory() as tmp:
         home=Path(tmp)
         cli=home/'.local/bin/codex';cli.parent.mkdir(parents=True)
         cli.write_text('''#!/usr/bin/env python3
 from pathlib import Path
-import json,sys
+import json,sys,os
 a=sys.argv
+assert not any(k in os.environ for k in ('OPENAI_API_KEY','CODEX_API_KEY'))
+if a[1]=='app-server':
+    for line in sys.stdin:
+        q=json.loads(line)
+        if 'id' in q:
+            typ='apikey' if (Path.home()/'other').exists() else 'chatgpt'
+            print(json.dumps({'id':q['id'],'result':{'account':{'type':typ}}}),flush=True)
+    sys.exit(0)
 assert a[1:3]==['exec','--json'] and '--ephemeral' in a and 'read-only' in a
 text=sys.stdin.read()
 assert 'PRIVADO' not in text and 'TOKEN' not in text
@@ -45,15 +53,25 @@ out.write_text('[]' if 'inválido' in text else '''+repr(json.dumps(s))+''')
             if action=='height':assert r['top']==64
             if action=='spacing':assert r['style']['span']==28
             if action=='compose':assert r['focus'] and r['style']['rib']=='none'
+        combined=one('subí la muralla dos bloques y pintá los pilares de cuarzo, después invertí el degradado')['recipe']
+        assert combined['action']=='paint' and combined['top']==64 and combined['style']['colors'][3]=='155:0' and combined['style']['gradient']<0,combined
+        assert one('usá arcos apuntados y agregá más textura')['recipe']['style']['weather']>s['weather']
         assert len((home/'calls').read_text().splitlines())==1
-        assert one('perfil inválido')['localEdit']
+        assert one('perfil industrial inválido')['localEdit']
         assert len((home/'calls').read_text().splitlines())==2
+        (home/'other').touch()
+        p=one('perfil industrial')
+        assert p['localEdit'] and 'cuenta' in p['summary'] and '0 tokens' in p['usage']
+        assert len((home/'calls').read_text().splitlines())==2
+        try:one('inventá otra distribución para la fachada')
+        except subprocess.CalledProcessError as exc:assert exc.returncode==28
+        else:raise AssertionError('Se sustituyó un diseño existente sin modelo')
         cli.unlink()
         p=one('pared industrial solo aire')
         assert p['localEdit'] and p['recipe']['airOnly'] and '0 tokens' in p['usage']
         log=(home/'.local/share/obra2/uso.jsonl').read_text()
         assert all(w not in log for w in ('OCULTO','TOKEN','PRIVADO','muralla','gót','industrial'))
-        print('PASS 1 consulta simulada, 7 ediciones locales, perfil inválido, desconexión y privacidad')
+        print('PASS 1 consulta simulada, 7 ediciones simples, 2 combinadas, perfil inválido, desconexión y privacidad')
         print('Perfil inicial',initial,'caracteres, sin foto ni esquema')
         site=Path('pruebas/privado/hueco.json')
         if site.exists():

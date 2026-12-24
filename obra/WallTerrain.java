@@ -9,7 +9,44 @@ final class WallTerrain {
  final WallArea a;
  final int[][] columns;
  final int[] scratch=new int[256],buffer=new int[256];
- int chunk,k,unknown,runs,read;
+ int chunk,k,unknown,runs,read,scanned;
+ BitSet band;
+ // Geometry is known after a cut or a committed wall. Include every column
+ // used by the shell, grading routine, adjacency checks and line of sight.
+ void limit(WallMemory memory,DigSpec cut,double[] ray){
+  if(memory==null&&cut==null)return;
+  BitSet pit;
+  if(memory!=null)pit=BitSet.valueOf(Base64.getDecoder().decode(memory.pit));
+  else{
+   pit=new BitSet();
+   for(int i=0;i<a.n();i++)if(a.inside(i)&&cut.contains(a.x(i)-a.left,a.z(i)-a.front))pit.set(i);
+  }
+  check(!pit.isEmpty()&&pit.length()<=a.n(),"Contorno guardado inválido");
+  band=new BitSet();
+  int[] queue=new int[a.n()];int count=0;
+  byte[] distance=new byte[a.n()];
+  for(int i=pit.nextSetBit(0);i>=0;i=pit.nextSetBit(i+1)){
+   for(int d=0;d<4;d++){
+    int q=a.near(i,d);
+    if(q<0||!pit.get(q)){queue[count++]=i;band.set(i);break;}
+   }
+  }
+  for(int j=0;j<count;j++){
+   int i=queue[j];
+   if(distance[i]>=16)continue;
+   for(int d=0;d<4;d++){
+    int q=a.near(i,d);
+    if(q<0||band.get(q)||pit.get(q)&&distance[i]>=4)continue;
+    distance[q]=(byte)(distance[i]+1);queue[count++]=q;band.set(q);
+   }
+  }
+  if(memory!=null&&WallBrief.validRay(ray)){
+   for(int j=0;j<=8192;j++){
+    int i=WallBrief.rayColumn(a,ray,j);
+    if(i>=0)band.set(i);
+   }
+  }
+ }
  WallCells previous,original;
  WallTerrain(WallArea a){
   this.a=a;columns=new int[a.n()][];
@@ -22,8 +59,10 @@ final class WallTerrain {
   do{
    int i=a.index(chunk,k);
    if(i>=0){
-    g.column(a.x(i),a.z(i),a.lo,a.hi,scratch);
-    set(i,scratch);read++;
+    if(band==null||band.get(i)){
+     g.column(a.x(i),a.z(i),a.lo,a.hi,scratch);set(i,scratch);scanned++;
+    }
+    read++;
    }
    if(++k==256){chunk++;k=0;g.release();}
    if(chunk==a.chunks())return true;

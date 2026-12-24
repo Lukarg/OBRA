@@ -12,6 +12,7 @@ import java.awt.image.BufferedImage;
 import java.awt.Color;
 class ResourceLocation {}
 class DynamicTexture{DynamicTexture(BufferedImage b){}}
+class Mouse{static int delta;static int getEventDWheel(){return delta;}}
 class Keyboard{static void enableRepeatEvents(boolean b){}}
 class GlStateManager{static void func_179131_c(int a,int b,int c,int d){}}
 class ScaledResolution{ScaledResolution(MC m){} int func_78326_a(){return Gui.width;}int func_78328_b(){return 240;}}
@@ -19,7 +20,11 @@ class Gui{
  static int width;
  static BufferedImage image;static java.awt.Graphics2D g;
  static void func_73734_a(int a,int b,int c,int d,int col){g.setColor(new Color(col,true));g.fillRect(a,b,c-a,d-b);}
- static void func_152125_a(int... p){}
+ static BufferedImage texture;
+ static void func_152125_a(int... p){
+  if(texture!=null&&p[8]==1000&&p[9]==520)
+   g.drawImage(texture,p[0],p[1],p[0]+p[6],p[1]+p[7],p[2],p[3],p[2]+p[4],p[3]+p[5],null);
+ }
 }
 class FontRenderer{
  int func_78256_a(String s){return s.replace("§l","").length()*6;}
@@ -34,6 +39,7 @@ class MC{
  void func_152344_a(Runnable r){r.run();}
 }
 class GuiScreen{
+ public void func_146274_d(){}
  int field_146294_l,field_146295_m=240;
  MC field_146297_k=new MC();FontRenderer field_146289_q=new FontRenderer();
  boolean func_175279_e(int n){return false;} static String func_146277_j(){return "";}
@@ -54,12 +60,12 @@ class Client{Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe
  long now(){return 1;}boolean busy(){return false;}boolean editing(){return false;}
  String usage="",info="",analysis="",model="",op="",text="",review,preview,piece,last="";
  Profile account=new Profile();boolean loading,pinned,paused,running;int percent;
- static void background(Runnable r){}void note(String m){}void save(){}void profile(boolean b){}void pauseDesign(){}
+ static void background(Runnable r){}void note(String m){}void invalidateDraft(){}void save(){}void profile(boolean b){}void pauseDesign(){}
  void send(String action){last=action;}void resumeDesign(String s){}void control(String s){}
  void ask(String s,String photo){last=s;} String status(){return "Selección lista";}
  void changeSector(int step){ring[4]=Math.floorMod(ring[4]+step,Ring.count(ring));}
 JAVA
-sed -n '/ static class Bar /,/^ }/p; / int\[\] ring=/p; / final String\[\] labels=/,/ final int\[\] selected=/p' obra/Client.java >>"$tmp/PanelTest.java"
+sed -n '/ static class Bar /,/^ }/p; / int\[\] ring=/p; / final String\[\] labels=/,/ final int\[\] selected=/p' obra/Client.java obra/Workshop.java >>"$tmp/PanelTest.java"
 cat >>"$tmp/PanelTest.java" <<'JAVA'
 }
 class PanelTest{
@@ -93,6 +99,16 @@ class PanelTest{
    p.func_73864_a(bx,by,1);check(c.palette.use.isEmpty()&&c.palette.ban.size()==1);
    p.func_73864_a(bx+22,by,0);draw(p,"filtros");
    p.func_73869_a(' ',1);check(!p.paletteOpen&&p.settings);p.settings=false;p.project=true;draw(p,"pieces");p.project=false;
+   Gui.texture=javax.imageio.ImageIO.read(new java.io.File("docs/ejemplos/industrial.png"));
+   p.project=true;p.sheet=new ResourceLocation();draw(p,"plano");
+   int cx=p.lens.left+p.lens.width/2,cy=p.lens.top+p.lens.height/2;
+   p.func_73864_a(cx,cy,0);p.func_146286_b(cx,cy,0);check(p.lens.level==1);
+   int u=p.lens.u;p.func_73864_a(cx,cy,0);p.func_146273_a(cx-32,cy,0,15);p.func_146286_b(cx-32,cy,0);
+   check(p.lens.u>u&&p.lens.level==1);
+   p.mouseX=cx;p.mouseY=cy;Mouse.delta=1;p.func_146274_d();check(p.lens.level==2);draw(p,"zoom");
+   for(int j=0;j<15;j++){p.func_73869_a('+',13);p.func_73869_a(' ',205);}
+   check(p.lens.u+p.lens.w()<=1000&&p.lens.v+p.lens.h()<=520);
+   p.func_73864_a(cx,cy,1);check(p.lens.level==0&&p.lens.u==0);p.release();
    p.position();draw(p,"move");p.func_73864_a(12,14,0);p.func_146273_a(width-5,230,0,30);p.func_146286_b(0,0,0);p.finishMove(true);
    check(c.pinned&&c.hud.u==10000&&c.hud.v==10000);
    p.position();c.hud.u=0;p.func_73869_a(' ',1);check(c.hud.u==10000);
@@ -100,7 +116,7 @@ class PanelTest{
    p.map=true;draw(p,"map");p.func_73864_a(p.x+171,p.y+123,0);check(c.ring[4]==8&&!p.map);
    c.review="review";draw(p,"review");
   }
-  System.out.println("PASS panel simulado · 3 anchos, pestañas, teclado, mapa, arrastrar, fijar y cancelar sin botones superpuestos");
+  System.out.println("PASS panel simulado · 3 anchos, zoom, rueda, pestañas, teclado, mapa, arrastrar, fijar y cancelar sin botones superpuestos");
  }
 }
 JAVA

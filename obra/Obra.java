@@ -20,11 +20,12 @@ import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import static obra.Engine.check;
 
-@Mod(modid="obra",name="Obra",version="2.0.0",acceptedMinecraftVersions="[1.12.2]",acceptableRemoteVersions="*")
+@Mod(modid="obra",name="Obra",version=Obra.VERSION,acceptedMinecraftVersions="[1.12.2]",acceptableRemoteVersions="*")
 public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
+ public static final String VERSION="2.0.1";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -32,7 +33,7 @@ public class Obra {
  @Mod.EventHandler public void init(FMLInitializationEvent e){
   channel.registerMessage(new ServerHandler(),Wire.Request.class,0,Side.SERVER);
   channel.registerMessage(new ClientHandler(),Wire.Reply.class,1,Side.CLIENT);
-  MinecraftForge.EVENT_BUS.register(this);proxy.init();
+  MinecraftForge.EVENT_BUS.register(this);proxy.init();ObraTrace.loaded();
  }
  @Mod.EventHandler public void start(FMLServerStartingEvent e){e.registerServerCommand(new Cmd());}
  public static class ClientHandler implements IMessageHandler<Wire.Reply,IMessage>{
@@ -58,7 +59,7 @@ public class Obra {
      }
      process(server,player,q,reply.value);
      if(reply.value.progress)return;
-    }catch(Exception ex){reply.value.error=true;reply.value.message=error(ex);}
+    }catch(Exception ex){ObraTrace.failure("request",ex);reply.value.error=true;reply.value.message=error(ex);}
     for(Wire.Reply frame:Wire.replies(reply))channel.sendTo(frame,player);
    });
    return null;
@@ -66,7 +67,7 @@ public class Obra {
  }
  @net.minecraftforge.fml.common.network.NetworkCheckHandler
  public boolean compatible(Map<String,String> mods,Side side){
-  return !mods.containsKey("obra")||"2.0.0".equals(mods.get("obra"));
+  return !mods.containsKey("obra")||VERSION.equals(mods.get("obra"));
  }
  static Active active;
  @Mod.EventHandler public void stop(FMLServerStoppedEvent e){if(active!=null&&active.wall!=null)active.wall.stop();active=null;WallJob.recent=null;}
@@ -79,7 +80,9 @@ public class Obra {
    job.checkAccess();
    Engine engine=job.engine;
    if(job.wall!=null){
+    job.totalTicks++;
     if(job.wall.tick(r)){
+     ObraTrace.finished(job.wall,r,job.started,job.totalTicks);
      active=null;
      int[] footprint=r.footprint;fill(r,engine);if(footprint!=null)r.footprint=footprint;
      for(Wire.Reply frame:Wire.replies(out))channel.sendTo(frame,job.player);
@@ -137,6 +140,7 @@ public class Obra {
     }
    }
   }catch(Exception ex){
+   ObraTrace.failure("tick",ex);
    if(job.wall!=null)job.wall.stop();
    active=null;r.error=true;r.message=error(ex);
    if(job.sweep!=null){
@@ -148,7 +152,9 @@ public class Obra {
     try{Engine.save(job.dig.pending,job.dig.journal);}catch(IOException ignored){}
    }
    if(job.dig!=null&&Files.exists(job.dig.pending)){r.digPending=true;r.message="Vaciar > Recuperar · "+r.message;}
-   if(WallArchive.pending(job.engine)||Files.exists(job.engine.dir.resolve("pending")))r.message="Usá /obra recuperar · "+r.message;
+   if(WallArchive.pending(job.engine)||Files.exists(job.engine.dir.resolve("pending"))){
+    r.partial=true;r.message="Usá /obra recuperar · "+r.message;
+   }
   }finally{if(active==null)job.engine.g.release();}
   channel.sendTo(out,job.player);
  }
@@ -178,7 +184,8 @@ public class Obra {
   Excavation dig;
   final MinecraftServer server;final EntityPlayerMP player;final Engine engine;final String id;
   final WorldServer world;final Properties config;
-  int ticks;boolean cancel,restore;
+  final long started=System.nanoTime();
+  int ticks,totalTicks;boolean cancel,restore;
   Active(MinecraftServer srv,EntityPlayerMP p,Engine e,String key,Properties cfg){
    server=srv;player=p;engine=e;id=key;world=p.func_71121_q();config=cfg;restore=e.batch!=null&&e.batch.recovery;
   }
@@ -195,7 +202,10 @@ public class Obra {
   r.ring=s.ring;r.area=Engine.bounds(s,true);r.footprint=s.wall!=null?s.wallFoot:Bounds.of(s.design.keySet());
   r.wallAir=s.wallAir;r.wall=s.wall!=null||s.parts.containsValue("mural_pano");r.excavated=s.b==null&&s.hollow!=null&&s.hollow.w>=8&&s.hollow.h>=8;
   r.largeOnly=Engine.wide(s);if(r.excavated)r.area=WallArea.of(s).bounds();
-  if(WallArchive.available(engine))r.canReview=true;
+  r.visible=WallArchive.visible(engine);
+  if(r.visible!=null)r.canReview=true;
+  r.partial=WallArchive.pending(engine)||Files.exists(engine.dir.resolve("pending"));
+  if(r.partial)r.canReview=false;
   r.anchor=s.token;
   Path dir=engine.dir.resolve("excavaciones");
   r.digPending=Files.exists(dir.resolve("pending"));
@@ -226,7 +236,9 @@ public class Obra {
     boolean wand=Wand.mark(op);
     if(wand)op=op.equals("marcaA")?"a":"b";
     Properties c=new Properties();
+    check(Files.isRegularFile(Paths.get("obra.properties")),"Falta obra.properties en el servidor");
     try(InputStream f=Files.newInputStream(Paths.get("obra.properties"))){c.load(f);}
+    for(String key:new String[]{"world","dim","zone","player"})check(c.getProperty(key)!=null,"Falta "+key+" en obra.properties");
     check("1.12.2".equals(server.func_71249_w())&&server.func_71266_T(),"Requiere 1.12.2 online-mode");
     check(p.func_184812_l_()&&p.func_110124_au().toString().equals(c.getProperty("player")),"Requiere creativo y UUID autorizado");
     int primary=Integer.parseInt(c.getProperty("dim")),d=p.field_71093_bK;
@@ -237,9 +249,10 @@ public class Obra {
     WorldServer w=p.func_71121_q();
     check(p.field_71093_bK==d&&w==server.func_71218_a(d),"Dimensión incorrecta");
     Path root=w.func_72860_G().func_75765_b().toPath().toRealPath();
-    check(root.equals(Paths.get(c.getProperty("world")).toRealPath()),"Mundo incorrecto");
-    int[] zone=Arrays.stream(c.getProperty(secondary?"zoneNether":"zone").split(",")).mapToInt(Integer::parseInt).toArray();
-    check(zone.length==6&&zone[1]>=0&&zone[4]<=255,"Zona inválida");
+    Path authorized=Paths.get(c.getProperty("world"));
+    check(Files.isDirectory(authorized)&&root.equals(authorized.toRealPath()),"Revisá world en obra.properties");
+    int[] zone=Arrays.stream(c.getProperty(secondary?"zoneNether":"zone").split(",")).map(String::trim).mapToInt(Integer::parseInt).toArray();
+    check(zone.length==6&&zone[1]>=0&&zone[4]<=255&&zone[0]<=zone[3]&&zone[1]<=zone[4]&&zone[2]<=zone[5],"Zona inválida");
     if(active!=null){
      check(p==active.player&&active.id.equals(q.id),"Ya hay una edición activa");
      if(active.wall!=null){active.wall.control(op);active.ticks=0;r.progress=true;return;}
@@ -320,6 +333,10 @@ public class Obra {
     },root,Paths.get(c.getProperty("box","obra-box")).resolve(secondary?"nether":""),d,zone);
     if(engine.s!=null&&engine.s.columns!=null)engine.g.extend();
     try{
+    ReviewContext.checkAction(engine,q);
+    if("estado".equals(op)&&engine.s!=null&&(WallArchive.pending(engine)||Files.exists(engine.dir.resolve("pending")))){
+     fill(r,engine);r.message="Hay una obra parcial · Usá Recuperar";return;
+    }
     if(wand)Wand.protect(engine.s,q.op);
     r.digPending=Files.exists(engine.dir.resolve("excavaciones/pending"));
     check(!r.digPending||"estado".equals(op)||"excRecuperar".equals(op),"Vaciar > Recuperar primero");
@@ -334,6 +351,9 @@ public class Obra {
     if("b".equals(op)&&engine.s!=null&&engine.s.ring==null&&engine.s.prev==null&&!Files.exists(engine.dir.resolve("pending"))){
      Engine.State selection=Engine.copy(engine.s);selection.b=point;selection.hollow=null;
      check(engine.inside(point),"B fuera de zona");
+     if(WallArchive.attach(engine,selection)){
+      engine.publish(selection);fill(r,engine);r.message="Muralla recuperada · Podés editarla";return;
+     }
      if(Engine.wide(selection)){
       selection.columns=null;selection.low=null;selection.scan.clear();engine.publish(selection);
       fill(r,engine);r.message="Selección grande · Pedí una muralla en el Taller";return;
@@ -381,11 +401,10 @@ public class Obra {
      engine.validatePlan(plan);Engine.save(engine.box.resolve("plan.json"),plan);op="ver";
     }
     if("proponer".equals(op)){
-     Files.deleteIfExists(engine.dir.resolve(WallArchive.REVIEW));
      check(q.id!=null&&engine.s!=null&&q.plan!=null&&!q.plan.undo&&q.plan.blocks!=null&&
        !q.plan.blocks.isEmpty(),"El diseño no tiene bloques.");
      check(!Files.exists(engine.dir.resolve("pending")),"Usá /obra recuperar");
-     engine.validatePlan(q.plan);
+     engine.validatePlan(q.plan);WallArchive.replaceDraft(engine,null);
      Engine.save(engine.box.resolve("plan.json"),q.plan);
      op="ver";
     }

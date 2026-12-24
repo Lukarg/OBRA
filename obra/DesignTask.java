@@ -13,10 +13,10 @@ final class DesignTask {
   Process p=process;
   if(p!=null)p.destroy();
  }
- Client.Result run(String json,Consumer<String> report)throws Exception{
+ Workshop.Result run(String json,Consumer<String> report)throws Exception{
   Path tmp=Files.createTempFile("obra-job",".json");
   try{
-   ProcessBuilder b=new ProcessBuilder("python3",Client.ROOT.resolve("pedir.py").toString());
+   ProcessBuilder b=new ProcessBuilder("python3",Workshop.ROOT.resolve("pedir.py").toString());
    b.environment().put("OBRA_STATUS","1");
    process=b.redirectOutput(tmp.toFile()).start();
    if(paused){process.destroy();throw new InterruptedException();}
@@ -27,7 +27,7 @@ final class DesignTask {
      if(line.startsWith("OBRA ")&&line.length()<110)report.accept(line.substring(5));
     }
    }
-   Client.Result r=new Client.Result();r.code=process.waitFor();
+   Workshop.Result r=new Workshop.Result();r.code=process.waitFor();
    if(Files.size(tmp)>20000000)throw new IOException();
    r.body=new String(Files.readAllBytes(tmp),"UTF-8");return r;
   }finally{

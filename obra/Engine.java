@@ -174,7 +174,7 @@ public class Engine {
   State t=copy(s);
   if("b".equals(op)){
    check(point!=null&&inside(point),"B fuera de zona");
-   check(s.prev==null,"Hay un diseño activo. Iniciá otra selección con A");t.b=point;
+   check(s.prev==null,"Hay un diseño activo. Iniciá otra selección con A");t.b=point;t.hollow=null;
   }
   if(!large(bounds(t)))return false;
   g.extend();capture=new Capture(t);return true;
@@ -282,14 +282,13 @@ public class Engine {
    Nature.validate(to);
    Comparator<String> spatial=Comparator.<String>comparingInt(k->coords.get(k)[0]>>4)
      .thenComparingInt(k->coords.get(k)[2]>>4).thenComparingInt(k->coords.get(k)[1]);
-   Comparator<String> original=Comparator.<String>comparingInt(k->Nature.rank(value(b,k),value(a,k))).thenComparing(spatial);
-   Comparator<String> target=Comparator.<String>comparingInt(k->Nature.rank(value(a,k),value(b,k))).thenComparing(spatial);
+   Cursor saved=restore&&Files.exists(dir.resolve("progress"))?load(dir.resolve("progress"),Cursor.class):null;
+   // Old journals use the original order. Rebuild the same write set on recovery.
+   Comparator<String> original=Comparator.<String>comparingInt(k->Nature.rank(value(b,k),value(a,k),saved!=null&&saved.soilFirst)).thenComparing(spatial);
+   Comparator<String> target=Comparator.<String>comparingInt(k->Nature.rank(value(a,k),value(b,k),true)).thenComparing(spatial);
    order.sort(restore?original:target);
    limit=order.size();
-   if(restore&&Files.exists(dir.resolve("progress"))){
-    Cursor c=load(dir.resolve("progress"),Cursor.class);
-    if(c.token.equals(b.token))limit=c.limit;
-   }
+   if(saved!=null&&b.token.equals(saved.token))limit=saved.limit;
    if(restore){
     touched=new HashSet<>(order.subList(0,limit));
     order.sort(Comparator.naturalOrder());
@@ -304,7 +303,7 @@ public class Engine {
       +" "+cursor+"/"+order.size()+" · "+((phase*order.size()+cursor)*100/Math.max(1,3*order.size()))+"%";
   }
   void mark(int end)throws IOException{
-   Cursor c=new Cursor();c.token=from.token;c.limit=end;
+   Cursor c=new Cursor();c.token=from.token;c.limit=end;c.soilFirst=true;
    save(dir.resolve("progress"),c);
   }
   boolean step(int max,long nanos)throws IOException{
@@ -320,7 +319,7 @@ public class Engine {
      String k=order.get(i),actual=read(k);
      check(actual.equals(value(from,k))&&(!recovery||touched.contains(k))||
            recovery&&actual.equals(value(to,k)),"Conflicto de agua "+k);
-     Nature.checkCell(to,k,Engine.this,true);
+     Nature.checkCell(to,k,Engine.this,from,true);
     }
    }
    if(phase==1&&!recovery&&end>reserved){mark(end);reserved=end;}
@@ -335,12 +334,26 @@ public class Engine {
      if(!recovery||!actual.equals(b)){
       check(actual.equals(a)&&(!recovery||touched.contains(k)),"Cambio durante edición "+k);
       if(!a.equals(b)){
-       Nature.checkCell(to,k,Engine.this);
+       Nature.checkCell(to,k,Engine.this,from,false);
        int[] p=pos(k);String[] m=b.split(":");
        check(g.write(p[0],p[1],p[2],Integer.parseInt(m[0]),Integer.parseInt(m[1]))&&read(k).equals(b),"Fallo "+k);
       }
      }
-    }else check(actual.equals(b),"Verificación fallida "+k);
+    }else{
+     check(actual.equals(b),"Verificación fallida "+k);
+     // Removing a nearby log sets CHECK_DECAY even on permanent player leaves.
+     // Only correct the volatile bit on our own validated leaves, after every
+     // log has been removed. Never normalize an unrelated species or user tree.
+     if(to.design.containsKey(k)&&(b.startsWith("18:")||b.startsWith("161:"))){
+      int[] p=pos(k);String raw=g.read(p[0],p[1],p[2]);
+      check(stable(raw).equals(b),"Cambio de follaje "+k);
+      if(!raw.equals(b)){
+       String[] m=b.split(":");
+       check(g.write(p[0],p[1],p[2],Integer.parseInt(m[0]),Integer.parseInt(m[1]))&&
+          b.equals(g.read(p[0],p[1],p[2])),"Fallo de follaje "+k);
+      }
+     }
+    }
     cursor++;
    }while(cursor<end&&(filling||System.nanoTime()-start<nanos));
    if(cursor<order.size())return false;
@@ -363,7 +376,7 @@ public class Engine {
    return true;
   }
  }
- static class Cursor {String token;int limit;}
+ static class Cursor {String token;int limit;boolean soilFirst;}
  void change(State from,State to,boolean recovery,boolean preview)throws IOException{
   if(preview){
    validate(from);validate(to);

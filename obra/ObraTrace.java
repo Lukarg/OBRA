@@ -1,0 +1,26 @@
+package obra;
+
+
+/** Fixed vocabulary and numbers only. Never log packets, model output, player names or paths. */
+final class ObraTrace {
+ private static void write(String message){System.out.println("[OBRA2] "+message);}
+ static void loaded(){write("event=ready version="+Obra.VERSION+" protocol=2");}
+ static void failure(String where,Throwable cause){
+  int line=-1;
+  for(StackTraceElement f:cause.getStackTrace())if(f.getClassName().startsWith("obra.")){line=f.getLineNumber();break;}
+  write("event=error stage="+where+" class="+cause.getClass().getSimpleName()+" line="+line);
+ }
+ static void bridge(int code,boolean local,boolean fallback,long ms){
+  write("event=bridge exit="+code+" local="+local+" fallback="+fallback+" ms="+ms);
+ }
+ static void finished(WallJob j,Wire.Data r,long start,int ticks){
+  String stats="";
+  if(r.brief!=null){
+   WallBrief b=r.brief;
+   stats=" columns="+b.scanned+" total="+b.total+" unknown="+b.unknown+" edges="+b.length+" panels="+b.panels;
+  }else if(r.ghost!=null)stats=" view_chars="+r.ghost.length();
+  else if(j.batch!=null)stats=" changes="+j.batch.data.h.changed+" reverted="+j.batch.recovery;
+  write("event=wall op="+j.op+" dim="+j.e.dim+" ticks="+ticks+" ms="+((System.nanoTime()-start)/1000000L)+
+    " result="+(r.error?"cancel":"ok")+stats);
+ }
+}

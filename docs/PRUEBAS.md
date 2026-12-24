@@ -1,25 +1,46 @@
 # Evidencia de pruebas de OBRA 2.0
 
-Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron 24 grupos con el JAR 2.0.1. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
-| WorldServer real 1.12.2 en proceso | Lectura directa de un chunk, aire, piedra y cofre protegido. Captura, transporte Netty, puente Python, vista y confirmación de 14.721 cambios. Repintado de 3.443 posiciones, ajuste con la mira de 316 y tres deshacer |
+| Forge, canal y Taller | Jugador creativo de prueba, hacha, A y B, chat sin estado en memoria, puente, agua Y=90 y desnivel hasta Y=96. 16.223 cambios, 1.605 al invertir color, 326 en un paño. Verificación del cofre y de 589.824 estados en cada deshacer |
+| Control de sesión | Consultar estado conserva la vista. Editar el texto, usar otra dimensión o enviar otra revisión impide confirmar. Volver a marcar las esquinas al revés recupera la obra. Reemplazo de borrador, pausa, desconexión parcial y recuperación |
+| Casa y estanque | 1.587 bloques, girar 90°, dos deshacer y comparación de ID y metadatos sin normalizar. La prueba cubre el estanque sobre hojas, la tierra bajo plantas y el indicador de descomposición que cambia al retirar un tronco |
+| Forge con diámetro 300 | Corte circular de 4.099.904 bloques, 18.312 columnas leídas de 110.224. Una respuesta simulada para todo el muro, 2.179 caracteres de texto de entrada. 122.960 bloques y 24.125 repintados con la revisión local |
+| Forge con cuadrado de 512 | Corte de 15.204.352 bloques, 43.388 columnas leídas de 295.936. Perfil industrial local con 250.328 posiciones y 45.621 repintadas |
+| Forge con Nether | Mundo secundario de dimensión −1, máscara de 32 × 32. 119.808 bloques de excavación, 27.663 de pared. Control de las 131.072 posiciones entre Y=0 y Y=127 tras deshacer. La superficie no recibió un proyecto |
+| WorldServer 1.12.2 en proceso sin el canal de Forge | Lectura directa de un chunk, aire, piedra y cofre protegido. Captura, transporte Netty, puente Python, vista y confirmación de 14.721 cambios. Repintado de 3.443 posiciones, ajuste con la mira de 316 y tres deshacer |
 | Contorno irregular del mundo anterior | 20.175 columnas interiores, piso Y=6, agua y corona Y=62, pico Y=76, 36 paños y 18 estados. La captura antigua no cubría todo el margen nuevo, por lo que se omitieron posiciones exteriores sin información |
 | Migración en copia | 66.923 posiciones antiguas. La propuesta devuelve 27.202 posiciones al terreno y reconstruye el perfil. Sin escribir en el mundo del usuario |
 | Círculo de radio 150 | 70.688 columnas interiores y 50 paños. También se probaron cuadrado, rombo, hexágono y triángulo |
 | 512 × 512 en memoria | 266.055 cambios. Conflicto antes de escribir, corte durante aplicación, reinicio, recuperación, corte al confirmar y fallo en mitad de deshacer |
 | 512 × 512 hasta Y=255 | 977.965 cambios compilados, centro libre, exclusiones y vista comprimida de 166.412 caracteres. Ensayo adicional de fragmentación y rechazo de paquetes desordenados |
 | Nether sintético | Y=6–122, protección de techo, piso, cofre, redstone y bedrock. Rechazo de Y=123 y de paleta estricta sin tapa |
-| Modelo simulado | Una solicitud y siete ajustes locales. Respuesta inválida, ejecutable ausente, foto, datos numéricos y verificación de que no se registran datos sensibles |
+| Modelo simulado | Una solicitud, siete ajustes locales simples y dos combinados. Respuesta inválida, ejecutable ausente, foto, datos numéricos y verificación de que no se registran datos sensibles |
 | Medición comparativa | Para la misma captura y el mismo pedido, el cuerpo de texto de la ruta anterior de murallas tenía 21.842 caracteres. El nuevo tiene 2.161. Reducción del 90,1 % en ese ejemplo. No mide tokens facturados, esquema, foto ni calidad real del modelo |
 | Regresión del Taller | 50 edificios en 256 × 256 con 83.878 bloques y deshacer. Hacha, paleta, colocación de estados, HUD simulado, selección, campos de texto, fotos, geometrías y excavación |
 
 La prueba de arranque dedicado cargó Forge 14.23.5.2859. El entorno de ejecución denegó la creación de sockets. No hubo conexión a localhost, inicio de sesión en ChatGPT ni prueba en Windows 10. La prueba en proceso no mide latencia de red ni FPS.
 
+## Cómo repetir la prueba en proceso
+
+`bash build.sh` prepara el JAR. Los cuatro casos siguientes necesitan una instalación local del servidor de pruebas en `server/` o en el directorio absoluto indicado por `OBRA_FORGE`. Debe contener `forge.jar`, el servidor vanilla 1.12.2 y las bibliotecas instaladas por Forge con LaunchWrapper 1.12 y Log4j 2.17.1. Si no encuentra esa instalación, el verificador anuncia la omisión. El cliente se localiza mediante `PRISM`.
+
+| Desde la raíz | Escenario |
+|---|---|
+| `bash forge-lab.sh` | Desnivel, agua, cofre, revisiones, recuperación, casa y giro |
+| `bash forge-lab.sh -1` | Nether con piso y techo protegidos |
+| `bash forge-lab.sh 300` | Círculo de radio 150 y cliente de Codex simulado |
+| `bash forge-lab.sh 512` | Excavación y paredes del cuadrado grande |
+
+El laboratorio levanta el cargador de Forge y el JAR de producción con dos canales Netty en memoria, un jugador de prueba, mundos temporales y un directorio de usuario aislado. El controlador del Taller ejecuta `pedir.py`. Un adaptador sustituye el teclado y la ventana. Se entregan eventos de tick al mod sin esperar los 50 ms de una partida normal ni simular el paso completo del mundo. Las mediciones de tiempo no predicen la espera en juego. Los casos grandes vuelven a comprobar todo el volumen excavado después de retirar las dos revisiones. Deshacer la pared deja el hueco vacío. Vaciar sigue siendo irreversible.
+
+La verificación de captura parcial compara los mismos planes con y sin lectura de la franja en seis contornos, incluyendo la captura privada si existe. Los números de columnas varían con la mira y la extensión de la zona.
+
 ## Galería reproducible
 
-Son vistas generadas por el renderer del cliente en modo sin pantalla con el mismo círculo sintético de 128 bloques. Compará el remate de cada pilar, el peso de la base y el ritmo de los motivos.
+Usá `bash galeria.sh` para regenerar los ocho perfiles de este círculo sintético de 128 bloques. Las vistas se calculan con el renderizador del cliente sin pantalla. Los planos de integración quedan en `build/vistas` y pueden compararse en [la galería](galeria.html#ensayos). Compará el remate de cada pilar, el peso de la base y el ritmo de los motivos.
 
 | Clásico | Gótico |
 |---|---|

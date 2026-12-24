@@ -4,6 +4,10 @@ from pathlib import Path
 from collections import Counter
 ROOT=Path.home()/'.local/share/obra2'
 FIELDS=('input_tokens','cached_input_tokens','output_tokens','reasoning_output_tokens')
+def client_env():
+    # This integration uses a ChatGPT account. Do not silently bill API credentials from Prism.
+    return {k:v for k,v in os.environ.items()
+            if k not in {'OPENAI_API_KEY','CODEX_API_KEY','OPENAI_BASE_URL','OPENAI_ORG_ID','OPENAI_PROJECT_ID'}}
 class Usage:
     def __init__(self):
         self.total=Counter()
@@ -14,7 +18,7 @@ class Usage:
         self.total['chars']+=len(data)
         try:
             result=subprocess.run([*cmd[:2],'--json',*cmd[2:]],input=data.encode(),timeout=timeout,
-                                  cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+                                  cwd=cwd,env=client_env(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             for line in result.stdout.splitlines():
                 try:event=json.loads(line)
                 except (ValueError,UnicodeError):continue
