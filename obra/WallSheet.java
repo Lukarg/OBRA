@@ -76,7 +76,8 @@ final class WallSheet {
  }
  void map(){
   g.setColor(new Color(0x1b2936));g.fillRect(672,32,318,304);
-  double f=Math.min(307./a.w,293./a.h);
+  // Keep the bottom 32 px for the legend, even for a full 512-block square.
+  double f=Math.min(306./a.w,260./a.h);
   for(int pass=0;pass<2;pass++)for(int i=0;i<v.cols.length;i++)if(v.cols[i]!=null){
    int y=255;while(y>=0&&v.get(i,y)==0)y--;if(y<0)continue;
    int code=v.get(i,y),t=type(code);
@@ -84,7 +85,7 @@ final class WallSheet {
    if((pass==0)!=cut)continue;
    g.setColor(t==CONFLICT?Color.RED:t==SELECTED?Color.WHITE:cut?GOLD:MINT);
    int size=Math.max(2,(int)Math.ceil(f));
-   g.fillRect(831+(int)((i%a.w-a.w*.5)*f),184+(int)((i/a.w-a.h*.5)*f),size,size);
+   g.fillRect(831+(int)((i%a.w-a.w*.5)*f),169+(int)((i/a.w-a.h*.5)*f),size,size);
   }
   g.setFont(new Font(Font.SANS_SERIF,Font.PLAIN,16));g.setColor(GOLD);g.drawString("Ámbar · terreno y retiros",682,327);
  }
