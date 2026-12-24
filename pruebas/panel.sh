@@ -89,7 +89,7 @@ class Icons{static String draw(Palette.Entry e,int x,int y){Gui.func_73734_a(x+1
 class Client{final Tools tools=new Tools();Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
  MC mc=new MC();Wire.Data site=new Wire.Data();HudPosition hud=new HudPosition();
  long now(){return 1;}boolean busy(){return false;}boolean editing(){return false;}
- Hold hold;String order="";void take(Hold h){hold=h;}int[] target(){return new int[]{4,64,4};}List<String> shelf(){return Arrays.asList("Casa del lago.schematic","torre vieja muy larga con un nombre que no entra.litematic","c.schematic","d.schematic","e.schematic");}void place(String f){last=f;}void camera(){last="camara";}float yaw(){return 0;}String seen(){return "98:0";}
+ Hold hold;String order="";void take(Hold h){hold=h;}int[] target(){return new int[]{4,64,4};}List<String> shelf(){return Arrays.asList("Casa del lago.schematic","torre vieja muy larga con un nombre que no entra.litematic","c.schematic","d.schematic","e.schematic");}void place(String f){last=f;}void camera(){last="camara";}float yaw(){return 0;}int[] feet(){return new int[]{0,64,0};}String seen(){return "98:0";}
  void edit(String s){order=s;last="editar";}
  String usage="",info="",analysis="",model="",op="",text="",review,preview,piece,last="";
  Profile account=new Profile();boolean loading,pinned,paused,running;int percent;
@@ -163,8 +163,13 @@ class PanelTest{
    click(p,"casa");click(p,"Rueda");check(c.hold.piece.equals("casa"));
    click(p,"Formas");click(p,"Cúpula");click(p,"Hueca");draw(p,"formas");click(p,"Colocar con la mano");
    check(c.hold.order(c.target()).startsWith("forma cupula ")&&c.hold.order(c.target()).endsWith(" 7 7 1 4 64 4"));
+   click(p,"Texto");c.last="";draw(p,"cartelvacio");for(Panel.Hit h:p.hits)check(!h.title.equals("Colocar con la mano"));for(char ch:"Ñandú z\u00a7".toCharArray())p.func_73869_a(ch,ch=='z'?44:30);
+   check(p.t.sign.equals("ÑANDU_Z")&&c.last.isEmpty());p.func_73869_a('\b',14);check(p.t.sign.equals("ÑANDU_"));draw(p,"texto");click(p,"Colocar con la mano");
+   check(c.hold.order(c.target()).startsWith("texto ")&&c.hold.order(c.target()).endsWith(" 1 0 ÑANDU_ 4 64 4"));p.t.sign="CARTEL_MUY_LARGO_PARA_LA_ENTRADA_AL_PUE";draw(p,"textolargo");click(p,"Caja");
    click(p,"Archivos");draw(p,"archivos");click(p,"Casa del lago.schematic");check(c.last.equals("Casa del lago.schematic"));click(p,"Guardar casa");check(c.order.equals("guardar casa"));
    click(p,"Terreno");click(p,"Suavizar");draw(p,"terreno");click(p,"Tomar el pincel");check(c.hold.stroke(c.target(),9).equals("pincel suavizar 6 5 4 64 4 "+c.hold.block+" 9"));
+   click(p,"Espejo: no");click(p,"Espejo: este-oeste");draw(p,"espejo");click(p,"Tomar el pincel");check(c.hold.stroke(c.target(),9).endsWith(" 9 2 0 0"));
+   click(p,"Espejo: norte-sur");click(p,"Espejo: los dos");check(p.t.mirror==0);
    c.site.canUndo=true;c.last="";click(p,"Deshacer");check(c.last.equals("deshacer"));c.last="";p.func_73869_a('z',44);check(c.last.equals("deshacer"));
    check(new Panel(c).tab==Panel.LAND);click(p,"Piezas");
    click(p,"Selección");draw(p,"seleccion");click(p,"Cambiar 98:0 por ese");check(c.order.startsWith("cambiar casa 98:0 "));

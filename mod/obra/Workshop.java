@@ -82,6 +82,8 @@ abstract class Workshop extends Obra.Proxy {
  abstract void take(Hold h);
  abstract int[] target();
  abstract float yaw();
+ /** Block where the player stands, or null. */
+ abstract int[] feet();
  /** One message is enough, so the drag ends there. */
  abstract void brushFailed();
  /** Material under the crosshair, as id:meta. */

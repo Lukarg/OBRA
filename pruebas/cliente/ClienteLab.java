@@ -62,6 +62,8 @@ public class ClienteLab {
    case "tomar":c().take(Hold.brush(Integer.parseInt(n[0]),Integer.parseInt(n[1]),Integer.parseInt(n[2]),n[3]));wait=4;break;
    case "forma":c().take(Hold.shape(Integer.parseInt(n[0]),n[3],Integer.parseInt(n[1]),Integer.parseInt(n[2]),true));wait=12;break;
    case "apretar":{int[] at=c().target();c().far=at==null?12:10;c().stroke=c().now();c().painting=true;hasta=Integer.parseInt(n[0]);giro=n.length>1?Float.parseFloat(n[1]):0;break;}
+   case "cartel":{Hold h=Hold.shape(8,n[1],Integer.parseInt(n[0]),1,false);h.sign=Editor.sign(n[2].replace("_"," "));c().take(h);wait=12;break;}
+   case "espejo":c().hold.mirror=Integer.parseInt(v);c().hold.center=c().feet();break;
    case "limpio":mc.field_71474_y.field_74319_N^=true;break;
    case "camara":c().camera();wait=6;break;
    case "tecla":net.minecraft.client.settings.KeyBinding.func_74510_a(Integer.parseInt(n[0]),true);apretada=Integer.parseInt(n[0]);wait=Integer.parseInt(n[1]);break;

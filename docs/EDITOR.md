@@ -32,7 +32,9 @@ OBRA es MIT y público. **No se descompila ni se copia código, texturas ni text
 | Bosques | esparcir | sí | **sí**, a mano y con la orden `arbol` | `Brush.trees`, `paisaje.py` |
 | Cámara libre | sí | noclip | **sí**, tecla G | `Camera.java` |
 | Guardar y cargar `.schematic` | sí | sí | **sí**, y lee `.litematic` | `Schematic.java` |
-| Alcance largo, colocar en el aire, reemplazar al clic | no figura | sí | no | servidor, con permiso |
+| Colocar en el aire y reemplazar al clic | sin comprobar | sí | **sí**, Lápiz y Reemplazar con radio 1 | `Brush.ball` |
+| Espejo en vivo | sin comprobar | sí, como «Mirror & Array» | **sí**, en todos los pinceles | `Hold.places`, `Brush.paint` |
+| Texto con bloques | sin comprobar | no figura | **sí**, letras propias de 5×7 | `Editor.text` |
 
 ## Lo que OBRA suma
 
@@ -52,7 +54,8 @@ Cada paso se puede usar solo y se sube cuando pasa `verificar.sh`.
 6. ~~Pinceles de terreno.~~ Hecho en 2.3.0.
 7. ~~Cámara libre.~~ Hecho en 2.3.0.
 8. ~~Copiar y pegar a mano, líneas, muros, bosque, reemplazar, derretir y cuentagotas.~~ Hecho en 2.4.0. Un camino se hace con Pintar.
-9. **Constructor rápido.** Colocar en el aire un solo bloque, simetría en vivo y texto.
+9. ~~Colocar en el aire, espejo en vivo y texto.~~ Hecho en 2.6.0.
+10. **Archivos completos.** Puertas, redstone y cofres vacíos en `.schematic` y `.litematic`.
 
 ## Reglas para cada herramienta
 

@@ -63,6 +63,12 @@ final class Panel extends Widgets {
    return;
   }
   if(code==1){if(project)release();else close();return;}
+  if(tab==PIECES&&t.mode==1&&t.shape==8){
+   if(code==14)t.sign=t.sign.isEmpty()?"":t.sign.substring(0,t.sign.length()-1);
+   else if(func_175279_e(code))t.sign=Editor.sign(t.sign+GuiScreen.func_146277_j());
+   else if(code!=28)t.sign=Editor.sign(t.sign+ch);
+   return;
+  }
   if(!writing()){
    if(!c.busy()&&code==44&&c.site.canUndo)c.send("deshacer");
    if(!c.busy()&&code==21&&c.site.canRedo)c.send("rehacer");
@@ -587,14 +593,22 @@ final class Panel extends Widgets {
  }
  void shapes(boolean free){
   String[] names=Hold.NAMES;int third=(inner-4)/3;
-  for(int i=0;i<8;i++){final int k=i;button(names[i],left+(third+2)*(i%3),48+i/3*19,i%3==2?inner-2*third-4:third,i==t.shape?CHOSEN:PLAIN,true,"",()->t.shape=k);}
+  for(int i=0;i<9;i++){final int k=i;button(names[i],left+(third+2)*(i%3),48+i/3*19,i%3==2?inner-2*third-4:third,i==t.shape?CHOSEN:PLAIN,true,"",()->t.shape=k);}
   int half=(inner-4)/2;
-  boolean line=t.shape>5;
+  boolean line=t.shape==6||t.shape==7;if(t.shape==8){sign(free,half);return;}
   stepper((line?"Grosor "+Math.min(16,t.thick):"Ancho "+t.across),left,107,half,true,"También con la rueda · Shift de a 16",d->{if(line)t.thick=Math.max(1,Math.min(16,t.thick+d));else t.across=Math.max(1,Math.min(128,t.across+d));});
   stepper("Alto "+(t.shape==1?t.across:t.tall),left+half+4,107,inner-half-4,t.shape!=1&&t.shape!=6,"También con la rueda · Shift de a 16",d->t.tall=Math.max(1,Math.min(128,t.tall+d)));
   swatch(left,128,half);if(!line)toggle("Hueca",left+half+8,131,inner-half-8,t.hollow,true,"Sólo la cáscara, de un bloque",()->t.hollow=!t.hollow);
   button(line?"Trazar con la mano":"Colocar con la mano",left,150,inner,MAIN,free,line?"Un clic derecho empieza, otro termina y sigue desde ahí":"La forma sigue a la mira · Clic derecho la coloca",
    ()->c.take(Hold.shape(t.shape,material().key,line?t.thick:t.across,t.shape==1?t.across:t.tall,t.hollow)));
+ }
+ void sign(boolean free,int half){
+  well(x+left,y+107,inner,18,ACCENT);
+  String s=t.sign.replace('_',' ');int from=0;while(wide(s.substring(from))>inner-14)from++;
+  if(s.isEmpty())label("Escribí el texto",left+6,112,inner-12,SOFT);else label(s.substring(from),left+6,112,inner-10,TEXT);
+  if(c.now()/500%2==0)rect(x+left+6+wide(s.substring(from)),y+111,1,10,ACCENT);
+  swatch(left,128,half);stepper("Tamaño "+t.big,left+half+4,128,inner-half-4,true,"También con la rueda",d->t.big=Math.max(1,Math.min(16,t.big+d)));
+  button("Colocar con la mano",left,150,inner,MAIN,free&&!s.trim().isEmpty(),"Queda de frente a vos · Clic derecho lo coloca",()->{Hold h=Hold.shape(8,material().key,t.big,1,false);h.sign=t.sign;c.take(h);});
  }
  void picking(boolean free){
   int half=(inner-4)/2;int[] look=c.target();boolean aim=free&&look!=null;
@@ -631,8 +645,9 @@ final class Panel extends Widgets {
   for(int i=0;i<12;i++){final int k=i;button(Hold.BRUSHES[i],left+(third+2)*(i%3),28+i/3*19,i%3==2?inner-2*third-4:third,i==t.brush?CHOSEN:PLAIN,true,ABOUT[i],()->t.brush=k);}
   stepper("Radio "+t.radius,left,107,half,true,"También con la rueda",d->t.radius=Math.max(1,Math.min(24,t.radius+d)));
   stepper("Fuerza "+t.power,left+half+4,107,inner-half-4,t.brush<8||t.brush==11,"También con Shift y la rueda",d->t.power=Math.max(1,Math.min(10,t.power+d)));
-  if(t.brush==5||t.brush>6&&t.brush<10)swatch(left,128,half);else label("No hace falta marcar A.",left,133,inner,SOFT);
-  button("Tomar el pincel",left,150,inner,MAIN,free,"Mantené apretado el clic derecho y arrastrá",()->c.take(Hold.brush(t.brush,t.radius,t.power,material().key)));
+  if(t.brush==5||t.brush>6&&t.brush<10)swatch(left,128,half);else label("No hace falta marcar A.",left,133,half,SOFT);
+  button("Espejo: "+new String[]{"no","este-oeste","norte-sur","los dos"}[t.mirror],left+half+4,128,inner-half-4,t.mirror>0?CHOSEN:PLAIN,true,"Repite cada trazo del otro lado de donde estás parado",()->{t.mirror=(t.mirror+1)%4;t.center=c.feet();if(t.center==null)t.mirror=0;});
+  button("Tomar el pincel",left,150,inner,MAIN,free,"Mantené apretado el clic derecho y arrastrá",()->{Hold b=Hold.brush(t.brush,t.radius,t.power,material().key);b.mirror=t.mirror;b.center=t.center;c.take(b);});
   state();
   if(c.editing()||c.site.partial){actions();return;}
   history(left,188,half,free);

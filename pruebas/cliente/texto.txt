@@ -1,0 +1,35 @@
+chat /time set 6000
+chat /gamerule doDaylightCycle false
+chat /gamerule doMobSpawning false
+chat /tp 0 12 -45 0 5
+volar
+esperar 60
+cartel 1 98:0 CASA_DE_ÑANDÚ
+mirar 0 14
+esperar 20
+foto t1
+soltar
+cartel 1 251:14 OBRA_2.6_¡HOLA!
+esperar 25
+raton 1
+soltar
+esperar 10
+foto t2
+mirar 60 45
+tomar 9 2 5 53:0
+espejo 3
+mirar 20 40
+apretar 25 1.5
+foto t3
+espejo 1
+mirar 150 45
+apretar 10
+foto t4
+raton 0
+obra deshacer
+obra deshacer
+esperar 20
+decir
+panel
+clic Piezas
+foto t5

@@ -30,6 +30,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.6.0: carteles de texto con bloques y espejo en vivo para los pinceles (themortamc)
 - [x] OBRA 2.5.0: tres paletas por estilo, buhardillas, postigos, porche a dos aguas, muralla con contrafuertes y faroles armados (themortamc)
 - [x] OBRA 2.4.0: líneas, muros, pegar, bosque, reemplazar, derretir y cuentagotas (themortamc)
 - [x] OBRA 2.3.0: editar piezas y formas a mano, pinceles de terreno, archivos `.schematic` y `.litematic`, cámara libre, holograma con bloques reales, rehacer y teclas rápidas (themortamc)

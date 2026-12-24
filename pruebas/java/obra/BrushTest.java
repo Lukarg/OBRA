@@ -49,6 +49,13 @@ class BrushTest {
   id++;new Brush(e).paint("pincel cambiar 4 5 30 45 0 98:0 "+id);check("98:0".equals(world.get(k(30,45,0))),"No reemplazó");check(now().size()==wood.size(),"Reemplazar agregó o quitó");
   id++;int sharp=now().size();new Brush(e).paint("pincel lapiz 1 5 -40 90 -40 98:0 "+id);id++;new Brush(e).paint("pincel derretir 4 5 -40 90 -40 98:0 "+id);check(now().size()==sharp,"No derritió");
   for(int kind=0;kind<6;kind++){id++;sharp=now().size();for(int i=0;i<8;i++)new Brush(e).paint("pincel arboles 9 9 "+(-40+kind*16)+" 62 40 "+(kind<4?"17:"+kind:"162:"+(kind-4))+" "+id);check(now().size()>sharp+20,"Especie "+kind);}
+  // Symmetry: one stroke, up to four places, stairs turned as in a mirror, one undo.
+  Map<Long,String> even=now();id++;new Brush(e).paint("pincel lapiz 1 5 -47 90 -45 53:0 "+id+" 3 -40 -40");
+  check("53:0".equals(world.get(k(-47,90,-45)))&&"53:1".equals(world.get(k(-33,90,-45)))&&"53:0".equals(world.get(k(-47,90,-35)))&&"53:1".equals(world.get(k(-33,90,-35))),"Espejo");
+  check(Hold.places(new int[]{5,0,9},3,5,0).size()==2&&Hold.places(new int[]{5,0,9},0,0,0).size()==1,"Lugares repetidos");
+  step(true);Map<Long,String> back=now();back.values().removeIf("0:0"::equals);even.values().removeIf("0:0"::equals);check(back.equals(even),"Deshacer el espejo");
+  Hold b=Hold.brush(9,1,5,"53:0");b.mirror=2;b.center=new int[]{1,2,3};check("pincel lapiz 1 5 7 8 9 53:0 4 2 1 3".equals(b.stroke(new int[]{7,8,9},4)),"Orden con espejo");
+  reject("pincel lapiz 1 5 0 90 0 98:0 9 4 0 0");reject("pincel lapiz 1 5 0 90 0 98:0 9 1");
   reject("pincel subir 25 5 0 60 0 1:0 9");reject("pincel subir 5 5 90 60 0 1:0 9");reject("pincel pintar 5 5 0 60 0 54:0 9");reject("pincel nada 5 5 0 60 0 1:0 9");
   while(new Brush(e).next(true)!=null)step(true);check(start.equals(now()),"Deshacer todo");
   // Strokes made before a revision wait until that revision is undone.

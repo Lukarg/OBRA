@@ -167,7 +167,7 @@ final class InMemoryGame extends Obra.Proxy {
   void drawShape(int[][] c){cells=c;}
   void take(Hold h){hold=h;}
   int[] target(){return null;}
-  float yaw(){return 0;}
+  float yaw(){return 0;}int[] feet(){return new int[]{0,64,0};}
   void brushFailed(){}
   Path files(){return Paths.get("schematics");}
   String resolve(java.util.Map<String,Object> s){return null;}

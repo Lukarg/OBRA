@@ -107,6 +107,22 @@ final class Selection {
    }
   }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
  }
+ /** Where the symmetry axes stand: an upright sheet of thin lines through the center. */
+ static void axes(Minecraft mc,int mirror,int[] c){
+  RenderManager camera=mc.func_175598_ae();
+  GL11.glPushAttrib(GL11.GL_ALL_ATTRIB_BITS);GL11.glPushMatrix();
+  try{
+   GL11.glTranslated(c[0]+.5-camera.field_78730_l,c[1]-camera.field_78731_m,c[2]+.5-camera.field_78728_n);
+   GL11.glDisable(GL11.GL_TEXTURE_2D);GL11.glDisable(GL11.GL_LIGHTING);GL11.glDisable(GL11.GL_FOG);
+   GL11.glEnable(GL11.GL_BLEND);GL11.glBlendFunc(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA);
+   GL11.glLineWidth(2);GL11.glColor4f(.4f,.9f,.75f,.55f);GL11.glBegin(GL11.GL_LINES);
+   for(int axis=1;axis<3;axis++)if((mirror&axis)>0)for(int i=-32;i<=32;i+=4){
+    double u=axis==1?0:i,v=axis==1?i:0;GL11.glVertex3d(u,0,v);GL11.glVertex3d(u,12,v);
+    if(i<32&&i%8==0)for(int h=0;h<=12;h+=4){GL11.glVertex3d(u,h,v);GL11.glVertex3d(axis==1?0:i+8,h,axis==1?i+8:0);}
+   }
+   GL11.glEnd();
+  }finally{GL11.glPopMatrix();GL11.glPopAttrib();}
+ }
  static int floor(Minecraft mc,int x,int y,int z){
   for(int d=0;d<=16;d++)for(int s=-1;s<=1;s+=2){
    int at=y+d*s;if(at<1||at>254)continue;

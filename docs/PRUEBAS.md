@@ -1,6 +1,6 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron todos los grupos con el JAR 2.5.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.6.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|

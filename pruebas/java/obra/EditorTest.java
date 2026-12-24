@@ -104,6 +104,19 @@ class EditorTest {
   for(int i=0;i<5;i++)undo();check(plain.equals(solid()),"Deshacer líneas");
   Hold l=Hold.shape(7,"98:0",2,4,false);check(l.line()&&l.order(new int[]{1,2,3})==null,"Sin inicio");l.from=new int[]{0,60,0};
   l.wheel(1,0,0,false);l.wheel(1,0,0,true);check("linea muro 98:0 3 5 0 60 0 9 60 0".equals(l.order(new int[]{9,60,0}))&&l.order(l.from)==null,"Orden de muro "+l.order(new int[]{9,60,0}));
+  // Signs read left to right for whoever places them, whichever way they look.
+  check("CASA_DE_ÑANDÚ!".replace("Ú","U").equals(Editor.sign("Casa de ñandú!<>")),"Texto "+Editor.sign("Casa de ñandú!<>"));
+  check(Editor.FONT.length()==Editor.LETTERS.length()*7,"Letras incompletas");
+  for(int way=0;way<4;way++){
+   apply("texto 98:0 2 "+way+" L 20 60 -20");Set<String> sign=piece("texto_1");int[] ahead=Hold.ahead(way),right=Hold.cross(ahead),box2=Bounds.of(sign);
+   check(sign.size()==(7+4)*4&&box2[1]==61&&box2[4]==74,"Letra "+sign.size()+" "+Arrays.toString(box2));
+   // The upright of an L is on the left.
+   Map<Integer,Integer> n=new TreeMap<>();for(String k:sign){int[] q=Engine.pos(k);n.merge((q[0]-20)*right[0]+(q[2]+20)*right[2],1,Integer::sum);}
+   check(n.values().iterator().next()==14,"Letra al revés "+way+" "+n);undo();
+  }
+  reject("texto 98:0 1 0 hola 40 60 40","texto");reject("texto 54:0 1 0 HOLA 40 60 40","material");reject("texto 98:0 1 0 ___ 40 60 40","texto");
+  Hold w=Hold.shape(8,"98:0",1,1,false);check(w.order(new int[]{1,2,3})==null,"Texto vacío");w.sign="HOLA";w.facing=2;w.wheel(1,0,0,false);
+  check("texto 98:0 2 2 HOLA 1 2 3".equals(w.order(new int[]{1,2,3}))&&!w.line(),"Orden de texto");
   Hold h=Hold.move("torre");check(h.order(null)==null,"Sin mover");
   h.wheel(2,0,0,false);h.wheel(1,90,0,false);h.wheel(-1,0,80,false);check("mover torre -1 1 2".equals(h.order(null)),"Rueda "+h.order(null));
   System.out.println("PASS editor · "+states+" estados iguales al puente, mover, girar, espejar, copiar, tomar del mundo, formas, líneas, muros, pegar, límites y deshacer");

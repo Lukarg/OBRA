@@ -129,6 +129,7 @@ public final class Client extends Workshop {
  }
  String waiting;long still;
  @Override void brushFailed(){painting=false;}
+ @Override int[] feet(){return mc.field_71439_g==null?null:new int[]{(int)Math.floor(mc.field_71439_g.field_70165_t),(int)Math.floor(mc.field_71439_g.field_70163_u),(int)Math.floor(mc.field_71439_g.field_70161_v)};}
  @Override float yaw(){return mc.field_71439_g==null?0:mc.field_71439_g.field_70177_z;}
  @Override String seen(){
   int[] t=target();if(t==null)return null;
@@ -197,7 +198,7 @@ public final class Client extends Workshop {
    int[] at=painting&&!busy()&&now()-lastEdit>70?aim():null;
    if(at!=null){lastEdit=now();order=hold.stroke(at,stroke);send("pincel");}
   }else if(hold!=null&&mc.field_71462_r==null&&!busy()&&now()-lastEdit>250){
-   String next=hold.order(target());
+   hold.facing=Hold.side(mc.field_71439_g.field_70177_z);String next=hold.order(target());
    // While the aim still moves, asking would only pile up previews. A big file waits longer.
    if(!Objects.equals(next,waiting)){waiting=next;still=now();}
    if(next!=null&&!next.equals(sent)&&now()-still>(hold.count>8000?300:60)){sent=next;lastEdit=now();edit(next);}
@@ -215,7 +216,7 @@ public final class Client extends Workshop {
  }
  @SubscribeEvent public void selection(RenderWorldLastEvent e){
   if(enabled&&selected[8]==0&&!wantScreen&&session==mc.func_147114_u()){Selection.draw(mc,site,showDig?dig:null);if(ghost!=null&&review!=null&&!showDig&&site.dim==dimension)ghost.draw(mc);
-   if(hold!=null&&hold.brush>=0){int[] at=aim();if(at!=null)Selection.ring(mc,at,hold.w,hold.ball());}
+   if(hold!=null&&hold.brush>=0){int[] at=aim();int[] m=hold.center;if(hold.mirror>0)Selection.axes(mc,hold.mirror,m);if(at!=null)for(int[] p:Hold.places(at,hold.mirror,m==null?0:m[0],m==null?0:m[2]))Selection.ring(mc,p,hold.w,hold.ball());}
    if(shape!=null&&(review!=null||hold!=null)&&!showDig&&site.dim==dimension)
     shape.draw(mc,hold==null||hold.piece==null?null:Hold.toward(mc.field_71439_g.field_70177_z,mc.field_71439_g.field_70125_A));}
  }

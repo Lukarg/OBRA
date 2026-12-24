@@ -38,10 +38,10 @@ final class Brush {
   e=engine;dir=e.dir.resolve("pinceles");tag=e.s==null||e.s.prev==null?"-":e.s.prev;
  }
 
- /** pincel HERRAMIENTA radio fuerza x y z bloque trazo */
+ /** pincel HERRAMIENTA radio fuerza x y z bloque trazo [simetría x z] */
  int paint(String order)throws IOException{
   String[] a=order==null?new String[0]:order.split(" ");
-  check(a.length==9&&a[0].equals("pincel")&&a[8].matches("[0-9]{1,18}"),"Orden de pincel inválida");
+  check((a.length==9||a.length==12&&a[9].matches("[1-3]")&&a[10].matches("-?[0-9]{1,8}")&&a[11].matches("-?[0-9]{1,8}"))&&a[0].equals("pincel")&&a[8].matches("[0-9]{1,18}"),"Orden de pincel inválida");
   int tool=Arrays.asList(TOOLS).indexOf(a[1]);check(tool>=0,"Pincel desconocido");
   for(int i=2;i<7;i++)check(a[i].matches("-?[0-9]{1,8}"),"Orden de pincel inválida");
   radius=Integer.parseInt(a[2]);power=Integer.parseInt(a[3]);cx=Integer.parseInt(a[4]);cy=Integer.parseInt(a[5]);cz=Integer.parseInt(a[6]);block=a[7];
@@ -51,9 +51,20 @@ final class Brush {
   check((material(block)||tool<9&&GROUND.contains(block))&&!Nature.bed(block)&&!"9:0".equals(block),"Ese material no sirve para el pincel");
   drag=drags.get(e.dir);
   if(drag==null||!drag.id.equals(a[8])){drag=new Drag();drag.id=a[8];drags.put(e.dir,drag);}
-  if(tool<5)shape(tool);else if(tool==5)cover();else if(tool==6)plant();else if(tool==7)trees();else if(tool==11)melt();else ball(tool);
+  if(a.length==9){run(tool);}
+  else{
+   String first=block;
+   for(int[] p:Hold.places(new int[]{cx,cy,cz},Integer.parseInt(a[9]),Integer.parseInt(a[10]),Integer.parseInt(a[11]))){
+    if(!e.inside(new int[]{p[0],p[1],p[2]}))continue;
+    cx=p[0];cz=p[2];block=first;if((p[3]&1)>0)block=Editor.transform(block,'x');if((p[3]&2)>0)block=Editor.transform(block,'z');
+    run(tool);
+   }
+  }
   if(cells.isEmpty())return 0;
   write();return cells.size();
+ }
+ void run(int tool)throws IOException{
+  if(tool<5)shape(tool);else if(tool==5)cover();else if(tool==6)plant();else if(tool==7)trees();else if(tool==11)melt();else ball(tool);
  }
  String read(int x,int y,int z){
   String k=key(x,y,z),v=now.get(k);if(v==null){v=e.inside(new int[]{x,y,z})?stable(e.g.read(x,y,z)):"?";now.put(k,v);}return v;

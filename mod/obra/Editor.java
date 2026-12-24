@@ -67,7 +67,7 @@ final class Editor {
  /** Orders that can open a project by themselves, with A where the player aims. */
  static int[] opening(String order){
   String[] a=order==null?new String[0]:order.trim().split(" +");
-  if(a.length<4||!Arrays.asList("forma","pegar","linea").contains(a[0]))return null;
+  if(a.length<4||!Arrays.asList("forma","pegar","linea","texto").contains(a[0]))return null;
   int[] p=new int[3];
   for(int i=0;i<3;i++){String v=a[a.length-3+i];check(v.matches("-?[0-9]{1,8}"),"Orden inválida");p[i]=Integer.parseInt(v);}
   return p;
@@ -110,6 +110,7 @@ final class Editor {
    case "forma":shape();break;
    case "pegar":case "estampar":paste();break;
    case "linea":line();break;
+   case "texto":text();break;
    default:throw new IllegalArgumentException("Orden desconocida: "+op);
   }
   check(!blocks.equals(s.design),"Ese cambio no modifica nada");
@@ -219,6 +220,29 @@ final class Editor {
       &&filled(kind,w,h,x,y,z-1)&&filled(kind,w,h,x,y,z+1))continue;
    check(blocks.size()<MAX,"Supera los "+MAX+" bloques");
    put(new int[]{look[0]+low+x,look[1]+1+y,look[2]+low+z},a[1],label);
+  }
+ }
+ /** 5x7 letters, drawn for OBRA. Each one is seven rows of five bits in base 32. */
+ static final String LETTERS="ABCDEFGHIJKLMNOPQRSTUVWXYZÑ0123456789.,!?:-+/&¿¡",
+  FONT="ehhvhhhuhhuhhuehgggheuhhhhhuvgguggvvggugggehgnhhehhhvhhhe44444e72222ichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gve0hpljhehjlphe4c4444eeh1248vv2421he26aiv22vgu11he68guhhev124888ehhehheehhf12c00000cc00006484444404eh124040cc0cc0000v000044v44011248ggcik8lid4048ghe4044444";
+ /** What a sign can show: capitals, no accents, underscores for spaces. */
+ static String sign(String raw){
+  String s=java.text.Normalizer.normalize(raw.toUpperCase(Locale.ROOT).replace("\u00d1","\u0001"),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").replace("\u0001","\u00d1").replace(' ','_');
+  StringBuilder out=new StringBuilder();for(char ch:s.toCharArray())if(out.length()<40&&(ch=='_'||LETTERS.indexOf(ch)>=0))out.append(ch);return out.toString();
+ }
+ /** texto BLOQUE tamaño hacia(0 sur|1 oeste|2 norte|3 este) TEXTO x y z: stands on that block, read by who looks that way. */
+ void text(){
+  size(7);check(material(a[0])&&!Nature.sensitive(a[0])&&!Nature.bed(a[0]),"Ese material no sirve para un texto");
+  int size=number(1,1,16),way=number(2,0,3);int[] at=target(4);String s=a[3],label=fresh("texto");
+  check(s.equals(sign(s))&&!s.replace("_","").isEmpty(),"Ese texto no se puede escribir");
+  int[] right=Hold.cross(Hold.ahead(way));int left=-(s.length()*6-1)*size/2;
+  for(int i=0;i<s.length();i++){
+   int g=LETTERS.indexOf(s.charAt(i));if(g<0)continue;
+   for(int row=0;row<7*size;row++)for(int col=0;col<5*size;col++){
+    if((Character.digit(FONT.charAt(g*7+row/size),32)>>4-col/size&1)==0)continue;
+    int u=left+i*6*size+col;check(blocks.size()<MAX,"Supera los "+MAX+" bloques");
+    put(new int[]{at[0]+right[0]*u,at[1]+7*size-row,at[2]+right[2]*u},a[0],label);
+   }
   }
  }
  static boolean filled(int kind,int w,int h,int x,int y,int z){
