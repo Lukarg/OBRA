@@ -97,3 +97,19 @@ else:
             return dict(ops=['box techo 0 2 0 2 2 2 5:0'],done=True,next='')
         assert len(etapas.run(resume,complete,lambda:None)['blocks'])==18
         print('PASS timeout, reintento único y reanudación sin repetir etapa 1')
+    # One ornament inside the dirt costs one short fix. If it still does not fit it is left out, never the building.
+    from copy import deepcopy
+    for name,answer,expected,extra in (('arregla','box koi 4 1 4 4 1 4 5:0',[],1),('omite','box koi 5 1 5 5 1 5 5:0',['koi'],0)):
+        fish=deepcopy(req);fish['site']['scan']['5,1,5']='3:0'
+        (root/name).mkdir()
+        with patch.object(etapas,'JOBS',root/name):
+            calls=[]
+            def infer(*args,stage):
+                calls.append(stage)
+                if stage.get('arreglo'):
+                    assert len(stage['arreglo'])==1 and 'koi' in stage['arreglo'][0]['orden'] and '3:0' in stage['arreglo'][0]['error']
+                    return dict(ops=[answer],done=True,next='')
+                return dict(ops=['box base 0 1 0 2 1 2 4:0','box koi 5 1 5 5 1 5 5:0'],done=True,next='')
+            plan=etapas.run(fish,infer,lambda:None)
+            assert len(calls)==2 and len(plan['blocks'])==9+extra and plan.get('omitted',[])==expected,(name,len(calls),plan.get('omitted'))
+    print('PASS pieza mal ubicada, arreglo corto u omisión con aviso')

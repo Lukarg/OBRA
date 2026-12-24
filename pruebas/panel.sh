@@ -135,7 +135,7 @@ class PanelTest{
    draw(p,"largo");java.util.List<int[]> lines=p.wrap(c.text,p.textWidth());check(lines.size()>3&&p.first==lines.size()-4);
    int end=p.entry.func_146198_h();p.func_73869_a(' ',200);check(p.entry.func_146198_h()<end);
    StringBuilder all=new StringBuilder();for(int[] l:lines)all.append(c.text,l[0],l[1]);check(all.toString().equals(c.text));
-   c.site.mode="aire";click(p,"Todo seguro");check(c.last.equals("todo"));click(p,"Diseñar");check(c.last.equals(c.text));
+   c.site.mode="aire";click(p,"Se puede cambiar");check(c.last.equals("todo"));click(p,"Diseñar");check(c.last.equals(c.text));
    c.site.count=300;c.last="";click(p,"A");check(c.last.isEmpty());click(p,"?");check(c.last.equals("a"));c.site.count=0;
 
    click(p,"Vaciar");c.last="";click(p,"Vaciar 300 x 300");check(c.last.isEmpty());draw(p,"confirmar");click(p,"¿Seguro? Pulsá otra vez");check(c.last.equals("excTodo"));
@@ -154,11 +154,15 @@ class PanelTest{
    click(p,"Cuenta");click(p,"sonnet");check(c.model.equals("sonnet"));
    click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");
 
-   click(p,"Construir");click(p,"Piezas");draw(p,"sinpiezas");c.site.pieces=new String[]{"torre","techo","casa","establo","huerta","camino","faroles","chimenea"};c.site.count=1200;draw(p,"piezas");
-   click(p,">");click(p,"Editar");check(c.text.equals("@chimenea ")&&!p.project);
+   click(p,"Piezas");draw(p,"sinpiezas");c.site.pieces=new String[]{"torre","techo","casa","establo","huerta","camino","faroles","chimenea"};c.site.count=1200;draw(p,"piezas");
+   click(p,">");click(p,"Editar");check(c.text.equals("@faroles ")&&p.tab==Panel.BUILD);
+   click(p,"Piezas");click(p,"Quitar");check(c.last.equals("pieza")&&c.piece.equals("torre")&&p.tab==Panel.BUILD);
    Gui.texture=javax.imageio.ImageIO.read(new java.io.File("docs/ejemplos/industrial.png"));
-   c.review="review";c.analysis="994 bloques · 13×21×13 · 38 variantes";
-   p.project=true;p.sheet=new ResourceLocation();draw(p,"plano");
+   c.review="review";c.analysis="994 bloques · 13×21×13 · 38 materiales";
+   // Opens by itself once. After closing it, only the button brings it back.
+   java.io.ByteArrayOutputStream png=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(Gui.texture,"png",png);
+   c.preview=Base64.getEncoder().encodeToString(png.toByteArray());draw(p,"plano");check(p.project);
+   click(p,"Volver");draw(p,"revision");check(!p.project);click(p,"Ver plano");check(p.project);draw(p,"plano");
    int cx=p.lens.left+p.lens.width/2,cy=p.lens.top+p.lens.height/2;
    p.func_73864_a(cx,cy,0);p.func_146286_b(cx,cy,0);check(p.lens.level==1);
    int u=p.lens.u;p.func_73864_a(cx,cy,0);p.func_146273_a(cx-32,cy,0,15);p.func_146286_b(cx-32,cy,0);

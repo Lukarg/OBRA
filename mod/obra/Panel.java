@@ -7,11 +7,11 @@ import org.lwjgl.input.Keyboard;
 import net.minecraft.client.gui.*;
 import static obra.Theme.*;
 
-/** The screens. Five sections on the left, one primary action per screen, help and status at the bottom. */
+/** The screens. Six sections on the left, one primary action per screen, help and status at the bottom. */
 final class Panel extends Widgets {
- static final int BUILD=0,DIG=1,MATERIALS=2,ACCOUNT=3,OPTIONS=4,H=228;
- static final String[] TITLES={"Construir","Vaciar","Materiales","Cuenta","Ajustes"};
- static final String[][] ICONS={HAMMER,PICK,BLOCKS,USER,GEAR};
+ static final int BUILD=0,PIECES=1,DIG=2,MATERIALS=3,ACCOUNT=4,OPTIONS=5,H=228;
+ static final String[] TITLES={"Construir","Piezas","Vaciar","Materiales","Cuenta","Ajustes"};
+ static final String[][] ICONS={HAMMER,PENCIL,PICK,BLOCKS,USER,GEAR};
  final Client c;
  GuiTextField entry;
  Photo photo;
@@ -75,7 +75,7 @@ final class Panel extends Widgets {
   else{guard=id;guardEnd=c.now()+4500;c.info=msg;}
  }
  void open(int section){
-  tab=section;c.showDig=section==DIG;guard="";page=blockPage=0;entry.func_146195_b(section==BUILD);
+  tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
  }
  void submit(){
   if(c.busy()||reading||c.site.a==null)return;
@@ -131,7 +131,9 @@ final class Panel extends Widgets {
   rect(0,0,field_146294_l,field_146295_m,0x70100e0b);
   if(positioning){arrange();return;}
   rect(x+3,y+4,w,H,0x70000000);rect(x,y,w,H,BG);
-  if(project){if(sheet!=null)plan();else pieces();return;}
+  // A new proposal opens by itself, once.
+  if(tab==BUILD&&!c.busy()&&c.review!=null&&c.preview!=null&&!c.preview.equals(c.shown))project();
+  if(project){plan();return;}
   int side=left-10;
   rect(x,y,side,H,SIDE);
   if(side>30){icon(HOUSE,x+10,y+9,ACCENT);label("§lOBRA",25,10,side-28,TEXT);}
@@ -145,17 +147,18 @@ final class Panel extends Widgets {
    if(side>30)label(TITLES[i],25,top+6,side-28,i==tab||hover?TEXT:SOFT);
   }
   if(side>30){
-   label(c.site.a==null?"Sin sitio":"Dimensión "+c.site.dim,10,202,side-14,FAINT);
+   label(c.site.a==null?"Sin sitio":place(c.site.dim),10,202,side-14,FAINT);
    if(c.site.a!=null)label(c.site.count+" bloques",10,213,side-14,FAINT);
   }
   label("§l"+TITLES[tab],left,10,inner-30,TEXT);
   int color=key("Cerrar",w-24,6,16,14,PLAIN,true,"Cerrar · Esc",this::close);icon(CLOSE,x+w-20,y+9,color);
-  if(tab==BUILD)build();else if(tab==DIG)dig();else if(tab==MATERIALS)materials();else if(tab==ACCOUNT)account();else options();
-  label(tip.isEmpty()?tab==DIG||c.busy()&&tab>DIG?c.status():"":tip,left,213,inner,tip.isEmpty()?TEXT:SOFT);
+  if(tab==BUILD)build();else if(tab==PIECES)pieces();else if(tab==DIG)dig();else if(tab==MATERIALS)materials();else if(tab==ACCOUNT)account();else options();
+  label(tip.isEmpty()?tab==DIG||c.busy()&&tab!=BUILD?c.status():"":tip,left,213,inner,tip.isEmpty()?TEXT:SOFT);
   if(tab==BUILD&&photo!=null&&mx>=x+w-64&&mx<x+w-14&&my>=y+76&&my<y+112){
    rect(x+left+20,y+4,224,130,ACCENT);rect(x+left+21,y+5,222,128,SIDE);photo(left+26,9,212,119);
   }
  }
+ static String place(int dim){return dim==0?"Mundo normal":dim==-1?"Nether":dim==1?"End":"Dimensión "+dim;}
  /** Working state above the action row, for sections that write to the world. */
  void state(){
   label(c.status(),left,172,inner,c.review!=null?ACCENT:c.busy()?TEXT:SOFT);
@@ -179,12 +182,12 @@ final class Panel extends Widgets {
    button("Recuperar",third,188,last,MAIN,free,"Revertir la aplicación interrumpida",()->c.send("recuperar"));
    return;
   }
-  button(guard.equals("undo")?"¿Deshacer?":"Deshacer",left,188,b,free&&has,"Volver a la revisión anterior",()->protect("undo","Pulsá otra vez para deshacer",()->c.send("deshacer")));
+  button(guard.equals("undo")?"¿Deshacer?":"Deshacer",left,188,b,free&&has,"Volver a como estaba antes del último cambio",()->protect("undo","Pulsá otra vez para deshacer",()->c.send("deshacer")));
   if(c.review!=null&&c.preview!=null)button("Ver plano",second,188,b,free,"Abrir la vista en grande",this::project);
-  else if(c.review!=null||c.site.canReview)button("Revisar",second,188,b,free,"Recuperar la propuesta",()->c.send("ver"));
+  else if(c.review!=null||c.site.canReview)button("Revisar",second,188,b,free,"Volver a mostrar la propuesta",()->c.send("ver"));
   else button("Retomar",second,188,b,free&&has&&!reading,"Continuar el borrador guardado",()->{c.resumeDesign(photo==null?null:photo.png);remove();});
   if(c.running)button("Pausar",third,188,last,MAIN,true,"Guardar las etapas completas",c::pauseDesign);
-  else if(c.review!=null)button("Confirmar",third,188,last,MAIN,free,"Construir el plano revisado",()->c.send("confirmar"));
+  else if(c.review!=null)button("Confirmar",third,188,last,MAIN,free,"Construir lo que muestra el plano",()->c.send("confirmar"));
   else button("Diseñar",third,188,last,MAIN,free&&has&&!reading&&(photo!=null||!c.text.trim().isEmpty()),has?"Pedir el diseño · Enter":"Primero marcá A",this::submit);
  }
 
@@ -206,14 +209,12 @@ final class Panel extends Widgets {
   int half=(inner-4)/2,far=left+half+4;
   point(guard.equals("a")?"?":"A",POINT_A,left,28,half,c.site.a,free,"Marcar el origen con la mira",this::markA);
   point("B",POINT_B,far,28,inner-half-4,c.site.b,free&&has,"Marcar el otro extremo · Opcional",()->c.send("b"));
-  boolean seen=c.preview!=null&&c.review!=null;
-  int size=inner-112;
+  int size=inner-88;
   if(!has)label("Mirá un bloque y marcá A para empezar",left,54,inner,SOFT);
   else{
    label("Área "+Bounds.size(c.site.area),left,54,c.site.footprint==null?size:size/2,SOFT);
    if(c.site.footprint!=null)label("Plano "+Bounds.size(c.site.footprint),left+size/2,54,size/2-2,ACCENT);
-   button("Releer",left+inner-108,49,50,free,"Volver a leer el terreno",()->c.send("capturar"));
-   button(seen?"Plano":"Piezas",left+inner-54,49,54,free,seen?"Ver el plano en grande":"Editar o revertir una pieza",this::project);
+   button("Releer terreno",left+inner-84,49,84,free,"Si cambiaste algo en el área",()->c.send("capturar"));
   }
   prompt(72,52);
   int third=(inner-8)/3;
@@ -222,12 +223,12 @@ final class Panel extends Widgets {
   button(c.selected[7]==0?"Materiales":c.choices[7][c.selected[7]],left+third+4,128,third,free,"Materiales y estilo",()->open(MATERIALS));
   boolean wall=WallPrompt.match(c.site,c.text)||c.site.excavated;
   boolean large=!wall&&c.site.area!=null&&Engine.large(c.site.area)&&c.selected[2]<4;
-  button(wall?"Muralla":large?"Ampliar":size(c.selected[2])+" bloques",left+2*third+8,128,inner-2*third-8,large?MAIN:PLAIN,free&&!wall,
-   large?"Área grande · Subir el máximo a 128k":"Máximo de bloques del diseño",()->option(2,large?5:(c.selected[2]+1)%6));
+  button(wall?"Muralla":large?"Ampliar":"Hasta "+size(c.selected[2]),left+2*third+8,128,inner-2*third-8,large?MAIN:PLAIN,free&&!wall,
+   large?"Área grande · Subir el máximo a 128k":"Máximo de bloques del diseño · Clic cambia",()->option(2,large?5:(c.selected[2]+1)%6));
   boolean all=wall?!c.site.wallAir:"todo".equals(c.site.mode);
-  label("Usar",left,155,30,SOFT);
-  choice(new String[]{"Solo aire",wall?"Natural +16":"Todo seguro"},left+30,150,inner-30,all?1:0,free&&has,
-   !all?"No toca el terreno":wall?"Ajusta laderas hasta 16 bloques hacia afuera":"Puede reemplazar terreno simple",i->c.send(i==0?"aire":"todo"));
+  label("Terreno",left,155,44,SOFT);
+  choice(new String[]{"No tocar",wall?"Ajustar laderas":"Se puede cambiar"},left+46,150,inner-46,all?1:0,free&&has,
+   !all?"Construye sólo donde hay aire":wall?"Hasta 16 bloques hacia afuera":"Reemplaza terreno y bloques simples. Nunca cofres",i->c.send(i==0?"aire":"todo"));
   actions();
   if(tip.isEmpty()&&c.review!=null)tip=wall?"Ámbar retiros · Rosa protegido · "+c.usage:c.analysis;
  }
@@ -374,7 +375,7 @@ final class Panel extends Widgets {
   String about="Auto elige según el pedido · Libre no agrega acabados";
   button("<",left,28,18,true,about,()->turn.accept(-1));button("Estilo "+styles[style],left+19,28,half-18,CHOSEN,true,about,()->turn.accept(1));
   button(">",left+half+2,28,18,true,about,()->turn.accept(1));wheel(left,28,half+20,18,turn);
-  button(new String[]{"Liso","Vetas finas","Vetas grandes"}[p.scale],left+half+24,28,inner-half-24,p.scale>0,"Tamaño de las manchas de material",()->{p.scale=(p.scale+1)%3;c.save();});
+  button("Textura "+new String[]{"lisa","fina","grande"}[p.scale],left+half+24,28,inner-half-24,p.scale>0,"Tamaño de las manchas de material · Clic cambia",()->{p.scale=(p.scale+1)%3;c.save();});
   button("Todo",left,50,34,group==-1?CHOSEN:PLAIN,true,"Todos los bloques",()->{group=-1;blockPage=0;});
   int marks=58,sw=(inner-36-marks)/8;
   for(int j=0;j<8;j++){
@@ -383,7 +384,7 @@ final class Panel extends Widgets {
    boolean hover=h.in(mouseX,mouseY);if(hover)tip=Palette.GROUP[g];
    rect(h.x,h.y,h.w,18,group==g?ACCENT:hover?TEXT:LINE);rect(h.x+2,h.y+2,h.w-4,14,0xff000000|Palette.COLOR[j]);
   }
-  button("+"+p.use.size()+"  -"+p.ban.size(),left+inner-marks+2,50,marks-2,group==8?CHOSEN:PLAIN,true,"Ver sólo elegidos y excluidos",()->{group=8;blockPage=0;});
+  button("Marcados",left+inner-marks+2,50,marks-2,group==8?CHOSEN:PLAIN,true,p.use.size()+" elegidos · "+p.ban.size()+" excluidos",()->{group=8;blockPage=0;});
   List<Palette.Entry> shown=new ArrayList<>();
   for(Palette.Entry e:Palette.ALL)if(group==-1||group==e.group||group==8&&(p.ban.contains(e.key)||p.use.contains(e.key)))shown.add(e);
   int cols=inner/22,per=cols*4,pages=Math.max(1,(shown.size()+per-1)/per),edge=(inner-cols*22+1)/2;
@@ -441,15 +442,14 @@ final class Panel extends Widgets {
   choice(new String[]{"Diseño","Pantalla"},left,28,inner,display?1:0,true,"",i->display=i==1);
   if(display){screen();return;}
   String[] notes={"Cuánto piensa el modelo. Rápida gasta menos.","Cantidad de relieve y adornos","Máximo de bloques. Los planos grandes tardan más.",
-    "Nivelar necesita Todo seguro. Ignorar no saltea protecciones.","Parcial conserva lo que no nombres. Completa rehace todo.",
-    "Manda al modelo lo que ves en el juego","Una consulta extra para corregir el plano. Gasta más."};
+    "Si el suelo es desparejo. Aplanar necesita cambiar el terreno.","Qué pasa con lo que ya está construido",
+    "Manda al modelo lo que ves en el juego","Otra consulta para mirar y corregir el plano. Gasta más."};
   for(int row=0;row<7;row++){
    final int i=row;int top=50+row*20,n=c.choices[i].length;
-   label(c.labels[i],left,top+5,56,SOFT);
-   String[] titles=c.choices[i].clone();if(i==2)for(int j=0;j<n;j++)titles[j]=size(j);
-   choice(titles,left+58,top,inner-58,c.selected[i],true,notes[i],j->option(i,j));
+   label(c.labels[i],left,top+5,66,SOFT);
+   String[] titles=c.titles[i].clone();if(i==2)for(int j=0;j<n;j++)titles[j]=size(j);
+   choice(titles,left+68,top,inner-68,c.selected[i],true,notes[i],j->option(i,j));
   }
-  if(c.selected[5]==1)label("Se manda una captura del juego al diseñar",left,196,inner,ACCENT);
  }
  void screen(){
   label("Estado en pantalla",left,56,inner,TEXT);
@@ -483,15 +483,13 @@ final class Panel extends Widgets {
   sheet=null;project=false;lens.reset();
  }
  void project(){
-  if(project)return;
-  project=true;offset=0;
-  if(c.preview!=null&&c.review!=null){
-   try{
+  if(project||c.preview==null||c.review==null)return;
+  c.shown=c.preview;
+  try{
     byte[] png=Base64.getDecoder().decode(c.preview);
     java.awt.image.BufferedImage im=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
-    sheet=c.mc.func_110434_K().func_110578_a("obra_plano",new DynamicTexture(im));
-   }catch(Exception ex){c.note("Vista no disponible");}
-  }
+    sheet=c.mc.func_110434_K().func_110578_a("obra_plano",new DynamicTexture(im));project=true;
+  }catch(Exception ex){c.note("Vista no disponible");}
  }
  void header(String title,String note){
   rect(x,y,w,20,SIDE);label("§l"+title,8,6,90,TEXT);label(note,104,6,w-134,SOFT);
@@ -512,21 +510,20 @@ final class Panel extends Widgets {
  }
  void pieces(){
   String[] all=c.site.pieces==null?new String[0]:c.site.pieces;
-  int per=7,pages=Math.max(1,(all.length+per-1)/per);
+  int per=6,pages=Math.max(1,(all.length+per-1)/per);
   offset=Math.max(0,Math.min(pages-1,offset));
-  header("Piezas",all.length+" en la obra");
-  if(all.length==0){label("Todavía no hay piezas.",10,60,w-20,TEXT);label("Confirmá un diseño y vas a poder editar cada una.",10,72,w-20,SOFT);}
+  if(all.length==0){label("Todavía no hay piezas.",left,60,inner,TEXT);label("Confirmá un diseño y vas a poder",left,72,inner,SOFT);label("cambiar cada parte por separado.",left,82,inner,SOFT);return;}
+  label("Elegí qué parte querés cambiar o quitar.",left,31,inner,SOFT);
   for(int i=0;i<per&&i+offset*per<all.length;i++){
-   String n=all[i+offset*per];int top=26+i*21;
-   rect(x+8,y+top,w-16,19,CARD);label(n,14,top+6,w-170,TEXT);
-   button("Editar",w-146,top,60,true,"El próximo pedido cambia sólo esta pieza",()->{
-    release();open(BUILD);c.text="@"+n+" ";entry.func_146180_a(c.text);
+   String n=all[i+offset*per];int top=46+i*21;
+   rect(x+left,y+top,inner,19,CARD);label(n,left+6,top+6,inner-128,TEXT);
+   button("Editar",left+inner-118,top,52,!c.busy(),"El próximo pedido cambia sólo esta pieza",()->{
+    open(BUILD);c.text="@"+n+" ";entry.func_146180_a(c.text);
    });
-   button("Revertir",w-84,top,74,true,"Proponer deshacer esta pieza",()->{release();c.piece=n;c.send("pieza");});
+   button("Quitar",left+inner-62,top,60,!c.busy(),"Muestra el plano antes de quitarla",()->{open(BUILD);c.piece=n;c.send("pieza");});
   }
-  wheel(0,24,w,150,d->offset=offset-d);
-  button("<",8,182,20,offset>0,"Anterior",()->offset--);label((offset+1)+" / "+pages,34,187,40,SOFT);button(">",68,182,20,offset+1<pages,"Siguiente",()->offset++);
-  button("Restaurar todo",w-114,182,106,!c.busy()&&c.site.count>0,"Proponer devolver el terreno original",()->{release();if(c.site.wall)c.ask("Retirá la muralla",null);else c.send("restaurar");});
-  label(tip,8,211,w-16,SOFT);
+  wheel(left,44,inner,130,d->offset=offset-d);
+  button("<",left,184,20,offset>0,"Página anterior",()->offset--);label((offset+1)+" / "+pages,left+26,189,40,SOFT);button(">",left+60,184,20,offset+1<pages,"Página siguiente",()->offset++);
+  button("Quitar todo",left+inner-106,184,106,!c.busy()&&c.site.count>0,"Muestra el plano antes de devolver el terreno",()->{open(BUILD);if(c.site.wall)c.ask("Retirá la muralla",null);else c.send("restaurar");});
  }
 }

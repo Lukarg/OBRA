@@ -61,8 +61,9 @@ def execute(b,commands,final):
                 b.work=local.work
                 local=None
                 continue
+            if op=='ritmo' and len(args)==2:args=['ritmo',*args];cmd=' '.join([op,*args])
             name,*a=args
-            if not NAME.fullmatch(name):raise ValueError()
+            if not NAME.fullmatch(name):raise ValueError('Falta el nombre después de '+op)
             if local:
                 if op in ('bridge','pasarela','place','template'):raise ValueError()
                 local.command(cmd)

@@ -27,7 +27,7 @@ for name in STYLES:
     seen.add(tuple(sorted(values)))
     Path('build/'+name+'.png').write_bytes(b64decode(render(plan)))
     print('PASS',name,len(plan['blocks']),'bloques',len(values),'variantes, acceso libre')
-assert len(seen)==7
+assert len(seen)==8
 wall=['wall casa -6 1 -4 6 6 4 98:0']
 for style,prompt,rich in [('auto','casa',True),('auto','solo piedra',False),('libre','casa',False)]:
     blocks=compile_plan(site,wall,options(dict(style=style),prompt))['blocks']

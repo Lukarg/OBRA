@@ -27,7 +27,7 @@ El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que s
 | Entrada del mod, permisos, ticks | `Obra.java` |
 | Interfaz | `Panel.java` (pantallas), `Widgets.java` (controles), `Theme.java` (colores e iconos), `Hud.java` |
 | Cliente | `Client.java` (teclas, eventos), `Workshop.java` (lógica sin gráficos), `Wire.java` (red) |
-| Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `relieve.py`, `texturas.py`, `materiales.py` |
+| Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `volumen.py` (edificios), `relieve.py`, `texturas.py`, `materiales.py` |
 | Murallas de perímetro (hasta 5 millones) | `Wall*.java`, `direccion.py`, `criterios/` |
 | Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
 | Proveedores de IA | `pedir.py` y `direccion.py` (Codex), `claude.py` (Claude), `cupo.py` (cuenta), `consumo.py` (uso) |

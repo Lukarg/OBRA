@@ -27,10 +27,14 @@ abstract class Workshop extends Obra.Proxy {
  DesignTask task;
  boolean resuming;
  final Palette palette=new Palette();
- final String[] labels={"Calidad","Detalle","Bloques","Terreno","Revisión","Captura","Crítica","Estilo","Recuadro"};
+ final String[] labels={"Calidad","Detalle","Máximo","Desniveles","Al editar","Ver el lugar","Revisar","Estilo","Recuadro"};
  final String[] tags={"quality","detail","budget","terrain","revision","vision","critique","style","box"};
  final String[][] choices={{"Rápida","Equilibrada","Máxima"},{"Básico","Detallado","Avanzado"},
    {"512","2048","8192","32768","65536","131072"},{"Adaptar","Nivelar","Ignorar"},{"Parcial","Completa"},{"No enviar","Automática"},{"No","Sí"},{"Auto","Bosque","Gótico","Moderno","Desierto","Marino","Oriental","Industrial","Libre"},{"Visible","Oculto"}};
+ /** What the player reads. The values above go to the bridge and to the saved settings, so they never change. */
+ final String[][] titles={choices[0],choices[1],choices[2],{"Rellenar","Aplanar","Nada"},{"Sólo lo pedido","Rehacer todo"},{"No","Sí"},choices[6]};
+ /** Last plan the panel opened by itself. */
+ String shown;
  final int[] selected={1,1,1,0,0,0,0,0,0};
  Map<String,Object> options(){
   Map<String,Object> opts=new HashMap<>();
@@ -123,7 +127,7 @@ abstract class Workshop extends Obra.Proxy {
   analysis="";lastLocal=false;fallback=false;usage="";
   draft=new ReviewContext(prompt,options());
   wallRequest=WallPrompt.match(site,prompt);wallBrief=null;
-  if(!wallRequest&&selected[3]==1&&!"todo".equals(site.mode)){note("Nivelar requiere Todo seguro");return;}
+  if(!wallRequest&&selected[3]==1&&!"todo".equals(site.mode)){note("Para aplanar elegí Terreno: Se puede cambiar");return;}
   resuming=false;pendingPhoto=photo;request=prompt.trim();text=request;
   if(selected[5]==1&&photo==null){
    since=now();expiry=since+3500;phase="Capturando vista";wantScreen=true;
@@ -234,7 +238,7 @@ abstract class Workshop extends Obra.Proxy {
       send("proponer",plan);return;
      }
      if(r.code>=7&&r.code<=11){
-      note(new String[]{"Supera el presupuesto. Aumentalo en Ajustes.","El diseño se sale de la captura.","Destino ocupado o protegido.","Nivelar requiere Todo seguro.","La pieza chocaría con otra."}[r.code-7]);return;
+      note(new String[]{"Supera el presupuesto. Aumentalo en Ajustes.","El diseño se sale del área.","Destino ocupado o protegido.","Para aplanar elegí Terreno: Se puede cambiar.","La pieza chocaría con otra."}[r.code-7]);return;
      }
      if(r.code==12&&r.body.trim().matches("[0-9]{1,3} [a-z_]{1,18}")){
       note("Orden inválida "+r.body.trim()+" · Retomá la etapa");return;

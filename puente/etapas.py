@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from arquitectura import compile_plan, BadOperation
+from arquitectura import compile_plan, BadOperation,Misplaced
 
 JOBS=Path.home()/'.local/share/obra2/proyectos'
 MAX_STAGES=8
@@ -143,7 +143,7 @@ def failure(exc,commands):
         cause=str(exc.__cause__)
         if cause.startswith('Material inválido'):info['reason']='Material no admitido o paleta sin definir'
         elif cause.startswith('box requiere'):info['reason']=cause
-        elif cause.startswith(('La pieza','volumen','torreon','entrada','ritmo','techo','altura de','El primer')):info['reason']=cause
+        elif cause.startswith(('La pieza','volumen','torreon','entrada','ritmo','techo','altura de','El primer','Falta el nombre')):info['reason']=cause
         elif cause.startswith('invalid literal'):info['reason']='Coordenada no entera'
         elif cause=='Coordenada excesiva':info['reason']=cause
         else:info['reason']='Revisá sintaxis y argumentos'
@@ -160,7 +160,7 @@ def failure(exc,commands):
 
 def repair(site,job,ops,infer,n,photo):
     """Fix only the orders that do not compile. A full redo costs the whole answer again."""
-    bad={}
+    bad={};misplaced=False
     while True:
         kept=[(i,c) for i,c in enumerate(ops) if i not in bad]
         commands=job['ops']+[c for _,c in kept]
@@ -168,11 +168,12 @@ def repair(site,job,ops,infer,n,photo):
         except BadOperation as exc:
             at=int(exc.label.split()[0])-1-len(job['ops'])
             if not 0<=at<len(kept) or len(bad)==24:return None
-            i,cmd=kept[at];info=failure(exc,commands)
+            i,cmd=kept[at];info=failure(exc,commands);misplaced|=isinstance(exc,Misplaced)
             bad[i]=dict(orden=str(cmd)[:200],error=info['reason'] if not str(exc.__cause__).startswith('Material') else str(exc.__cause__)+' no existe. Usá un rol, una paleta ya definida o ID:meta de CATÁLOGO')
         except (ValueError,KeyError,TypeError,IndexError,OverflowError):break
         else:break
-    if not bad:return None
+    # A misplaced piece with nothing else to keep is a new design, and it needs the photo.
+    if not bad or len(bad)==len(ops) and misplaced:return None
     progress(f'Corrigiendo {len(bad)} de {len(ops)} órdenes')
     order=sorted(bad)
     stage=dict(numero=n,ultima=True,max_ordenes=len(bad),anteriores=[],continuacion='',correccion='',arreglo=[bad[i] for i in order])
@@ -182,6 +183,16 @@ def repair(site,job,ops,infer,n,photo):
     ops=list(ops)
     for i,cmd in zip(order,fixed):ops[i]=cmd
     return ops
+
+def prune(site,job,ops):
+    """An ornament that still does not fit is left out. It should not cost the whole building."""
+    ops=list(ops);omitted=[]
+    while True:
+        try:compile_plan(site,job['ops']+ops,job['options'],final=False);return ops,omitted
+        except BadOperation as exc:
+            at=int(exc.label.split()[0])-1-len(job['ops'])
+            if len(omitted)==3 or not 0<=at<len(ops) or exc.label.split()[1] not in ('box','line','wall','pillars','arch','window','arbol','jardin','estanque','cascada','mueble','relieve'):raise
+            cmd=ops.pop(at).split();omitted.append(cmd[1] if len(cmd)>1 else cmd[0])
 
 def advance(site,job,photo,infer,path):
     plan=None
@@ -225,8 +236,10 @@ def advance(site,job,photo,infer,path):
                     diagnostic(path,n,started,'orden',**failure(exc,commands))
                     ops=repair(site,job,ops,infer,n,None) if retry_left else None
                     if ops is None:raise
+                    ops,left=prune(site,job,ops)
                     commands=job['ops']+ops
                     plan=compile_plan(site,commands,job['options'],final=done)
+                    if left:job['omitted']=job.get('omitted',[])+left
                 if not done and len(commands)>=MAX_OPS:raise ValueError('Terminá el plano')
                 break
             except (subprocess.CalledProcessError,OSError) as exc:
@@ -245,7 +258,7 @@ def advance(site,job,photo,infer,path):
                     if hasattr(exc,'obstacle'):
                         correction+=' '+exc.obstacle
                     if isinstance(exc,BadOperation):
-                        if exc.label.endswith(' line'):
+                        if exc.label.endswith(' line') and not hasattr(exc,'obstacle'):
                             correction+=' line requiere nombre, seis coordenadas enteras y un material. Ejemplo: line viga 0 5 0 4 5 0 17:4.'
                         correction+=' '+json.dumps(info,ensure_ascii=False)
                         if info.get('material','').startswith(('54:', '146:', '61:', '62:')):
@@ -257,6 +270,7 @@ def advance(site,job,photo,infer,path):
                    anchor=anchor(site),footprint=footprint(site,plan))
         store(path,job)
         progress(f"Etapa {n} guardada · {len(plan['blocks'])} bloques")
+    if job.get('omitted'):plan['omitted']=job['omitted']
     return plan
 
 def critique(site,job,plan,infer,path):
@@ -271,10 +285,11 @@ def critique(site,job,plan,infer,path):
                anteriores=job['ops'],continuacion=summary(site,plan),correccion='visual')
     try:
         result=infer(site,job['prompt']+' Revisá las vistas del plano actual, no son referencia externa. Corregí sólo fallos claros de proporción, apoyos o accesos mediante órdenes adicionales. Si está bien, ops vacía.',job['model'],image,job['options'],stage=stage)
-        extra=result['ops']
+        extra=result['ops'];omitted=plan.get('omitted')
         if extra and result['done'] is True and len(extra)<=stage['max_ordenes']:
             commands=job['ops']+extra
             plan=compile_plan(site,commands,job['options'])
+            if omitted:plan['omitted']=omitted
             job['ops']=commands
         job['checked']=True
         job['footprint']=footprint(site,plan)

@@ -4,6 +4,7 @@ Two rules keep a building coherent (Müller et al. 2006). Snap lines: every mass
 Occlusion: nothing is placed where two masses meet. All pending masses are built together, never one by one."""
 from relieve import contrast,roofing
 
+POINTED=('gotico','infernal')
 ROOFS=('dosaguasx','dosaguasz','cuatroaguas','aguja','almenas','plano')
 FULL={53:'5:0',134:'5:1',135:'5:2',136:'5:3',163:'5:4',164:'5:5',67:'4:0',108:'45:0',109:'98:0',114:'112:0',
       128:'24:0',156:'155:0',180:'179:0',203:'201:0'}
@@ -19,7 +20,7 @@ class Mass:
 class Grid:
     """Shared by the whole building, also by masses added in later stages."""
     def __init__(self,style):
-        self.zero=None;self.height=6 if style=='gotico' else 5;self.bay=5 if style=='gotico' else 6
+        self.zero=None;self.height=6 if style in POINTED else 5;self.bay=5 if style in POINTED else 6
         self.pending=[];self.built=[];self.doors=[];self.entered=False
     def level(self,f):return self.zero+f*self.height
     def mask(self,f):
@@ -93,7 +94,7 @@ def window(style,n,height):
     """(width, first row, last row) of the glass in a bay with n free cells."""
     if n<1:return 0,0,0
     if style=='moderno':return n,1,height-2
-    if style=='gotico':return (1 if n%2 else 2),2,height-2
+    if style in POINTED:return (1 if n%2 else 2),2,height-2
     return min(n,3 if n%2 else 2),2,3
 
 def build(b):
@@ -183,7 +184,7 @@ def build(b):
             for x,z in ring:
                 if (x,z) in over:continue
                 put(m,(x,y+1,z),trim if m.roof=='plano' else 'muro','_techo')
-                if m.roof=='almenas' and ((x+z-x0-z0)%2==0):put(m,(x,y+2,z),trim,'_techo')
+                if m.roof=='almenas' and ((x+z-x0-z0)%2==0):put(m,(x,y+2,z),'muro','_techo')
             if m.roof=='almenas':
                 for x,z in m.cells:
                     for i,k in SIDES.values():

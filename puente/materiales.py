@@ -5,14 +5,16 @@ import re
 ROLES='cimiento muro viga tabla borde losa vidrio baranda luz acento escalera'.split()
 STYLES={
  'bosque':'98:0,98:0,4:0,98:1 5:0,5:0,5:0,5:1 17:1 5:1 5:5 126:5 160:4 188:0 89:0 159:12 164',
- 'gotico':'98:0,98:0,98:2,1:5 98:0,98:0,98:0,1:5 1:6 5:5 215:0 44:6 160:10 101:0 89:0 112:0 114',
+ 'gotico':'98:0,98:0,98:2,1:5 98:0,98:0,98:0,1:5 1:6 5:5 5:5 126:5 160:10 101:0 89:0 251:7 164',
+ # Nether brick only belongs where the request asks for hell.
+ 'infernal':'112:0,112:0,87:0 112:0,112:0,112:0,215:0 98:0 5:5 215:0 44:6 160:14 113:0 89:0 213:0 109',
  'moderno':'1:6,1:6,1:5 251:0,251:0,251:0,155:0 251:7 5:2 155:0 44:7 160:3 102:0 169:0 251:9 156',
  'desierto':'24:2,24:2,24:0 24:0,24:0,24:2,159:0 179:2 5:4 179:0 182:0 160:9 192:0 89:0 159:1 180',
  'marino':'168:2,168:2,168:1 168:0,168:0,168:1 155:2 5:2 201:0 205:0 160:3 102:0 169:0 168:2 203',
- 'oriental':'98:0,98:0,1:5 155:0,155:0,159:0 17:1 5:5 112:0 44:6 160:0 191:0 89:0 251:14 114',
+ 'oriental':'98:0,98:0,1:5 155:0,155:0,159:0 17:1 5:5 5:5 126:5 160:0 191:0 89:0 251:14 164',
  'industrial':'1:5,1:5,1:6 45:0,45:0,45:0,1:1 251:15 5:5 1:6 44:5 160:8 101:0 169:0 251:4 109'}
 def choose(prompt):
-    for style,pat in [('moderno','modern|minimal|futur|laboratorio|espacial'),('gotico','gótic|gotic|oscuro|catedral|castillo'),('marino','marin|océan|ocean|acuát|atlant'),('oriental','japon|pagoda|oriental|asiát'),('industrial','industr|fábrica|steampunk|deposito'),('desierto','desiert|árabe|egip|arenisca')]:
+    for style,pat in [('infernal','infern|infierno|nether|demon|diab'),('moderno','modern|minimal|futur|laboratorio|espacial'),('gotico','gótic|gotic|oscuro|catedral|castillo'),('marino','marin|océan|ocean|acuát|atlant'),('oriental','japon|pagoda|oriental|asiát'),('industrial','industr|fábrica|steampunk|deposito'),('desierto','desiert|árabe|egip|arenisca')]:
         if re.search(pat,prompt.lower()):return style
     return 'bosque'
 
@@ -124,8 +126,8 @@ def district(b,args):
             b.variant=seed%3
             b.pal=pal.copy();b.stair=stair
             configure(b)
-            if b.style=='gotico':
-                b.stair=(109,114,164,67)[seed//13%4]
+            if b.style in ('gotico','infernal'):
+                b.stair=(109,114 if b.style=='infernal' else 134,164,67)[seed//13%4]
                 b.pal['borde']=[('215:0','5:5','168:2','112:0')[seed//17%4]]
                 b.pal['viga']=[('17:1','162:1','1:6')[seed//31%3]]
                 b.pal['vidrio']=[('160:4','160:9','160:10')[seed//41%3]]

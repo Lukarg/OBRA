@@ -360,6 +360,7 @@ class Builder:
             elif old!=AIR and (self.s['mode']!='todo' or not ground(old)):
                 err=ValueError('Destino ocupado')
                 err.obstacle=f'La pieza {label} invade el bloque {old} en {p} relativo a A. Evitá esa posición y respetá el agua y los bloques protegidos.'
+                err.piece,err.detail=label,err.obstacle
                 raise err
             if v==AIR and self.s['mode']!='todo' and old!=AIR:raise ValueError('Excavación protegida')
             out[k]=v;parts[k]=label
@@ -372,10 +373,10 @@ class BadOperation(ValueError):
         self.label=f"{index} {op[0] if op and op[0] in known else 'desconocida'}"
         super().__init__(self.label)
 
-class Outside(BadOperation):
+class Misplaced(BadOperation):
     """Same message as always, but it names the order, so only that one is asked again."""
-    def __init__(self,index,cmd):
-        super().__init__(index,cmd);self.args=('Fuera de la captura',)
+    def __init__(self,index,cmd,message):
+        super().__init__(index,cmd);self.args=(message,)
 
 def compile_plan(s,commands,opt,final=True):
     if not isinstance(commands,list) or not commands or len(commands)>512:raise ValueError()
@@ -387,7 +388,9 @@ def compile_plan(s,commands,opt,final=True):
         name=getattr(err,'piece','').removesuffix('_techo')
         at=[i for i,c in enumerate(commands,1) if c.split()[1:2]==[name] and c.split()[0]!='palette']
         if not at:raise
-        raise Outside(at[0],commands[at[0]-1]) from ValueError(err.detail)
+        placed=Misplaced(at[0],commands[at[0]-1],str(err))
+        if hasattr(err,'obstacle'):placed.obstacle=err.obstacle
+        raise placed from ValueError(err.detail)
     if opt.get('focus'):protect(s,plan,opt['focus'])
     return plan
 
@@ -428,6 +431,6 @@ def summary(state,plan):
         if not supported:unsupported+=1
     if not blocks:return 'Sólo excavación'
     size='×'.join(str(max(a)-min(a)+1) for a in zip(*blocks))
-    warning=f' · {unsupported} grupos sin apoyo detectado' if unsupported else ''
+    warning=f' · {unsupported} partes sin apoyo' if unsupported else ''
     states=len(set(plan['blocks'].values())-{AIR})
-    return f'{len(blocks)} bloques · {size} · {states} variantes'+warning+' · '+', '.join(sorted(set(plan['parts'].values()))[:5])
+    return f'{len(blocks)} bloques · {size} · {states} materiales'+warning+' · '+', '.join(sorted(set(plan['parts'].values()))[:5])

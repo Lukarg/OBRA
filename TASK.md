@@ -27,6 +27,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.1.0: edificios coherentes por volúmenes, árboles grandes naturales, plano con formas reales y Piezas en la barra (themortamc)
 - [x] Varios jugadores, cada uno con su proyecto (themortamc)
 - [x] JAR en Releases, sin pestaña Perímetro y materiales sin cuadros violetas (themortamc)
 - [x] Interfaz nueva, Vaciar pide confirmar (themortamc)

@@ -58,6 +58,8 @@ b,_=build(['volumen uno -8 1 0 0 8 2 plano','volumen dos 0 3 0 8 8 1 plano'])
 assert a==b
 c,_=build(['volumen uno -8 0 0 8 2 plano','volumen dos 0 0 8 8 1 plano'])
 assert a==c
+c,_=build(['ritmo 5 6','volumen uno -8 0 0 8 2 plano','volumen dos 0 0 8 8 1 plano'])
+assert a==c
 
 # Mixed heights, roofs, round towers and all styles.
 def sample(n):
@@ -73,7 +75,7 @@ def sample(n):
         q=r((3,4));t=r((2,3,4));cx=-w//2
         ops.append(f'torreon torre {cx} 1 {d} {q} {t} '+r(('aguja','almenas')));masses.append((cx-q+1,d-q+1,cx+q-1,d+q-1,0,t))
     ops.append('entrada puerta principal n')
-    blocks=check(ops,masses,6 if style=='gotico' else 5,(n,style),{(-w//2,0,f)} if top=='almenas' else (),style=style,variant=n%3)
+    blocks=check(ops,masses,6 if style in ('gotico','infernal') else 5,(n,style),{(-w//2,0,f)} if top=='almenas' else (),style=style,variant=n%3)
     return list(open_terrace)
 with get_context('fork').Pool(4) as pool:terraces=sum(pool.map(sample,range(400),20),[])
 assert len(terraces)>50 and sum(terraces)>=.9*len(terraces)
@@ -84,6 +86,12 @@ glass=[p for p,v in blocks.items() if ident(v)==160 and p[1]<11]
 assert len(glass)>30
 for x,y,z in glass:
     assert any(all((x+i*s,y,z+k*s) not in blocks for s in range(1,4)) for i,k in ((1,0),(-1,0),(0,1),(0,-1))),(x,y,z)
+
+# Nether brick is for hell. It used to be the default roof of every gothic and oriental building.
+for prompt in ('una catedral gótica','castillo medieval','templo japonés','casa'):
+    r=compile_plan(SITE,['volumen a -5 1 0 5 9 2 cuatroaguas','torreon b 6 1 9 3 3 aguja'],opts(prompt))
+    assert not {ident(v) for v in r['blocks'].values()}&{112,113,114,215},prompt
+assert opts('castillo del infierno')['theme']=='infernal'
 
 # Trim and roof always read against the wall, unless the player fixed the material.
 for style in STYLES:

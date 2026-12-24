@@ -63,3 +63,29 @@ Lo que repiten las guías y ya está en las instrucciones:
 - **Degradados**: ordenar por claridad, no saltear tonos, evitar franjas horizontales y ruido al azar ([WesterosCraft](https://westeroscraft.com/docs/building/fundamentals/gradients), [Conquest Reforged](https://conquestreforged.com/guides/gradients)).
 
 `relieve` agrega por fuera de cada pared zócalo, pilastras, alféizares, dinteles y cornisa. No tapa puertas ni pisa bloques ajenos. En `fachada` es automático salvo con detalle Básico o estilo Libre.
+
+## Que las construcciones sean coherentes
+
+Dibujamos y medimos seis diseños hechos jugando. Nada flotaba. Lo que fallaba era otra cosa:
+
+| Problema | Causa | Arreglo |
+|---|---|---|
+| El castillo oscuro no se leía | Pared, estructura y techo con claridad 23 a 43 sobre 255 | `relieve.contrast` y `roofing` eligen el rol que se distingue de la pared. La guía de la IA trae una tabla de claridad |
+| Manchas sueltas de otro color | El desgaste mezclaba vecinos muy distintos, por ejemplo roble oscuro con abeto | `texturas.RAMPS` sólo mezcla tonos a 20 puntos o menos |
+| Casa, catedral y templo salían iguales | Un "estudio" al azar imponía techo y materiales por encima del pedido | `taller.BRIEFS` ahora sugiere sólo cómo repartir las masas |
+| Ladrillo del Nether en casi todo | El estilo gótico y el oriental lo traían en techo, bordes y losas | Estilo `infernal` aparte. Los demás no lo usan |
+| Un adorno mal ubicado tiraba abajo el diseño | El error no decía qué orden era | Se vuelve a pedir sólo esa orden. Si tampoco entra se omite y el plano lo avisa |
+| Pisos y ventanas que no coincidían entre alas | La IA calculaba cada pared por separado | Orden `volumen`: la IA dice qué masas hay y `volumen.py` resuelve el resto |
+| Árboles gigantes cuadrados | La IA los armaba con más de 100 cajas | `arbol` llega a 60 de alto, con raíces, ramas y copas irregulares |
+| El plano no mostraba el detalle | Escaleras, losas y vidrios se dibujaban como cubos | `vistas.py` dibuja la forma real, con sombra |
+
+En qué nos basamos:
+
+- **Las reglas van en el compilador, la IA decide la idea.** [Müller y otros, 2006](https://www.doi.org/10.1145/1141911.1141931) resuelven la coherencia de un edificio con dos reglas: líneas compartidas, para que pisos y ventanas coincidan entre volúmenes, y oclusión, para no poner una ventana donde se cruzan dos. `volumen.py` hace las dos. [ProxyBuild, 2026](https://arxiv.org/abs/2609.23386) llega a lo mismo: el modelo define estilo y atributos, y un programa con reglas fijas coloca las piezas.
+- **Explicar mejor rinde más que revisar más veces.** En [LMBuild, 2026](https://arxiv.org/html/2610.04292v1) tres rondas de revisión mejoraron cerca de 2 %, y describir bien lo que se pide entre 10 y 12 puntos en las partes funcionales. Por eso la crítica sigue apagada por defecto.
+- **Un conjunto tiene que parecer uno solo.** Es una de las preguntas del jurado de [GDMC](https://arxiv.org/abs/2103.14950): si todo parece del mismo lugar, con variación justa y sin nada que desentone. También pregunta si se puede caminar a todos lados.
+- **La profundidad tiene que servir a la estructura.** [WesterosCraft](https://westeroscraft.com/docs/building/fundamentals/exteriors) advierte contra sumar capas porque sí, y pide alero en casi todos los techos.
+
+`test_volumen.py` arma 400 edificios al azar y comprueba que nada flote y que se pueda caminar desde la calle hasta cada piso.
+
+Cuatro pedidos reales con Sonnet y Equilibrada, sin crítica, sobre un terreno ya capturado: castillo medieval 35 s, castillo del infierno 40 s, templo japonés 52 s, catedral 52 s, de 4.390 a 6.870 tokens de salida y de una a tres consultas. Una corrida de cada uno.
