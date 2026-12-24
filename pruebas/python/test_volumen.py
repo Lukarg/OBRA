@@ -12,8 +12,8 @@ import caminar
 N=30
 scan={f'{x},{y},{z}':'2:0' if y==0 else '0:0' for x in range(-N,N+1) for z in range(-N,N+1) for y in range(0,71)}
 SITE=dict(a=[0,0,0],yaw=0,mode='aire',scan=scan,design={},parts={},base={},token='t',world='w',dim=0)
-def opts(prompt='casa',style='auto',variant=0):
-    return options(dict(budget=65536,style=style,detail='detallado',revision='completa',variant=variant,scale=1),prompt)
+def opts(prompt='casa',style='auto',variant=0,look=None):
+    return options(dict(budget=65536,style=style,detail='detallado',revision='completa',variant=variant,scale=1,look=look),prompt)
 def build(ops,**k):
     r=compile_plan(SITE,ops,opts(**k))
     return {tuple(map(int,p.split(','))):v for p,v in r['blocks'].items() if v!='0:0'},r['parts']
@@ -69,11 +69,19 @@ def sample(n):
         q=r((3,4));t=r((2,3,4));cx=-w//2
         ops.append(f'torreon torre {cx} 1 {d} {q} {t} '+r(('aguja','almenas')));masses.append((cx-q+1,d-q+1,cx+q-1,d+q-1,0,t))
     ops.append('entrada puerta principal n')
-    blocks=check(ops,masses,6 if style in ('gotico','infernal') else 5,(n,style),{(-w//2,0,f)} if top=='almenas' else (),style=style,variant=n%3)
+    blocks=check(ops,masses,6 if style in ('gotico','infernal') else 5,(n,style),{(-w//2,0,f)} if top=='almenas' else (),style=style,variant=n%3,look=n*37)
     return list(open_terrace)
 with get_context('fork').Pool(4) as pool:terraces=sum(pool.map(sample,range(400),20),[])
 assert len(terraces)>50 and sum(terraces)>=.9*len(terraces)
 
+# The same house in 24 looks. Same rooms and roof shape, clearly different fronts, and nothing in front of the glass.
+faces=set()
+for look in range(24):
+    t,_=build(['volumen casa -9 1 0 9 12 2 dosaguasx'],style='bosque',look=random.Random(look).randrange(1<<16))
+    front=tuple(t.get((x,y,z)) for x in range(-9,10) for y in range(1,15) for z in (-1,0));faces.add(front)
+    for (x,y,z),v in t.items():
+        if ident(v)==160 and z==0 and y<11:assert (x,y,-1) not in t and (x,y,-2) not in t,(look,x,y)
+assert len(faces)>=16,len(faces)
 # Windows are never blocked from outside.
 blocks,_=build(['volumen casa -7 1 0 7 10 2 dosaguasx','volumen anexo 5 1 5 13 16 1 dosaguasz'])
 glass=[p for p,v in blocks.items() if ident(v)==160 and p[1]<11]

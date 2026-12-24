@@ -21,7 +21,7 @@ def finish(p,code):
 
 s=dict(a=[0,0,0],world='laboratorio',dim=0,mode='aire',token='primera',design={},
     scan={f'{x},{y},{z}':'0:0' for x in range(-16,16) for y in range(1,33) for z in range(-16,16)})
-req=dict(prompt='Proyecto de prueba',options=dict(budget=32768,quality='maxima'),site=s)
+req=dict(prompt='Proyecto de prueba',options=dict(budget=32768,quality='maxima',style='libre'),site=s)
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     cli=root/'.local/bin/codex'

@@ -30,7 +30,7 @@ def sample(n):
         names.append(f'ala{i}' if ops[-1].startswith('cuerpo') else f'torre{i}')
     for op in r.sample(croquis.DETAILS,r.randint(2,7)):
         ops.append(f'{op} {op[:5]} {r.choice(names)} {r.choice(SIDES)} {r.choice((7,12,30))} {r.choice(croquis.TREES)}')
-    try:orders,plan=croquis.build(s,ops,opts(variant=n%3))
+    try:orders,plan=croquis.build(s,ops,opts(variant=n%3,look=n*41))
     except croquis.Full as err:return str(err)
     except Exception as err:return f'{type(err).__name__} {err} {err.__cause__} {n} {ops}'
     b=blocks(plan)
@@ -54,6 +54,9 @@ if __name__=='__main__':
     a,_=croquis.build(site(),['cuerpo casa 11 9 2 dosaguas','cuerpo ala 7 7 1 dosaguas e casa'],opts())
     b,_=croquis.build(site(),['cuerpo casa 11 9 2 dosaguas','cuerpo ala 7 7 1 casa lado e dosaguas','dragon x 1 2'],opts());assert a==b
     croquis.build(site(),['cuerpo 1 11 9 2 plano','torre 2 7 3 aguja ne 1','chimenea 3 1'],opts())
+    # The roof as a bare number, like the guide names it. A made up material only loses its line.
+    a,_=croquis.build(site(),['palette techo 164:0','cuerpo casa 11 9 2 dosaguas'],opts());assert 'palette techo 164:0' in a
+    b,_=croquis.build(site(),['palette techo 164','palette muro 999:3','cuerpo casa 11 9 2 dosaguas'],opts());assert a==b
     # Two towers on one corner end up on two.
     o,_=croquis.build(site(24),['cuerpo casa 15 15 2 almenas','torre a 7 3 aguja no casa','torre b 7 3 aguja no casa'],opts())
     at=[c.split()[2:5] for c in o if c.startswith('torreon')];assert len(at)==2 and at[0]!=at[1]
@@ -85,5 +88,15 @@ if __name__=='__main__':
     calls,p=run([dict(ops=sketch,falta='una estatua'),more])
     assert len(calls)==2 and 'estatua' in calls[1]['continuacion'] and any(o.startswith('volumen') for o in calls[1]['anteriores']) and '13,4,13' in p['blocks']
     calls,p=run([dict(ops=['completo'],falta=''),more]);assert len(calls)==2 and calls[1]['numero']==1 and len(p['blocks'])==4
-    calls,_=run([more],quality='maxima');assert len(calls)==1 and 'croquis' not in calls[0]
+    # Maximum quality starts from the same sketch and asks apart for what is only this building's.
+    calls,p=run([dict(ops=sketch,falta=''),more],quality='maxima');assert len(calls)==2 and calls[0]['croquis'] and 'detalle' in calls[1]['continuacion'] and '13,4,13' in p['blocks']
+    # A change on a finished building keeps its palette and its facade.
+    with TemporaryDirectory() as tmp,patch.object(etapas,'JOBS',Path(tmp)):
+        seen=[]
+        def infer(s,prompt,model,photo,opt,stage):seen.append(opt);return dict(ops=['style gotico','cuerpo casa 11 9 2 dosaguas'],falta='') if stage.get('croquis') else more
+        s=site();one=etapas.run(dict(site=s,options=dict(budget=8192),prompt='casa'),infer,lambda:None)
+        built=dict(s,design=one['blocks'],parts=one['parts'],scan={**s['scan'],**one['blocks']},base={k:s['scan'][k] for k in one['blocks']})
+        etapas.run(dict(site=built,options=dict(budget=8192),prompt='agregale una estatua'),infer,lambda:None)
+        assert len(seen)==2 and seen[1]['theme']=='gotico' and all(seen[0][k]==seen[1][k] for k in ('variant','look')),seen
+        etapas.run(dict(site=s,options=dict(budget=8192),prompt='casa'),infer,lambda:None);assert seen[2]['look']!=seen[0]['look']
     print('PASS croquis',dict(done))

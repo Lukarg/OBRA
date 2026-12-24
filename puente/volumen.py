@@ -16,14 +16,29 @@ SIDES={'n':(0,-1),'s':(0,1),'e':(1,0),'o':(-1,0)}
 FACING={(0,-1):2,(0,1):3,(1,0):1,(-1,0):0}
 AROUND=[(-1,-1),(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0)]
 
+WINDOWS=('plain','mullion','arch','narrow')
+WALLS=('plain','base','upper')
+GABLES=('plain','timber','planks')
+SILLS=('stairs','leaves')
+POSTS=('all','corners')
+DORMERS=('many','one')
+
+def features(look):
+    """One number, stored with the job, picks a facade. Resuming or adding a wing keeps it. None is the plain one."""
+    if look is None:return 0,'plain','plain','plain','stairs','all','many'
+    out=[]
+    for options in ((0,-1,1),WINDOWS,WALLS,GABLES,SILLS,POSTS,DORMERS):look,i=divmod(look,len(options));out.append(options[i])
+    return out
+
 class Mass:
     def __init__(self,name,cells,box,base,floors,roof):
         self.name,self.cells,self.box,self.base,self.floors,self.roof=name,cells,box,base,floors,roof
 
 class Grid:
     """Shared by the whole building, also by masses added in later stages."""
-    def __init__(self,style):
-        self.zero=None;self.height=6 if style in POINTED else 5;self.bay=5 if style in POINTED else 6
+    def __init__(self,style,look=None):
+        step,self.window,self.wall,self.gable,self.sill,self.posts,self.dormers=features(look)
+        self.zero=None;self.height=6 if style in POINTED else 5;self.bay=(5 if style in POINTED else 6)+(max(0,step) if style in POINTED else step)
         self.pending=[];self.built=[];self.doors=[];self.entered=False
         self.shafts=[];self.openings=[];self.uses={};self.stale=False
     def level(self,f):return self.zero+f*self.height
@@ -129,10 +144,13 @@ def runs(mask,edge):
             out.append((line,d))
     return out
 
-def window(style,n,height):
+def window(style,n,height,shape='plain'):
     """(width, first row, last row) of the glass in a bay with n free cells."""
     if n<1:return 0,0,0
-    if style=='moderno':return n,1,height-2
+    if style=='moderno':return n,2 if shape=='arch' else 1,height-2
+    if shape=='narrow':return 1 if n%2 else 2,2,height-2 if style in POINTED else 3
+    # An even bay has no middle for a post, so it gets a picture window.
+    if shape=='mullion' and n%2==0 and n>=4:return 4,2,3
     if style in POINTED:return (1 if n%2 else 2),2,height-2
     return min(n,3 if n%2 else 2),2,3
 
@@ -148,6 +166,10 @@ def build(b):
     top=max(m.base+m.floors for m in fresh)
     masks=[g.mask(f) for f in range(top+1)]
     everything=g.built+g.pending
+    def fill(m,f):
+        # The ground floor or the ones above it in a second material. A single floor has nothing to tell apart.
+        if g.wall=='base' and f==m.base==0 and m.floors>1:return 'cimiento'
+        return 'tabla' if g.wall=='upper' and f>0 else 'muro'
     def inside(x,y,z):
         f=(y-g.zero)//H
         return 0<=f<len(masks) and (x,z) in masks[f]
@@ -170,7 +192,7 @@ def build(b):
             outer=p in edge
             put(m,(x,y,z),('cimiento' if f==0 else trim) if outer else 'tabla')
             if outer:
-                for j in range(1,H):put(m,(x,y+j,z),'muro')
+                for j in range(1,H):put(m,(x,y+j,z),fill(m,f))
             else:
                 for j in range(1,H):b.data.pop((x,y+j,z),None)
         for line,d in runs(mask,edge):
@@ -190,12 +212,13 @@ def build(b):
             posts=bays(last,[t for t in touching if 0<t<last],g.bay)
             curved=len(m.cells)<(m.box[2]-m.box[0]+1)*(m.box[3]-m.box[1]+1)
             for t in posts:
+                if g.posts=='corners' and t not in (0,last):continue
                 x,z=line[t]
                 if not curved:
                     for j in range(1,H):put(m,(x,y+j,z),post)
                     if b.style!='moderno':relief.append((m,'post',(x,y,z),d,f))
             for a,c in zip(posts,posts[1:]):
-                n=c-a-1;wide,first,end=window(b.style,n,H)
+                n=c-a-1;wide,first,end=window(b.style,n,H,g.window)
                 if not wide:continue
                 lead=a+1+(n-wide)//2
                 openings.append((m,line[lead:lead+wide],d,y,first,end))
@@ -264,7 +287,8 @@ def build(b):
                 if gable and (x in (x0,X) if axis==0 else z in (z0,Z)):
                     for j in range(y+1,h):
                         if hidden(m,x,j,z):continue
-                        put(m,(x,j,z),post if j==h-1 else 'vidrio' if ridge and y+1<j<h-2 else 'muro')
+                        timber=g.gable=='timber' and (ridge or j==y+2)
+                        put(m,(x,j,z),post if j==h-1 else 'vidrio' if ridge and y+1<j<h-2 and not timber else trim if timber else 'tabla' if g.gable=='planks' else 'muro')
     if b.style not in FLAT and b.options.get('detail')!='basico':
         for m in fresh:
             if m.roof in ROOFS[:2]:dormers(b,g,m,put,hidden,post,stair)
@@ -275,6 +299,13 @@ def build(b):
         if any(p in b.data or inside(*p) or b.old(p) not in ('0:0',None) for p in front):continue
         for x,z in cells:
             for j in range(first,end+1):put(m,(x,y+j,z),'vidrio')
+        wide=len(cells)
+        if g.window=='mullion' and wide>2 and wide!=4:
+            for x,z in cells[wide//2:wide//2+1] if wide<6 else cells[2:-1:3]:
+                for j in range(first,end+1):put(m,(x,y+j,z),post)
+        if g.window=='arch' and wide in (2,3) and b.style not in FLAT:
+            for (x,z),low in ((cells[0],True),(cells[-1],False)):
+                put(m,(x,y+end,z),f"{stair}:{((1 if low else 0) if d[1] else 3 if low else 2)+4}")
         glazed.append((m,cells,d,y,first,end))
     core(b,g,fresh,masks,edges,put)
     if b.options.get('detail')!='basico':
@@ -288,14 +319,14 @@ def build(b):
         for m,cells,d,y,first,end in glazed if b.style!='moderno' else ():
             for x,z in cells:
                 p=(x+d[0],y+first-1,z+d[1])
-                if free(p):put(m,p,f'{stair}:{FACING[d]+4}')
+                if free(p):put(m,p,'18:4' if g.sill=='leaves' and b.style not in (*FLAT,*POINTED) else f'{stair}:{FACING[d]+4}')
         if b.style not in (*FLAT,'gotico','infernal') and abs(light(['5:0'])-light(b.pal['muro']))>=22:
             # Open shutters, flat against the wall.
             for m,cells,d,y,first,end in glazed:
                 along=(1,0) if d[1] else (0,1);state=f"96:{ {(0,-1):0,(0,1):1,(-1,0):2,(1,0):3}[d]+4}"
                 for (x,z),s in ((cells[0],-1),(cells[-1],1)):
                     q=(x+s*along[0],z+s*along[1])
-                    if len(cells)<2 or not all(b.data.get((q[0],y+j,q[1]),('',))[0] in b.pal['muro'] for j in range(first,end+1)):continue
+                    if len(cells)<2 or not all(b.data.get((q[0],y+j,q[1]),('',))[0] in b.pal['muro']+b.pal['tabla'] for j in range(first,end+1)):continue
                     for j in range(first,end+1):
                         p=(q[0]+d[0],y+j,q[1]+d[1])
                         if free(p):put(m,p,state)
@@ -317,7 +348,7 @@ def dormers(b,g,m,put,hidden,post,stair):
     tall=2 if span>=11 else 1;y=g.level(m.base+m.floors)+2;posts=bays(last,[],g.bay)
     middles=[(a+c)//2 for a,c in zip(posts,posts[1:]) if a+c>=6 and a+c<=2*last-6]
     spots=[]
-    for t in middles[::2] if len(middles)%2 else middles[:1]+middles[-1:]:
+    for t in [last//2] if g.dormers=='one' else middles[::2] if len(middles)%2 else middles[:1]+middles[-1:]:
         if not spots or t-spots[-1]>=6:spots.append(t)
     for side in (-1,1):
         for t in spots:

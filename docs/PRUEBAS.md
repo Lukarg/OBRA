@@ -1,6 +1,6 @@
 # Evidencia de pruebas de OBRA 2.0
 
-El 24/12/2026 pasaron todos los grupos con el JAR 2.9.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
+El 24/12/2026 pasaron todos los grupos con el JAR 2.10.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |
 |---|---|
@@ -18,6 +18,7 @@ El 24/12/2026 pasaron todos los grupos con el JAR 2.9.0. Ejecutá `bash verifica
 | Archivos | `.schematic` ida y vuelta, `.litematic` con paletas de 2 a 33 estados y medidas negativas, dañados y gigantes rechazados, los cuatro giros. En el cliente real se leyeron 60 `.litematic` ajenos en menos de 0,1 s cada uno |
 | Cliente real sin pantalla | `bash pruebas/cliente.sh pruebas/cliente/editor.txt` abre Minecraft con gamescope, corre un guion y deja capturas en `build/cliente/`. No forma parte de `verificar.sh` |
 | Buhardillas y postigos | En las dos orientaciones, con vidrio a la vista y cada postigo apoyado contra una pared |
+| Fachadas distintas | La misma casa con 24 números al azar da al menos 16 frentes diferentes, siempre con las ventanas libres. Las 400 mezclas de volúmenes y los 240 croquis también usan fachadas al azar |
 | Puertas reales | Dos mitades, orientación y marco en los ocho estilos y los cuatro lados, girar, espejar, abierta o cerrada es la misma. En 240 croquis al azar siempre se entra caminando |
 | Carteles y espejo | Letras derechas en las cuatro direcciones, trazo repetido con escaleras invertidas y un solo deshacer. En el cliente real: `pruebas/cliente/texto.txt` |
 | Camas reales | Media cama se rechaza. La cama completa se coloca con sus datos, aguanta el aviso de un bloque vecino, gira 90° y dos deshacer dejan todo igual |

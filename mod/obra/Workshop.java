@@ -366,7 +366,7 @@ abstract class Workshop extends Obra.Proxy {
      if(r.code==13){note("El modelo devolvió un plano vacío. Ajustá el pedido.");return;}
      if(r.code==14){note("Etapa sin respuesta. Usá Retomar.");return;}
      if(r.code>=16&&r.code<=20){
-      note(new String[]{"No hay borrador guardado en esta marca.","Cambió el sitio. Revisá la marca y el terreno.",
+      note(new String[]{"No hay borrador guardado en esta marca.","El lugar cambió desde ese borrador. Escribí el cambio y tocá Diseñar.",
          "Falta la primera foto. Pegala y pulsá Retomar.","Límite de etapas. Dividí la obra en proyectos.",
          "Ya hay un pedido en curso para esta marca."}[r.code-16]);return;
      }

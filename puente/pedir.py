@@ -110,7 +110,7 @@ def generate(s,prompt,model=None,photo=None,opt=None,stage=None,scene=None):
         if model:
             if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}',model):raise ValueError()
             cmd[2:2]=['--model',model]
-        instructions=dict(estudio=BRIEFS[opt['variant']] if 'variant' in opt else 'Mantener estilo solicitado',paleta=opt.get('theme','bosque'),modo_paleta=opt.get('style','auto'),acabado=opt.get('styled',False),detalle=opt.get('detail','detallado'),presupuesto=opt.get('budget',2048),
+        instructions=dict(estudio=BRIEFS[opt['variant']] if 'variant' in opt and (not s['design'] or opt.get('revision')=='completa') else 'Mantener estilo solicitado',paleta=opt.get('theme','bosque'),modo_paleta=opt.get('style','auto'),acabado=opt.get('styled',False),detalle=opt.get('detail','detallado'),presupuesto=opt.get('budget',2048),
                           revision=opt.get('revision','parcial'),terreno=opt.get('terrain','adaptar'))
         instructions.update(preferidos=opt.get('use',[]),excluidos=opt.get('ban',[]),
                             solo_elegidos=opt.get('strict',False))
@@ -160,7 +160,7 @@ if __name__=='__main__':
             quick=demo(req['site'],opt)
         elif not (req.get('photo') or req.get('resume')) and cajas.matches(req['site'],req['prompt']):
             # Three looks per style. Asking again gives the next one.
-            try:quick,_=cajas.build(req['site'],dict(opt,variant=int(time.time())%3))
+            try:quick,_=cajas.build(req['site'],dict(opt,variant=int(time.time())%3,look=int(time.time())))
             except cajas.NoBoxes:sys.exit(29)
             except cajas.Fixed:sys.exit(30)
         else:quick=shortcut(req['site'],req['prompt'],opt) if not (req.get('photo') or req.get('resume')) else None

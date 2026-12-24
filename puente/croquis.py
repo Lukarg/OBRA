@@ -32,7 +32,7 @@ class Full(ValueError):
 
 def wanted(site,job,photo):
     o=job['options']
-    return not (site['design'] or photo or job['ops'] or o.get('focus') or o.get('quality')=='maxima' or not o.get('styled'))
+    return not (site['design'] or photo or job['ops'] or o.get('focus') or not o.get('styled'))
 
 def bounds(site):
     a,b,c=site['a']
@@ -69,7 +69,7 @@ def parse(ops):
         op,*args=cmd.lower().split() or ['']
         if op=='completo':raise Full('completo')
         if op=='style' and args and args[0] in STYLES:head.append(f'style {args[0]}');continue
-        if op=='palette' and len(args)>1:head.append(' '.join([op,*args]));continue
+        if op=='palette' and len(args)>1:head.append(' '.join([op,args[0],*(w+':0' if w.isdigit() else w for w in args[1:])]));continue
         if op not in ('cuerpo','torre',*DETAILS):continue
         raw=args[0] if args else op
         name=''.join(ch for ch in raw if ch.isascii() and ch.isalnum() or ch=='_')[:14]
@@ -179,7 +179,10 @@ class Sketch:
         self.site,self.opt=site,opt
         self.head,self.masses,self.details=parse(ops)
         probe=Builder(site,opt)
-        for cmd in self.head:probe.command(cmd)
+        for cmd in list(self.head):
+            # A material that does not exist costs that line, not the whole sketch.
+            try:probe.command(cmd)
+            except ValueError:self.head.remove(cmd)
         self.style=probe.style;self.height=volumen.Grid(self.style).height
         x,z,X,Z,self.top=bounds(site);self.turn=quarter(site)
         # Sketch frame: free area as seen from the front.

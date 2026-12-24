@@ -30,6 +30,9 @@ Decisiones y datos que no se ven en el código. La leen las personas y los agent
 - **Si tocás cómo se ve un edificio, miralo con `herramientas/muestra.sh`.** Las pruebas dicen que está bien armado, no que sea lindo.
 - **Las puertas son dos bloques, como las camas.** `Nature.paired` y `PAIRED` las tratan juntas. El servidor lee una puerta abierta como cerrada, si no usarla contaría como cambio externo.
 - **Si detrás de la puerta hay una escalera o un tabique, queda el vano abierto.** Con la puerta angosta no se podía entrar en 4 de 240 croquis.
+- **Un número por pedido elige la fachada.** `look` se guarda con el proyecto y `volumen.features` lo traduce a ventanas, muros, hastiales, alféizares, postes, buhardillas y ritmo. Al retomar o agregar un ala se conserva. Sin número sale la fachada simple.
+- **Calidad Máxima también empieza por el croquis.** Después una consulta pide sólo los detalles propios de ese edificio. Con Opus y la misma herrería: 101 s antes, 77 s ahora, una medición de cada uno.
+- **La IA escribe `palette techo 164`, sin meta.** El croquis lo acepta. Antes se descartaba entero y el pedido caía al camino largo sin aviso.
 - **Los comandos `//` son del mod de themortamc, reescritos.** `Commands.java` traduce nombres en el cliente, `Region.java` lee la zona a memoria, calcula y escribe en el diario de los pinceles. Por eso deshacer es el mismo.
 - **El cliente no conserva la lista de mods del servidor.** `Obra.greeting` la guarda en el saludo de Forge. Sin eso los comandos se iban a un servidor dedicado como texto.
 - **La cámara libre vive sólo en el cliente.** El mouse sigue girando al jugador, así cada herramienta apunta igual con o sin cámara.

@@ -6,9 +6,9 @@ final class ObraTrace {
  private static void write(String message){System.out.println("[OBRA2] "+message);}
  static void loaded(){write("event=ready version="+Obra.VERSION+" protocol=2");}
  static void failure(String where,Throwable cause){
-  int line=-1;
-  for(StackTraceElement f:cause.getStackTrace())if(f.getClassName().startsWith("obra.")){line=f.getLineNumber();break;}
-  write("event=error stage="+where+" class="+cause.getClass().getSimpleName()+" line="+line);
+  int line=-1;String file="";
+  for(StackTraceElement f:cause.getStackTrace())if(f.getClassName().startsWith("obra.")&&!f.getMethodName().equals("check")){line=f.getLineNumber();file=f.getFileName();break;}
+  write("event=error stage="+where+" class="+cause.getClass().getSimpleName()+" line="+file+":"+line);
  }
  static void bridge(int code,boolean local,boolean fallback,long ms){
   write("event=bridge exit="+code+" local="+local+" fallback="+fallback+" ms="+ms);

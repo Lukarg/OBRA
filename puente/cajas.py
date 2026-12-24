@@ -133,7 +133,7 @@ def build(site,opt):
     empty=dict(site,scan={**site['scan'],**{key(p):AIR for p in gone}})
     plan=dict(token=site['token'],blocks={},parts={});owner={};made=[]
     for n,team in enumerate(teams):
-        look=dict(opt,variant=(opt.get('variant',0)+n)%3);others=[m for t in teams if t is not team for m in t]
+        look=dict(opt,variant=(opt.get('variant',0)+n)%3,look=opt.get('look',0)+n*89);others=[m for t in teams if t is not team for m in t]
         ops=orders(site,team,others,n,Builder(empty,look).style);made.append((n,ops,compile_plan(empty,ops,look)))
         for m in team:
             x,z,X,Z=m['grown'];owner.update({(i,k):n for i in range(x,X+1) for k in range(z,Z+1)})

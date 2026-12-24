@@ -5,6 +5,7 @@ import hashlib
 import re
 import json
 import os
+import random
 from pathlib import Path
 import subprocess
 import sys
@@ -108,12 +109,15 @@ def run(req,infer,authenticate):
                      next='',done=False)
         if not req.get('resume'):
             name=focus(site,job['prompt'])
+            try:last=json.loads(path.read_text()) if path.is_file() else {}
+            except ValueError:last={}
             if job['options']['styled'] and not name and (not site['design'] or job['options'].get('revision')=='completa'):
-                prev=-1
-                if path.is_file():
-                    try:prev=json.loads(path.read_text())['options'].get('variant',-1)
-                    except (ValueError,KeyError,TypeError):pass
-                job['options']['variant']=(prev+1)%3
+                job['options'].update(variant=(last.get('options',{}).get('variant',-1)+1)%3,look=random.randrange(1<<16))
+            elif site['design'] and last.get('options'):
+                # A wing added later belongs to the same building.
+                before=last['options'];job['options'].update({k:before[k] for k in ('variant','look') if k in before})
+                if job['options'].get('style','auto')=='auto':
+                    job['options']['theme']=next((c.split()[1] for c in reversed(last['ops']) if c.startswith('style ')),before.get('theme',job['options']['theme']))
             if name:job['options']=dict(job['options'],focus=name,revision='parcial')
         progress('Comprobando cuenta')
         authenticate()
@@ -205,6 +209,10 @@ def sketch(site,job,infer,path):
         diagnostic(path,1,started,'croquis_no',error=type(exc).__name__,reason=str(exc)[:60] if isinstance(exc,croquis.Full) else '')
         return None
     missing=str(result.get('falta') or '').strip()[:300]
+    if job['options'].get('quality')=='maxima':
+        # Sketches share a compiler, so what makes this one unique is asked for separately.
+        missing+=(' y ' if missing else '')+('de 6 a 24 órdenes de detalle que cuenten qué es este edificio y no saldrían en otro: un remate, un taller afuera, un muelle, un cartel de bloques, carga apilada, un patio. '
+            'Usá las coordenadas de las órdenes anteriores. No tapes puertas, ventanas ni el camino, y no repitas lo que ya está')
     diagnostic(path,1,started,'croquis',orders=len(ops),blocks=len(plan['blocks']))
     job.update(ops=ops,step=1,done=not missing,anchor=anchor(site),footprint=footprint(site,plan),
                next='El edificio ya está terminado. Agregá únicamente: '+missing if missing else '')

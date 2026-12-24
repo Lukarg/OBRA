@@ -13,7 +13,6 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [ ] Probar los comandos `//` jugando y anotar lo que falle. Lista en [docs/COMANDOS.md](docs/COMANDOS.md).
 - [ ] Guardar diseños para reusarlos, con buscador y vista.
 - [ ] Modelo 3D que gire con el mouse en lugar del plano.
-- [ ] Construcciones menos repetitivas. Con calidad máxima los pedidos no pasan por `croquis.py`, empezar por ahí.
 - [ ] **Editor tipo Axiom con IA.** Plan, herramientas y orden de trabajo en [docs/EDITOR.md](docs/EDITOR.md).
 
 ## Después
@@ -35,6 +34,7 @@ Qué hiciste, qué pasó y qué esperabas.
 
 ## Hecho
 
+- [x] OBRA 2.10.0: fachadas que cambian de un edificio a otro, calidad Máxima con croquis y detalles propios, y los cambios conservan el estilo de la obra (themortamc)
 - [x] OBRA 2.9.0: los comandos `//` de Client World Edit, con deshacer, cofres protegidos y Tab (themortamc)
 - [x] OBRA 2.8.0: cajas que se convierten en casas, carpetas de Litematica, holograma sin parpadeo y sin piedra debajo de árboles y objetos (themortamc)
 - [x] OBRA 2.7.0: puertas de verdad en los edificios y en los archivos, estanque con la piedra de la casa (themortamc)

@@ -170,7 +170,7 @@ class Builder:
         op,self.name,*a=cmd.split()
         if not NAME.fullmatch(self.name):raise ValueError()
         if op in ('ritmo','volumen','torreon','entrada') or op=='interior' and self.grid:
-            if not self.grid:self.grid=volumen.Grid(self.style)
+            if not self.grid:self.grid=volumen.Grid(self.style,self.options.get('look'))
             volumen.command(self,op,a);return
         if op not in ('style','palette'):self.flush()
         if op=='cerco':volumen.fence(self,a);return
