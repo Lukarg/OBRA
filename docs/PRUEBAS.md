@@ -1,6 +1,18 @@
-# Evidencia de pruebas de OBRA 2.0
+# Pruebas de OBRA
 
-Para 3.0.0-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+## Estudio 3.0.1-dev
+
+Las pruebas no necesitan una cuenta de IA. [Estudio](ESTUDIO.md) explica los cambios naturales que se admiten al confirmar.
+
+| Comando en la raíz | Comprobación |
+|---|---|
+| `bash pruebas/unidad.sh WallTickTest` | Cambios de follaje, nieve, caña, plantas dobles, suelo y enredaderas antes y durante la colocación. Recuperación tras interrupción. Rechazo de cambios manuales, especies distintas, líquidos y cofres. |
+| `bash pruebas/unidad.sh GrassTest` | Restauración de los metadatos observados antes de la primera escritura, incluso después de reabrir el historial. |
+| `bash pruebas/forge-lab.sh` | Minecraft 1.12.2 retira un tronco y activa el bit de caída de hojas sin simularlo. Se comprueba la hoja vecina al deshacer. Una ladera pierde césped entre pedidos. Hay pinceladas antes y después de la primera muralla, tres revisiones y un cofre con inventario. |
+| `bash pruebas/forge-lab.sh 512` | Excavación en el laboratorio, construcción, cambio de paleta y dos pasos de deshacer. |
+| `bash verificar.sh` | Batería completa. Los escenarios de Forge requieren las bibliotecas del servidor de pruebas. El laboratorio usa el controlador, los paquetes y los bloques reales en memoria. La ventana y la conexión de red se comprueban por separado. |
+
+## Taller 2.10.0 · Referencia histórica
 
 El 24/12/2026 pasaron todos los grupos con el JAR 2.10.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 

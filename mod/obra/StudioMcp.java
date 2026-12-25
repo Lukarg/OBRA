@@ -139,7 +139,7 @@ public final class StudioMcp {
   try{
    switch(req.get("method").getAsString()){
     case "initialize":
-     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.0.0-dev\"},\"capabilities\":{\"tools\":{}}}");
+     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.0.1-dev\"},\"capabilities\":{\"tools\":{}}}");
      String version=req.getAsJsonObject("params").get("protocolVersion").getAsString();
      result.addProperty("protocolVersion",Arrays.asList("2025-11-25","2025-06-18","2025-03-26","2024-11-05").contains(version)?version:"2025-11-25");break;
     case "tools/list":result=list();break;

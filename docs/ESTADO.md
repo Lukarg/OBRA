@@ -1,6 +1,6 @@
 # Estado de OBRA 2.10.0
 
-Para 3.0.0-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+Para 3.0.1-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
 
 Versión de prueba independiente de Obra 0.12.1. La guía actual es [README.md](../README.md). HISTORICO-0.12.1.md sólo documenta el comportamiento anterior.
 

@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · Tolerar cambios naturales durante el pegado, deshacer y recuperar. Probar árboles en Forge y el orden de las pinceladas frente a una muralla.
+
 - [x] Codex · corregir Confirmar con cambios naturales de la ladera.
 
 - [ ] **Probarlo jugando.** El cliente real ya se probó con guiones, falta una persona. Probar Piezas, Terreno y las teclas Z, Y y V. Marcar A y B, pedir una muralla, confirmar y deshacer.

@@ -135,6 +135,11 @@ final class InMemoryGame extends Obra.Proxy {
    int top=pit?64:x>=80&&z>=25&&z<50?96:90;
    for(int y=64;y<=top;y++)set(x,y,z,1,0);
   }
+  // Removing the log marks leaves for decay before the next cell is written.
+  // These are actual 1.12.2 blocks. Don't simulate the flag in the Forge test.
+  for(int y=97;y<=100;y++)set(80,y,35,17,0);
+  set(80,101,35,18,0);set(81,101,35,18,0);
+  set(80,96,36,2,0);
   set(15,90,63,9,0);
   set(78,88,79,7,0);
   set(16,78,33,54,2);
@@ -293,7 +298,10 @@ final class InMemoryGame extends Obra.Proxy {
   prepare();
   Desktop app=new Desktop();
   app.click(0,12,90,12);app.click(1,83,90,83);
+  int[] beforeStroke=snapshot();
+  app.order="pincel lapiz 1 10 38 65 38 98:0 190";app.send("pincel");app.settle();
   int[] initial=snapshot();Object nbt=tile();
+  check(!Arrays.equals(initial,beforeStroke),"Falta el trazo anterior");
   // Cold chat after reconnect. The controller must obtain the active site on its own.
   app=new Desktop();app.design("Hacé una muralla gótica rodeando el perímetro",null);
   check(app.fallback&&app.usage.contains("0 tokens"),"Falta indicación de respaldo");
@@ -313,8 +321,14 @@ final class InMemoryGame extends Obra.Proxy {
   invalid=request("confirmar");invalid.review=id;invalid.dim=-1;
   check(send(invalid).error&&Arrays.equals(initial,snapshot()),"Se aceptó una dimensión incorrecta");
   Obra.proxy=app;app.commit();
+  check(snapshot()[(80*96+36)*64+(90-64)]==32,"No se trasladó el césped");
+  set(80,90,36,3,0); // grass dies between confirmation and the next prompt
   int[] built=snapshot();
   check(!Arrays.equals(initial,built)&&app.site.count>0&&tile().equals(nbt),"Obra ausente o inventario alterado");
+  check(built[(80*96+35)*64+(101-64)]==0&&built[(80*96+35)*64+(100-64)]==0,"Quedó follaje en la ladera");
+  app.order="pincel lapiz 1 10 39 65 38 98:0 190";app.send("pincel");app.settle();
+  check(!Arrays.equals(built,snapshot()),"Falta el trazo posterior");
+  app.send("deshacer");app.settle();compare(built,nbt,"Saltó el trazo posterior");
   app.send("a");app.settle();
   // Re-select the same opposite corners in reverse, as after switching projects.
   app.click(0,83,90,83);app.click(1,12,90,12);
@@ -322,12 +336,16 @@ final class InMemoryGame extends Obra.Proxy {
   app.design("invertí el degradado",null);app.commit();
   int[] painted=snapshot();
   check(!Arrays.equals(built,painted),"No cambió la paleta");
+  check(painted[(80*96+36)*64+(90-64)]==48,"Repintar alteró la ladera actualizada");
   app.design("sacá los pilares de este tramo",new double[]{48.5,72,48.5,0,0,-1});app.commit();
   check(!Arrays.equals(painted,snapshot()),"No cambió el paño");
   for(int[] expected:new int[][]{painted,built,initial}){
    app.send("deshacer");app.settle();
-   check(Arrays.equals(expected,snapshot())&&tile().equals(nbt),"Estado distinto tras deshacer");
+   compare(expected,nbt,"Estado distinto tras deshacer");
   }
+  app.send("deshacer");app.settle();compare(beforeStroke,nbt,"No recuperó el trazo anterior");
+  initial=beforeStroke;
+  System.out.println("PASS hoja junto al tronco, césped entre pedidos, pincel antes y después de tres revisiones y deshacer");
   app.design("Hacé una muralla gótica rodeando el perímetro",null);
   String rejected=app.review;
   app.design("Hacé una muralla industrial rodeando el perímetro",null);

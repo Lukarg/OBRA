@@ -11,6 +11,7 @@ final class WallTerrain {
  final int[] scratch=new int[256],buffer=new int[256];
  int chunk,k,unknown,runs,read,scanned;
  BitSet band;
+ final BitSet edited=new BitSet();
  // Geometry is known after a cut or a committed wall. Include every column
  // used by the shell, grading routine, adjacency checks and line of sight.
  void limit(WallMemory memory,DigSpec cut,double[] ray){
@@ -65,7 +66,7 @@ final class WallTerrain {
     read++;
    }
    if(++k==256){chunk++;k=0;g.release();}
-   if(chunk==a.chunks())return true;
+   if(chunk==a.chunks()){g.markEdits(a,edited);return true;}
   }while((k&7)!=0||System.nanoTime()-start<nanos);
   return false;
  }
@@ -94,7 +95,12 @@ final class WallTerrain {
  }
  void prior(int i,int y,int before,int after,int owner){
   check(i>=0&&y>=a.lo&&y<=a.hi&&before>=0&&after>=0,"Historial fuera del área");
-  check(raw(i,y)==after,"Cambio manual en "+a.x(i)+" "+y+" "+a.z(i));
+  int live=raw(i,y);
+  // A later rescan must see the current skin of the existing slope. Keep its
+  // original substrate for undo and leave the current growth alone on a repaint.
+  if(owner==0&&before!=0&&!edited.get((i<<8)|y)&&
+    (soil(after)&&soil(live)||after==0&&regrowth(live)||regrowth(after)&&tick(after,live)))after=live;
+  check(live==after,"Cambio manual en "+a.x(i)+" "+y+" "+a.z(i));
   original.put(i,y,packed(0,before));previous.put(i,y,packed(owner,after));
  }
  void legacy(Engine.State s){

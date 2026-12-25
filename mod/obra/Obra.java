@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="3.0.0-dev";
+ public static final String VERSION="3.0.1-dev";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -348,6 +348,14 @@ public class Obra {
      public boolean placed(int x,int y,int z){
       Set<BlockPos> positions=Obra.placed.get(w);
       return positions!=null&&positions.contains(new BlockPos(x,y,z));
+     }
+     public void markEdits(WallArea area,BitSet edited){
+      Set<BlockPos> positions=Obra.placed.get(w);
+      if(positions==null)return;
+      for(BlockPos pos:positions){
+       int col=area.at(pos.func_177958_n(),pos.func_177952_p()),y=pos.func_177956_o();
+       if(col>=0&&y>=area.lo&&y<=area.hi)edited.set((col<<8)|y);
+      }
      }
      boolean extended;
      final WallScan encoder=new WallScan();

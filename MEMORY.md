@@ -2,6 +2,12 @@
 
 Decisiones y datos que no se ven en el código. La leen las personas y los agentes (Codex y Claude Code). Una línea por dato, con el porqué. Lo pendiente va en [TASK.md](TASK.md). **El repo es público: nada personal acá.**
 
+## Estudio 3.0.1-dev
+
+- Quitar troncos activa CHECK_DECAY en el mismo tick. La instantánea solo se actualiza antes de escribir. El pegado y la restauración toleran cambios naturales acotados y registran las marcas de hojas vecinas para deshacer.
+- Los pinceles se vinculan a la revisión de la muralla. Usar solo el historial de edificios hacía que una pincelada previa consumiera el primer deshacer.
+- Las pruebas de regresión se ejecutan con WallTickTest y con troncos reales en el laboratorio de Forge. No se publican archivos de usuarios.
+
 ## Estudio 3.0.0-dev
 
 - Se eligió MCP por stdio para que el cliente use la CLI sin abrir puertos. El servidor Forge mantiene la autoridad y el historial.

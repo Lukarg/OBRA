@@ -1,4 +1,4 @@
-# OBRA Estudio 3.0.0-dev
+# OBRA Estudio 3.0.1-dev
 
 ## Recorrido de un pedido
 
@@ -11,11 +11,22 @@
 
 ## Qué cambió en Confirmar
 
-En la preparación del recorte exterior, WallBatch distingue cambios naturales muy acotados de un conflicto. Se admiten césped y tierra ordinaria, el indicador de deterioro de hojas y el metadato superior de plantas dobles si también se retira la base. Se actualiza el estado anterior en un archivo .terrain antes de escribir. La fase de escritura vuelve a exigir coincidencia. Los eventos de colocación manual ayudan a proteger cambios en la sesión, pero no permiten determinar el origen de todo el terreno antiguo. Si hay dudas, usá Sólo aire. Ante un conflicto se conserva la vista previa cuando todavía no hubo escrituras.
+En Minecraft 1.12.2 quitar un tronco puede cambiar una hoja de `18:0` a `18:8` en medio del pegado. El bit 8 activa la comprobación de caída. La especie y el carácter permanente de la hoja siguen iguales. OBRA comprueba esas diferencias durante la revisión, al pegar, al verificar, al deshacer y al recuperar.
+
+- **Antes de pegar**, la corrección de terreno en `.terrain` guarda los cambios naturales compatibles que ocurrieron desde la captura. Si una planta de dos bloques desapareció, se comprueban ambas mitades. Se conservan los cambios de césped, tierra común y micelio al repintar la muralla.
+- **Al pegar**, el estado guardado antes de empezar queda fijo. El servidor admite cambios de vegetación concretos, como la marca de las hojas, la caída de hojas naturales, la edad de la caña y los brotes, la orientación de las enredaderas o la desaparición de nieve fina. No se cambia la regla global de ticks. Una hoja permanente que desaparece, una especie distinta, una construcción, un inventario o una posición ilegible siguen siendo conflictos. El modo Solo aire mantiene su restricción.
+- **Al deshacer o recuperar**, se verifica el resultado por tandas. Si el recorte afecta árboles, `.leaves` recuerda las hojas cercanas en la zona habilitada. En esas posiciones vecinas solo se puede revertir la marca de caída si la hoja original todavía está. Una hoja vecina ausente no se vuelve a crear. Los cambios manuales detectados en la sesión se respetan. Después de reiniciar, el origen de cambios naturales idénticos a los hechos por un jugador no siempre se puede distinguir.
+- **Historial.** Los trazos se asocian a la revisión de la muralla. Si pintaste antes, construiste y después volviste a pintar, los tres pasos se deshacen en el orden inverso. Al finalizar una operación de pegado, el registro incluye los contadores refreshed, natural, settled y leaf_flags. Cuentan estados actualizados antes del pegado, diferencias toleradas, correcciones finales y marcas vecinas restauradas.
+
+Si un conflicto real interrumpe la escritura, conservá la carpeta del mundo completa y usá **Recuperar** o `/obra recuperar` antes de continuar. El diario de recuperación limita las correcciones al tramo registrado. La vista previa se conserva ante un conflicto previo a la primera escritura.
+
+### Volver a un plano guardado
+
+Conservá la selección. Al abrir **O**, esperá a que aparezca «Propuesta disponible». Entrá en **Taller → Revisar** o escribí `/obra ver`. Aparece el holograma tras la comprobación del servidor. Revisar una propuesta guardada no realiza otra generación ni coloca bloques. Usá **Confirmar** para aplicar y **Deshacer** para restaurar.
 
 ## Verificación reproducible
 
-Desde la raíz ejecutá `bash verificar.sh`. La batería incluye pruebas históricas en Python, Java 8 y un laboratorio de Forge en memoria. Para aislar fallos usá `bash pruebas/unidad.sh GrassTest`, y repetí con CompositionTest, ModelTest o McpTest. `bash pruebas/panel.sh` simula entradas y medidas tipográficas. `bash pruebas/cliente.sh pruebas/cliente/editor.txt` requiere un entorno gráfico operativo.
+Desde la raíz ejecutá `bash verificar.sh`. La batería incluye pruebas históricas en Python, Java 8 y un laboratorio de Forge en memoria. Para aislar fallos usá `bash pruebas/unidad.sh GrassTest`, y repetí con WallTickTest, WallTxTest, CompositionTest, ModelTest o McpTest. `bash pruebas/panel.sh` simula entradas y medidas tipográficas. `bash pruebas/cliente.sh pruebas/cliente/editor.txt` requiere un entorno gráfico operativo.
 
 Probá sobre una copia del mismo pozo. Restaurá el punto inicial entre diseños. Pedí primero una estación de ciencia ficción con hangares asimétricos, después una fortaleza gótica con rosetones y finalmente un templo japonés con galerías y aleros escalonados. Compará silueta, distribución de accesos, ritmo y relieve con una misma paleta. Pedí un cambio de pilares limitado a un paño y comprobá que el resto permanezca idéntico. Verificá espacio libre, protecciones y restauración al deshacer.
 

@@ -19,7 +19,9 @@ final class ObraTrace {
    WallBrief b=r.brief;
    stats=" columns="+b.scanned+" total="+b.total+" unknown="+b.unknown+" edges="+b.length+" panels="+b.panels;
   }else if(r.ghost!=null)stats=" view_chars="+r.ghost.length();
-  else if(j.batch!=null)stats=" changes="+j.batch.data.h.changed+" reverted="+j.batch.recovery;
+  else if(j.batch!=null)stats=" changes="+j.batch.data.h.changed+" reverted="+j.batch.recovery+
+     " refreshed="+j.batch.refreshed+" natural="+j.batch.tolerated+" settled="+j.batch.settled+
+     " leaf_flags="+(j.batch.foliage==null?0:j.batch.foliage.restored);
   write("event=wall op="+j.op+" dim="+j.e.dim+" ticks="+ticks+" ms="+((System.nanoTime()-start)/1000000L)+
     " result="+(r.error?"cancel":"ok")+stats);
  }

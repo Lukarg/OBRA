@@ -41,7 +41,7 @@ py=pruebas/python
   prueba comandos bash pruebas/unidad.sh CommandsTest
   prueba pinceles bash pruebas/unidad.sh BrushTest
   prueba archivos bash pruebas/unidad.sh SchematicTest
-  for t in Safety NatureTest BatchTest DigTest SweepTest RingTest HeightTest WideTest WallLab WallTxTest GrassTest CompositionTest McpTest ModelTest WallBandTest; do prueba $t bash pruebas/unidad.sh $t; done
+  for t in Safety NatureTest BatchTest DigTest SweepTest RingTest HeightTest WideTest WallLab WallTxTest GrassTest WallTickTest CompositionTest McpTest ModelTest WallBandTest; do prueba $t bash pruebas/unidad.sh $t; done
   prueba red bash pruebas/unidad.sh WireTest build/fixture.json
   if [[ -f pruebas/privado/hueco.json ]]; then prueba paquetes bash pruebas/unidad.sh WireTest pruebas/privado/hueco.json; fi
   prueba limites bash pruebas/limites.sh

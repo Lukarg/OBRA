@@ -1,6 +1,6 @@
 # Cómo se diseña una muralla
 
-Para 3.0.0-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+Para 3.0.1-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
 
 ## Qué se tomó como referencia
 

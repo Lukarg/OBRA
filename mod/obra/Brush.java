@@ -25,7 +25,7 @@ final class Brush {
 
  /** What one drag knows. Lives in memory; losing it only starts a new drag. */
  static final class Drag {
-  String id;Path file;int base=-1,times;
+  String id,tag;Path file;int base=-1,times;
   final Map<Long,Double> height=new HashMap<>();
  }
  static final Map<Path,Drag> drags=new HashMap<>();
@@ -35,7 +35,10 @@ final class Brush {
  final Map<String,String> now=new HashMap<>();
  Drag drag;int cx,cy,cz,radius,power;String block;
  Brush(Engine engine)throws IOException{
-  e=engine;dir=e.dir.resolve("pinceles");tag=e.s==null||e.s.prev==null?"-":e.s.prev;
+  e=engine;dir=e.dir.resolve("pinceles");
+  // A wall uses its own revision chain. A stroke made before that wall must
+  // not consume the first undo after confirming it (both used to have "-").
+  tag=e.s!=null&&e.s.wall!=null?"wall:"+e.s.wall:e.s==null||e.s.prev==null?"-":e.s.prev;
  }
 
  /** pincel HERRAMIENTA radio fuerza x y z bloque trazo [simetría x z] */
@@ -50,7 +53,7 @@ final class Brush {
   // Sand and gravel would fall from the pencil, but they rest well on the ground.
   check((material(block)||tool<9&&GROUND.contains(block))&&!Nature.paired(block)&&!"9:0".equals(block),"Ese material no sirve para el pincel");
   drag=drags.get(e.dir);
-  if(drag==null||!drag.id.equals(a[8])){drag=new Drag();drag.id=a[8];drags.put(e.dir,drag);}
+  if(drag==null||!drag.id.equals(a[8])||!tag.equals(drag.tag)){drag=new Drag();drag.id=a[8];drag.tag=tag;drags.put(e.dir,drag);}
   if(a.length==9){run(tool);}
   else{
    String first=block;

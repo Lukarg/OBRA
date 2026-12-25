@@ -68,6 +68,7 @@ final class WallArchive {
  final Head h;
  final int[] at,values,source,goal;
  final WallArea a;
+ WallFoliage.Snapshot foliage;
  WallArchive(Head h){
   this.h=h;a=h.area;
   check(h.size>=0&&h.size<=12000000,"Archivo de sectores excesivo");
@@ -137,9 +138,15 @@ final class WallArchive {
    for(Map.Entry<Integer,Integer> change:patch.states.entrySet()){
     int j=change.getKey(),actual=change.getValue();
     check(j>=0&&j<h.size&&b.canRefresh(j,actual),"Corrección incompatible");
-    b.refresh(j,actual);
+    if(id(b.before(j))==175&&actual==0){
+     int pair=b.pair(j,true);
+     check(pair>=0&&Integer.valueOf(0).equals(patch.states.get(pair)),"Falta media planta en el registro");
+    }
    }
+   // Check pairs against the unmodified archive, then apply both halves.
+   for(Map.Entry<Integer,Integer> change:patch.states.entrySet())b.refresh(change.getKey(),change.getValue());
   }
+  b.foliage=WallFoliage.load(file(e,h.id,WallFoliage.EXT),h.id);
   return b;
  }
  // Sparse, atomically replaced before the first journal reservation. Reopening
@@ -150,17 +157,40 @@ final class WallArchive {
  }
  final TerrainDelta delta=new TerrainDelta();
  boolean dirty;
+ int pair(int j,boolean beforeSide){
+  int state=beforeSide?before(j):after(j);
+  int d=(state&8)==0?1:-1,other=j+d;
+  if(other<0||other>=at.length||i(j)!=i(other)||y(j)+d!=y(other))return -1;
+  int mate=beforeSide?before(other):after(other);
+  return id(state)==175&&id(mate)==175&&((state^mate)&8)!=0?other:-1;
+ }
+ // before = source terrain or a previously installed surface. after = natural
+ // grade or restored terrain. Never waive a check on an architectural block.
+ boolean naturalTick(int j,boolean beforeSide,int live){
+  int old=beforeSide?before(j):after(j);
+  if(live<0||live>4095||old==live)return false;
+  if(beforeSide){
+   if(old!=source[j]&&!soil(old)&&old!=0&&!regrowth(old))return false;
+  }else if(owner(goal[j])!=0)return false;
+  if(old==0){
+   // Re-growth only in an existing exterior cut, never a new air-only placement.
+   return source[j]!=0&&owner(goal[j])==0&&regrowth(live);
+  }
+  if(id(old)==175){
+   // The high half can lose its facing or disappear when the low half is removed.
+   // Both positions must belong to the same authorized edit.
+   return pair(j,beforeSide)>=0&&(live==0||(old&8)!=0&&(old^live)<4);
+  }
+  return tick(old,live);
+ }
  boolean canRefresh(int j,int live){
   int old=before(j);
-  if(goal[j]!=packed(0,0)||source[j]!=old||live<0||live>4095)return false;
-  if(old==live)return true; // a second preflight may have observed a return to the original state
-  if((old==48&&live==32)||(old==32&&live==48))return true;
-  if((id(old)==18||id(old)==161)&&(old^live)==8)return true;
-  return id(old)==175&&(old&8)!=0&&(old^live)<4&&j>0&&i(j-1)==i(j)
-   &&y(j-1)+1==y(j)&&id(before(j-1))==175&&(before(j-1)&8)==0&&goal[j-1]==packed(0,0);
+  if(goal[j]==0||source[j]!=old||live<0||live>4095)return false;
+  if(old==live)return true; // a second preflight may have observed the original state
+  return (old!=after(j)||delta.states.containsKey(j))&&naturalTick(j,true,live);
  }
  void refresh(int j,int live){
-  delta.id=h.id;delta.states.put(j,live);values[j]=live<<16;source[j]=live;
+  delta.id=h.id;delta.states.put(j,live);values[j]=(live<<16)|after(j);source[j]=live;
  }
  void restoreBasis(WallTerrain t){
   for(int j=0;j<h.size;j++)if(goal[j]!=0)t.prior(i(j),y(j),source[j],after(j),owner(goal[j]));
@@ -193,7 +223,7 @@ final class WallArchive {
   try{
    Head prior=head(e,old);
    if(!prior.token.equals(e.s.token)||pending(e))return;
-   for(String ext:new String[]{".terrain",".view",".before",".after",".bin",".json"})Files.deleteIfExists(file(e,old,ext));
+   for(String ext:new String[]{WallFoliage.EXT,".terrain",".view",".before",".after",".bin",".json"})Files.deleteIfExists(file(e,old,ext));
   }catch(IOException|IllegalArgumentException ignored){/* keep unreadable history intact */}
  }
  static String find(Engine e)throws IOException{

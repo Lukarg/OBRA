@@ -37,6 +37,26 @@ final class WallBlocks {
    default:return false;
   }
  }
+ // Vanilla 1.12.2 dynamics. Never treat every plant or every metadata bit as equivalent.
+ static boolean soil(int v){return v==2*16||v==3*16||v==110*16;}
+ static boolean regrowth(int v){return id(v)==106||v==78*16||v==39*16||v==40*16;}
+ static boolean leafFlag(int v,int live){
+  return (id(v)==18||id(v)==161)&&(v^live)==8;
+ }
+ static boolean tick(int old,int live){
+  if(old<0||live<0||old>4095||live>4095||old==live)return false;
+  if(soil(old))return soil(live);
+  switch(id(old)){
+   case 18:case 161:
+    // CHECK_DECAY changes immediately when a trunk or another leaf is removed.
+    // Neither the species nor the permanent bit is volatile.
+    return leafFlag(old,live)||live==0&&(old&4)==0;
+   case 6:return (old^live)==8; // sapling stage, never a different species or a trunk
+   case 83:case 106:return id(old)==id(live)||live==0; // cane age, vine attachments
+   case 31:case 32:case 37:case 38:case 39:case 40:case 78:case 111:return live==0;
+   default:return false;
+  }
+ }
  static boolean natural(int v){return v==0||soft(v)||earth(v);}
  static boolean solid(int v){return earth(v)||id(v)==7;}
  static boolean lumber(int v){return id(v)==17||id(v)==162;}

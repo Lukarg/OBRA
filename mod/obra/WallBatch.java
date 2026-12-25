@@ -17,6 +17,8 @@ final class WallBatch {
  boolean paused;
  int[] conflict;
  int phase,cursor,attempted,chunk=-1,budget=512;
+ int refreshed,tolerated,settled;
+ WallFoliage foliage;
  WallBatch(Engine engine,WallArchive record,Frame f,boolean rollback){
   e=engine;data=record;a=data.a;journal=f;recovery=rollback;
   check(e.s.token.equals(f.token)&&f.id.equals(data.h.id),"El sitio cambió");
@@ -38,6 +40,37 @@ final class WallBatch {
    try{persist(Math.max(cursor,attempted));}catch(IOException ignored){/* reserved range remains durable */}
   }
  }
+ boolean safeTick(int j,int x,int y,int z){
+  if(e.g.placed(x,y,z))return false;
+  // A new water or lava boundary must still block an exterior cut.
+  if(data.goal[j]==WallBlocks.packed(0,0)){
+   for(int d=0;d<4;d++){
+    int q=a.near(data.i(j),d);
+    if(q<0)return false;
+    int side=e.g.packed(a.x(q),y,a.z(q));
+    if(side<0||WallBlocks.liquid(side))return false;
+   }
+  }
+  return true;
+ }
+ // Snapshot changes only in the preflight. Once writes start, preserve that
+ // exact snapshot for undo: cutting one log can mark dozens of later leaves.
+ boolean acceptTick(int j,int x,int y,int z,int actual){
+  boolean forward=!(journal.undo^recovery);
+  boolean source=phase!=2&&data.naturalTick(j,forward,actual);
+  boolean dest=(phase==2||recovery)&&data.naturalTick(j,!forward,actual);
+  if(!(source||dest)||!safeTick(j,x,y,z))return false;
+  if(phase==0&&!recovery&&!journal.undo&&data.canRefresh(j,actual)){
+   if(WallBlocks.id(data.before(j))==175&&actual==0){
+    int mate=data.pair(j,true);
+    if(mate<0||!data.canRefresh(mate,0)||!safeTick(mate,x,data.y(mate),z)||
+       e.g.packed(x,data.y(mate),z)!=0)return false;
+    data.refresh(mate,0);refreshed++;
+   }
+   data.refresh(j,actual);data.dirty=true;refreshed++;
+  }else tolerated++;
+  return true;
+ }
  boolean step(long nanos)throws IOException{
   if(paused)return false;
   e.g.extend();long start=System.nanoTime();
@@ -49,27 +82,29 @@ final class WallBatch {
    int sector=((x>>4)-(a.x>>4))+a.chunksX()*((z>>4)-(a.z>>4));
    if(sector!=chunk){e.g.release();chunk=sector;}
    int actual=e.g.packed(x,y,z),old=from(j),target=to(j);
-   if(phase==0&&!recovery&&!journal.undo&&actual!=old&&data.canRefresh(j,actual)){
-    boolean safe=!e.g.placed(x,y,z);
-    for(int d=0;d<4;d++){
-     int q=a.near(index,d);
-     if(q<0){safe=false;break;}
-     int side=e.g.packed(a.x(q),y,a.z(q));
-     if(side<0||WallBlocks.liquid(side)){safe=false;break;}
-    }
-    if(safe){
-     data.refresh(j,actual);data.dirty=true;old=actual;
-    }
-   }
-   if(phase==2?actual!=target:actual!=old&&(!recovery||actual!=target)){
+   boolean mismatch=phase==2?actual!=target:actual!=old&&(!recovery||actual!=target);
+   if(mismatch&&!acceptTick(j,x,y,z,actual)){
     conflict=new int[]{x,y,z};
     throw new IllegalArgumentException("Cambio en "+x+" "+y+" "+z+" · "+status()+" · "+
      WallBlocks.state(phase==2?target:old)+" → "+(actual<0?"protegido o sin leer":WallBlocks.state(actual)));
    }
-   if(phase==1&&actual!=target){
+   if(phase==0&&data.goal[j]==WallBlocks.packed(0,0)&&data.source[j]==data.before(j)){
+    int tree=data.before(j);
+    if(WallBlocks.lumber(tree)||WallBlocks.id(tree)==18||WallBlocks.id(tree)==161){
+     if(foliage==null)foliage=new WallFoliage(a);
+     foliage.include(index,y,tree);
+    }
+   }
+   // Phase 2 can settle a restored leaf or surface disturbed by later writes.
+   // Never expand the reviewed write set to unchanged cells of earlier modules.
+   if(phase!=0&&actual!=target&&old!=target){
     check(target>=0&&target<=4095&&target>>4!=7,"Bloque no restaurable");
-    if(!recovery)attempted=cursor+1;
+    if(!recovery&&phase==1)attempted=cursor+1;
     check(e.g.write(x,y,z,target>>4,target&15),"No se pudo colocar en "+x+" "+y+" "+z);
+    if(phase==2){
+     check(e.g.packed(x,y,z)==target,"No se pudo estabilizar en "+x+" "+y+" "+z);
+     settled++;
+    }
    }
    if((cursor&15)==15&&System.nanoTime()-start>=nanos){cursor++;break;}
   }
@@ -78,6 +113,10 @@ final class WallBatch {
   if(cursor<limit)return false;
   if(phase==0&&data.dirty){
    Engine.save(file(e,data.h.id,".terrain"),data.delta);data.dirty=false;
+  }
+  if(foliage!=null){
+   if(phase==0&&!recovery&&!journal.undo&&!foliage.capture(e,data,start,nanos))return false;
+   if(phase==2&&(journal.undo^recovery)&&!foliage.restore(e,data.foliage,start,nanos))return false;
   }
   if(++phase<3){cursor=0;return false;}
   if(!recovery){

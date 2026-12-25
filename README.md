@@ -1,6 +1,8 @@
-# OBRA Estudio · 3.0.0-dev
+# OBRA Estudio · 3.0.1-dev
 
 Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. Esta rama es experimental. Para probarla usá una copia del mundo.
+
+**Novedad en 3.0.1-dev.** Las murallas toleran cambios naturales de las hojas y la ladera durante el pegado. Deshacer recupera la muralla antes que los trazos de pincel anteriores. Actualizá cliente y servidor juntos.
 
 ## Cliente en CachyOS
 
