@@ -8,7 +8,7 @@ import net.minecraft.client.gui.*;
 import static obra.Theme.*;
 
 /** The screens. Seven sections on the left, one primary action per screen, help and status at the bottom. */
-final class Panel extends Widgets {
+class Panel extends Widgets {
  static final int BUILD=0,PIECES=1,LAND=2,DIG=3,MATERIALS=4,ACCOUNT=5,OPTIONS=6,H=228;
  static final String[] TITLES={"Construir","Piezas","Terreno","Vaciar","Materiales","Cuenta","Ajustes"};
  static final String[][] ICONS={HAMMER,PENCIL,HILL,PICK,BLOCKS,USER,GEAR};

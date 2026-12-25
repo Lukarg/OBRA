@@ -11,7 +11,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [ ] Probar el panel con Codex y con Claude (O → Cuenta → Modelo).
 - [ ] Anotar acá abajo lo que falle.
 
-- [ ] **Interfaz nueva. En pausa** hasta que themortamc avise. Hay 22 propuestas dibujadas, no programar ninguna todavía.
+- [ ] Codex · Editor y agente en feat/obra-estudio, sin cambiar main.
 - [ ] Probar los comandos `//` jugando y anotar lo que falle. Lista en [docs/COMANDOS.md](docs/COMANDOS.md).
 - [ ] Guardar diseños para reusarlos, con buscador y vista.
 - [ ] Modelo 3D que gire con el mouse en lugar del plano.

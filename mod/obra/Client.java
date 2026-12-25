@@ -172,7 +172,7 @@ public final class Client extends Workshop {
   for(KeyBinding k:new KeyBinding[]{key,recent,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
   Properties p=new Properties();
   try(InputStream in=Files.newInputStream(PREF)){
-   p.load(in);palette.load(p);model=p.getProperty("model","");
+   p.load(in);hidePanels=Boolean.parseBoolean(p.getProperty("hidePanels"));palette.load(p);model=p.getProperty("model","");
    for(int i=0;i<tags.length;i++){
     String choice=p.getProperty(tags[i]);
     int n=Arrays.asList(choices[i]).indexOf(choice);if(n>=0)selected[i]=n;
@@ -181,7 +181,7 @@ public final class Client extends Workshop {
   }catch(IOException ignored){}
  }
  void save(){
-  Properties p=new Properties();palette.save(p);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
+  Properties p=new Properties();palette.save(p);p.setProperty("hidePanels",""+hidePanels);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
   for(int i=0;i<tags.length;i++)p.setProperty(tags[i],choices[i][selected[i]]);
   try(OutputStream out=Files.newOutputStream(PREF)){p.store(out,"Obra");}
   catch(IOException e){info="No se guardaron las preferencias";}
@@ -275,10 +275,13 @@ public final class Client extends Workshop {
   net.minecraft.util.math.Vec3d pos=eye(),dir=mc.field_71439_g.func_70676_i(1);
   look=new double[]{pos.field_72450_a,pos.field_72448_b,pos.field_72449_c,dir.field_72450_a,dir.field_72448_b,dir.field_72449_c};
  }
- void open(){
+ boolean hidePanels;
+ long pressed;
+ void open(){open(Studio.DOCK);}
+ void open(int mode){
   rememberLook();
   enabled=true;
-  mc.func_147108_a(new Panel(this));
+  mc.func_147108_a(new Studio(this,mode));
   if(!busy())send("estado");
   if(now()-lastProfile>30000)profile(false);
  }
@@ -310,9 +313,13 @@ public final class Client extends Workshop {
   while(fly.func_151468_f())if(mc.field_71462_r==null)camera();
   if(camera!=null){if(camera.lost()){camera.stop();camera=null;}else camera.fly();}
   if(pinned&&!enabled){enabled=true;profile(false);}
+  if(mc.field_71462_r==null&&Studio.down(37)&&(Studio.down(29)||Studio.down(157)))open(Studio.SEARCH);
   if(key.func_151468_f()&&mc.field_71462_r==null)open();
   if(again>0&&!busy()){again--;send(againOp);}
-  while(recent.func_151468_f())if(mc.field_71462_r==null&&!busy()){if(hold!=null)drop();else if(last!=null)take(last.piece==null?last:Hold.move(last.piece));else note("Todavía no usaste ninguna herramienta");}
+  while(recent.func_151468_f())if(mc.field_71462_r==null&&!busy()&&pressed==0)pressed=now();
+  if(mc.field_71462_r!=null||busy())pressed=0;
+  if(pressed!=0&&recent.func_151470_d()&&now()-pressed>=220){pressed=0;open(Studio.WHEEL);}
+  if(pressed!=0&&!recent.func_151470_d()){pressed=0;if(hold!=null)drop();else if(last!=null)take(last.piece==null?last:Hold.move(last.piece));else note("Todavía no usaste ninguna herramienta");}
   while(undo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canUndo&&enabled)send("deshacer");
   while(redo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canRedo&&enabled)send("rehacer");
   if(wantScreen&&now()>expiry){wantScreen=false;note("Vista no disponible. Activá la interfaz o desactivá Visión.");}

@@ -2,10 +2,10 @@ package obra;
 
 import net.minecraft.client.gui.*;
 
-/** Colors, pixel icons and primitives shared by the panel and the HUD. Warm concrete and safety yellow. */
+/** Colors, pixel icons and primitives shared by the panel and the HUD. Graphite and blue. */
 final class Theme {
- static final int BG=0xff2b2a27,SIDE=0xff1f1e1c,CARD=0xff363430,FIELD=0xff171614,LINE=0xff4a4742,
-  TEXT=0xfff3efe4,SOFT=0xffb5ae9f,FAINT=0xff968e80,ACCENT=0xfff5b82e,INK=0xff231a05,
+ static final int BG=0xff21252c,SIDE=0xff191c22,CARD=0xff303641,FIELD=0xff12151a,LINE=0xff424956,
+  TEXT=0xfff5f7fb,SOFT=0xffb5becb,FAINT=0xff919ba9,ACCENT=0xff3779f7,INK=0xffffffff,
   POINT_A=0xff5aa9f0,POINT_B=0xfff07ab0,OK=0xff7cc46a,DANGER=0xffc9432f;
  static final String[]
   HOUSE={"....#....","...###...","..#####..",".#######.","#########",".##...##.",".##.#.##.",".##.#.##.",".##.#.##."},
