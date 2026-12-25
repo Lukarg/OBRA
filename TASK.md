@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · Extender el pedido al interior del perímetro, nivelar sin columnas, ajustar el reemplazo y unificar las pantallas de Estudio.
+
 - [x] Codex · Tolerar cambios naturales durante el pegado, deshacer y recuperar. Probar árboles en Forge y el orden de las pinceladas frente a una muralla.
 
 - [x] Codex · corregir Confirmar con cambios naturales de la ladera.

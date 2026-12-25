@@ -1,8 +1,8 @@
-# OBRA Estudio · 3.0.1-dev
+# OBRA Estudio · 3.1.0-dev
 
 Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. Esta rama es experimental. Para probarla usá una copia del mundo.
 
-**Novedad en 3.0.1-dev.** Las murallas toleran cambios naturales de las hojas y la ladera durante el pegado. Deshacer recupera la muralla antes que los trazos de pincel anteriores. Actualizá cliente y servidor juntos.
+**Novedad en 3.1.0-dev** · Podés diseñar el piso, las paredes y las construcciones del interior desde el mismo campo. El editor reúne selección, terreno, paleta, archivos, cuenta y ajustes en el panel derecho. Actualizá cliente y servidor juntos.
 
 ## Cliente en CachyOS
 
@@ -20,9 +20,12 @@ Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23
 
 ## Prueba rápida
 
-- Marcá A y B con el hacha de madera. Abrí **O**. Usá **Tab** para ocultar paneles, **Ctrl+K** para buscar y mantené **V** para elegir con la rueda. Elegí una herramienta y trabajá en primera persona. En pantallas estrechas bajá la escala de interfaz para mostrar ambos paneles y Auto.
+- Marcá A y B con el hacha de madera. Abrí **O**. Usá **Tab** para ocultar paneles, **Ctrl+K** para buscar y mantené **V** para elegir con la rueda. Elegí una herramienta y trabajá en primera persona. En pantallas angostas, abrí **Selección** para escribir dentro del panel o **Tab** para darle espacio al pedido.
 - Probá primero `casa de prueba 1`, revisá la propuesta, confirmá y deshacé. Para una muralla marcá las esquinas opuestas del pozo o usá el perímetro excavado. Pedí «Diseñá una muralla gótica oscura con contrafuertes y un acceso monumental en el norte». Probá después «Modificá sólo los pilares del paño norte». Revisá el contorno antes de confirmar.
-- **Auto** es optativo. Con selección completa y pedido escrito sin foto, revisá los límites que aparecen antes de habilitarlo. Sólo autoriza ese pedido. La ladera natural puede sumar hasta 16 bloques exteriores cuando se habilita el ajuste. El relieve interior se limita a cuatro. Si el permiso deja de coincidir, revisá la propuesta manualmente.
+- Con el mismo perímetro seleccionado, escribí «Hacé un piso de ciencia ficción», «Construí un observatorio en el centro» o «Nivelá el terreno exterior». El piso se adapta a la altura medida. Para indicar otra usá, por ejemplo, «Piso de cuarzo en Y=28». Los objetos parten del centro salvo que indiques otra ubicación. Revisá, confirmá y usá **Deshacer** para revertir el último pedido.
+- En **Piezas** elegí una parte de la obra para moverla, girarla o copiarla. También podés escribir «Subí el techo dos bloques» si la pieza se llama techo. **Archivos** permite guardar una pieza localmente.
+- Las selecciones nuevas arrancan en **Todo**. OBRA puede reemplazar y quitar los bloques que necesita para el diseño. Podés acotar un pedido con «solo aire», «sin tocar la madera» o «conservá el agua». Los bloques con inventario, la bedrock y los mecanismos protegidos siguen excluidos. **Retirar obra** en Piezas presenta una revisión de todo el proyecto. «Retirá la muralla» deja el interior instalado.
+- **Auto** es optativo. Con selección completa y pedido escrito sin foto, revisá los límites que aparecen antes de habilitarlo. Sólo autoriza ese pedido. La ladera natural puede sumar hasta 16 bloques exteriores cuando se habilita el ajuste. El límite de cuatro bloques de profundidad corresponde al relieve de la pared. El piso y las piezas pueden ocupar todo el contorno interior. Si el permiso deja de coincidir, revisá la propuesta manualmente.
 - Ante un conflicto, inspeccioná la posición señalada. Se conserva la vista cuando falla la validación previa. Una operación parcial requiere recuperación. **Vaciar es irreversible** y queda fuera de Auto.
 
 [Arquitectura, pruebas y límites de Estudio](docs/ESTUDIO.md) · [Tareas](TASK.md) · [Comandos](docs/COMANDOS.md)

@@ -2,6 +2,16 @@
 
 Decisiones y datos que no se ven en el código. La leen las personas y los agentes (Codex y Claude Code). Una línea por dato, con el porqué. Lo pendiente va en [TASK.md](TASK.md). **El repo es público: nada personal acá.**
 
+## Estudio 3.1.0-dev
+
+- En el perímetro se usa un único campo de pedido. La selección indica qué zona leer y la intención distingue pared, nivelación, piso y piezas. El máximo de cuatro bloques aplica al relieve del muro.
+- Las selecciones nuevas empiezan en Todo. Las excepciones del texto duran un pedido. Los bloqueos técnicos de Forge, el diario y las comprobaciones del mundo siguen vigentes.
+- El piso se mide por la altura de contacto más frecuente. Los objetos usan el centro de la máscara, desplazado a la columna interior más cercana si hay un hueco excluido. La vista y la colocación se calculan con la misma máscara.
+- En el historial se reservan 30000 para piso y nivelación interior y 30001 en adelante para piezas. Los recortes tapados por un muro se guardan por intervalos para que las agujas de piedra no vuelvan al retirar el muro.
+- En un perímetro, Editor toma las piezas seleccionadas de la captura congelada. Los botones aplican el cambio y las herramientas en mano esperan el clic. Los archivos y la rueda reutilizan ese mismo camino.
+- La captura del servidor vence a los 20 minutos para cubrir los 15 minutos permitidos a la CLI y el tiempo de preparación. Las escrituras siempre se comprueban contra la revisión.
+- Studio contiene la pantalla, los accesos rápidos y la barra del pedido. Panel aporta los controles reutilizables. En la simulación se prueba el foco al plegar y desplegar el inspector en tres anchos.
+
 ## Estudio 3.0.1-dev
 
 - Quitar troncos activa CHECK_DECAY en el mismo tick. La instantánea solo se actualiza antes de escribir. El pegado y la restauración toleran cambios naturales acotados y registran las marcas de hojas vecinas para deshacer.

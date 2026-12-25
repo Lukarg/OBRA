@@ -1,12 +1,53 @@
-# OBRA Estudio 3.0.1-dev
+# OBRA Estudio 3.1.0-dev
+
+## Construir en un perímetro ya excavado
+
+Conservá A y B o el recorte de **Vaciar**. Abrí **O** y escribí en la barra del pedido. En una pantalla angosta también podés escribir en **Selección**. Cada propuesta se puede revisar antes de confirmar. **Tab** oculta o recupera los paneles. La cruz del inspector vuelve a la barra de herramientas y conserva el texto. **Ctrl+K** abre la búsqueda y **V** la rueda.
+
+| Pedido de ejemplo | Qué cambia |
+|---|---|
+| «Nivelá el piso del perímetro» | Recorta puntas de terreno y completa huecos a la altura medida. Mantiene el revestimiento. |
+| «Nivelá el terreno exterior» | Suaviza la ladera natural por fuera del pozo, dentro del margen autorizado. El ajuste exterior está deshabilitado en el Nether. |
+| «Hacé un piso japonés» | Recorre todo el interior con una trama adaptada al borde. Las islas excluidas de una figura libre quedan intactas. |
+| «Piso de obsidiana en Y=32» | Usa la cota explícita. La cota elegida pasa a ser el origen de los pedidos siguientes. |
+| «Construí una estación con cuatro hangares y vías al norte» | El agente diseña piezas con nombre. Puede trabajar en el centro o en la posición que indiques. |
+| «Diseñá el piso y las paredes» | El agente recibe las herramientas de ambos sectores en el mismo pedido. |
+| «Subí el techo dos bloques» | Mueve la pieza llamada techo. Si solo hay una pieza, «giralo 90 grados» gira esa pieza alrededor de su centro. |
+| «Retirá el obelisco» | Si la pieza se llama obelisco, la retira sin volver a generar el piso. |
+| «Retirá la muralla» | Revierte la pared y su ladera conservando el resto del proyecto. |
+
+**Todo** queda seleccionado al marcar un sitio nuevo. Permite sustituir bloques comunes, abrir espacios y retirar sobrantes. «Solo aire» limita ese pedido y sitúa un revestimiento sobre la superficie. El selector en **Selección** permite mantener esa preferencia. «Conservá el agua», «sin tocar la madera», «respetá las construcciones» y «excepto 35:7» son ejemplos de excepciones por pedido. Las reglas reconocen familias frecuentes y estados numéricos de 1.12.2. Revisá el holograma si la restricción es más específica. El servidor excluye bedrock, estados desconocidos, datos de entidad de bloque y mecanismos protegidos.
+
+**Retirar obra** propone retirar paredes, piso, piezas y ajustes de ladera. Requiere revisión. **Deshacer** revierte la última revisión confirmada. **Vaciar** es una operación independiente de excavación y sigue siendo irreversible.
+
+### Editar con Piezas
+
+Las construcciones interiores tienen nombres. Abrí **Piezas** y elegí una para moverla, rotarla, copiarla, espejarla, cambiar su material o borrarla. En este panel **Todo** selecciona las piezas del interior y deja fuera el piso y la muralla. La edición manual usa el límite de 131 072 posiciones. Un movimiento que sale del contorno o choca con una pieza existente se cancela entero.
+
+Los botones de edición directa aplican el cambio y habilitan Deshacer. Con **Rueda** o con una herramienta en la mano, esperá el holograma, confirmá con clic derecho y soltá con clic izquierdo. **Formas** permite agregar volúmenes y líneas. En **Archivos** podés colocar esquemas y guardar una pieza en la carpeta local de esquemas. Una vista de la misma selección puede reutilizar la lectura del terreno durante diez segundos. El servidor vuelve a comprobar las posiciones antes de escribir.
+
+Los movimientos simples por texto reconocen el nombre de la pieza, las cuatro direcciones cardinales, arriba, abajo y giros de 90, 180 o 270 grados. Probá «Mové el arco 6 bloques al norte». Si hay varios nombres posibles, indicá el que aparece en **Piezas**. Estos pedidos muestran una revisión y se resuelven en Java.
+
+### Cómo se mide y se dibuja el interior
+
+Se usa la altura de la superficie sólida más frecuente en el recorte, descartando vegetación y evitando que una torre aislada desplace el piso. Si menos de un tercio de las columnas coincide en una altura se usa la base detectada del corte. La bedrock queda debajo del piso. En el Nether la captura de construcción llega a Y=122. El centro es el punto medio de los límites, sobre una columna de la máscara. En un dibujo cóncavo se elige la más cercana con espacio interior.
+
+El mod resuelve localmente los pisos de material simple, tramas conocidas y nivelaciones habituales. Para diseños especiales, pedidos con foto y construcciones libres, el agente consulta la cota, los límites, muestras del terreno, la mira relativa y las cajas de piezas previas. La máscara completa queda entre el mod y la herramienta local. La IA opera con coordenadas relativas, con el centro del piso en **0, 0, 0** y la primera capa libre en **Y relativa 1**.
+
+- **floor** genera un revestimiento con hasta seis materiales y permite ajustar su altura y escala. Hay ocho tramas, incluida una lisa.
+- **shape** dibuja cajas, cascarones, esferas, cúpulas, cilindros, aros, conos, pirámides, techos y líneas. Admite repeticiones y vaciados con un guion. **remove** retira piezas por nombre. **walls** se habilita al pedir también la pared.
+- **preview** ofrece planta, frente y lateral de la geometría. **stage** entrega el borrador al servidor, que lo vuelve a compilar usando su propia captura y genera el holograma de cambios efectivos.
+- El límite de la selección es 512 × 512. En el interior se admiten 512 operaciones, 128 por lote, hasta 12 millones de posiciones de cálculo y seis millones de posiciones de proyecto por revisión. En una selección común de edificios se conserva el límite de 131 072 posiciones.
+
+Una nueva captura reconoce las celdas que cambiaron desde la revisión previa como terreno actual. Los cambios ajenos a la nueva propuesta quedan fuera del conjunto que se escribe. Si cambia un bloque que sí se va a editar tras la captura, el servidor comprueba el conflicto antes de escribir. La vegetación y la tierra admiten los cambios naturales descritos abajo.
 
 ## Recorrido de un pedido
 
-1. Studio administra el inspector, la rueda y la búsqueda. Panel conserva los diálogos de edición detallada. Workshop vincula selección, propuesta y sesión. Forge obtiene el terreno en el servidor.
+1. Studio administra el editor y todos sus paneles, la rueda y la búsqueda. Panel aporta los controles compartidos. Workshop vincula selección, propuesta y sesión. Forge obtiene el terreno en el servidor.
 2. DesignTask resuelve las casas de prueba, giros y ciertos retoques sin llamar a la cuenta. Providers comprueba la sesión de la CLI elegida y elimina las variables de claves de API indicadas en el código. El inicio de sesión y la facturación dependen del proveedor.
 3. StudioAgent inicia la CLI y configura un subproceso Java StudioMcp por entrada y salida estándar. El pedido, los datos de terreno que consulta el agente y la imagen si se adjunta pueden enviarse al proveedor elegido. Las credenciales permanecen en el cliente. El servidor remoto sólo trata con el mod de Forge.
 4. Para murallas, inspect resume el contorno en 32 sectores. compose define estilo y composición. paint y extrude modifican el paño. Composition ofrece tres familias de partida con variación de semilla. Para edificios, ModelDraft genera volúmenes con nombre y admite transformar una pieza. El agente trabaja con operaciones geométricas y el mod calcula bloques y metadatos.
-5. preview devuelve PNG de muestra de material y profundidad o vistas ortográficas. stage exige revisar la última versión y entrega una propuesta. Los límites son 24 llamadas y tres vistas por sesión, con 15 minutos para la CLI. Son renders del borrador. Falta comprobar la revisión visual del mundo ya colocado.
+5. preview devuelve PNG de muestra de material y profundidad o vistas ortográficas. stage exige revisar la última versión y entrega una propuesta. Los límites son 24 llamadas y tres vistas por sesión, cuatro para interiores. La CLI dispone de 15 minutos y el servidor conserva la captura durante 20. Son renders del borrador. Falta comprobar la revisión visual del mundo ya colocado.
 6. El servidor valida y prepara los cambios. En modo manual se revisa el holograma. Auto consume una autorización de cliente para enviar Confirmar una sola vez tras comparar sesión, dimensión, selección, opciones y límites. Los permisos efectivos del servidor siguen siendo los de obra.properties. La unidad de deshacer es la propuesta completa.
 
 ## Qué cambió en Confirmar
@@ -22,7 +63,7 @@ Si un conflicto real interrumpe la escritura, conservá la carpeta del mundo com
 
 ### Volver a un plano guardado
 
-Conservá la selección. Al abrir **O**, esperá a que aparezca «Propuesta disponible». Entrá en **Taller → Revisar** o escribí `/obra ver`. Aparece el holograma tras la comprobación del servidor. Revisar una propuesta guardada no realiza otra generación ni coloca bloques. Usá **Confirmar** para aplicar y **Deshacer** para restaurar.
+Conservá la selección. Al abrir **O**, esperá a que aparezca «Propuesta disponible». Entrá en **Selección → Revisar** o escribí `/obra ver`. Aparece el holograma tras la comprobación del servidor. Revisar una propuesta guardada no realiza otra generación ni coloca bloques. Usá **Confirmar** para aplicar y **Deshacer** para restaurar.
 
 ## Verificación reproducible
 

@@ -1,6 +1,14 @@
-# Cómo se diseña una muralla
+# Cómo se diseña un perímetro
 
-Para 3.0.1-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+## Estudio 3.1.0-dev
+
+El pedido elige qué leer en el sitio actual. Cuando sólo hay que construir una pared, el servidor puede limitar la lectura a su franja, la ladera y la mira. Para el piso o una pieza lee todo el recorte y mantiene los huecos de las figuras libres. Si falta una columna del interior, la operación se detiene. Al volver a trabajar en una pared con interior instalado se lee también ese interior para conservar su historial.
+
+El agente recibe ejemplos de cortes, cotas relativas al centro y las cajas de piezas con nombre. La geometría viaja como operaciones. El cliente compila una vista de la propuesta y el servidor reconstruye la geometría con su propia captura, recorta contra la máscara y comprueba materiales y protecciones. La trama de un piso se calcula por distancia al borde y al centro. El tamaño de su descripción no aumenta con la cantidad de bloques colocados.
+
+La nivelación exterior interpola una franja de hasta 16 bloques y suaviza las puntas aisladas con muestras vecinas. Los huecos y los troncos se examinan por capas. La nivelación interior usa la altura del piso y respeta la pared y las piezas instaladas. En el diario, un recorte del piso que después se tapa con relieve se guarda por separado. Al retirar el relieve se recupera el espacio vacío de ese recorte.
+
+Consultá [Estudio](ESTUDIO.md) para los pedidos, límites y herramientas del agente. Los apartados de Taller a continuación describen la implementación histórica.
 
 ## Qué se tomó como referencia
 
