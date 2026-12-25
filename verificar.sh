@@ -2,6 +2,16 @@
 # Todas las pruebas, sin consultas reales a la IA. Nada toca el puente instalado ni tus mundos.
 set -uo pipefail
 cd "$(dirname "$(realpath "$0")")"
+# Cada tanda vuelve a compilar y genera sus propios datos. No reutiliza resultados.
+grupo=todo
+if (( $# )); then
+  if [[ $# != 2 || $1 != --grupo || ! ${2:-} =~ ^(juego|taller|editor|forge|radio150|escala512)$ ]]; then
+    echo 'Uso: bash verificar.sh [--grupo juego|taller|editor|forge|radio150|escala512]' >&2
+    exit 2
+  fi
+  grupo=$2
+fi
+serie=juego
 export PRISM="${PRISM:-$HOME/.local/share/PrismLauncher}" PYTHONPATH="$PWD/puente"
 tmp=$(mktemp -d)
 rm -rf build/tmp;trap 'rm -rf "$tmp" build/tmp' EXIT
@@ -9,6 +19,7 @@ export HOME="$tmp"
 mkdir -p build/pruebas
 prueba(){
   local name="$1";shift
+  if [[ $grupo != todo && $grupo != "$serie" && $name != compilar ]];then return 0;fi
   if timeout 240 "$@" >"build/pruebas/$name.log" 2>&1;then
     echo "PASS $name"
   else
@@ -28,15 +39,22 @@ py=pruebas/python
   prueba inframundo bash pruebas/lab.sh digNether
   prueba anillo bash pruebas/lab.sh ring
   prueba hacha bash pruebas/hacha.sh
+  serie=taller
   for t in muralla ciudad altura mundo05 mundo06; do prueba $t python3 -u $py/test_$t.py; done
 } &
+juego=$!
 {
   prueba panel bash pruebas/panel.sh
   prueba caja bash pruebas/caja.sh
   prueba iconos bash pruebas/iconos.sh
   prueba foto bash pruebas/foto.sh
   prueba tarea bash pruebas/tarea.sh
-  for t in inicio direccion claude cupo profile etapas pedir volumen croquis arquitectura proyecto texturas apoyos cajas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
+  for t in inicio direccion claude cupo profile etapas pedir; do prueba $t python3 $py/test_$t.py; done
+  serie=taller
+  for t in volumen croquis arquitectura texturas apoyos cajas retomar isla taller relieve; do prueba $t python3 $py/test_$t.py; done
+  serie=editor
+  # proyecto genera build/fixture.json para WireTest en esta misma tanda.
+  prueba proyecto python3 $py/test_proyecto.py
   prueba editor bash pruebas/editor.sh
   prueba comandos bash pruebas/unidad.sh CommandsTest
   prueba pinceles bash pruebas/unidad.sh BrushTest
@@ -46,14 +64,22 @@ py=pruebas/python
   if [[ -f pruebas/privado/hueco.json ]]; then prueba paquetes bash pruebas/unidad.sh WireTest pruebas/privado/hueco.json; fi
   prueba limites bash pruebas/limites.sh
 } &
-wait
+editor=$!
+wait "$juego" || touch "$tmp/fallo"
+wait "$editor" || touch "$tmp/fallo"
 # Forge usa mucha memoria, así que corre después y de a uno.
 if [[ -f "${OBRA_FORGE:-$PWD/server}/forge.jar" ]]; then
+  serie=forge
   prueba forge bash pruebas/forge-lab.sh
   prueba forgeNether bash pruebas/forge-lab.sh -1
+  serie=radio150
   prueba radio150 bash pruebas/forge-lab.sh 300
+  serie=escala512
   prueba escala512 bash pruebas/forge-lab.sh 512
-else
+elif [[ $grupo == todo ]];then
   echo "SKIP Forge · hace falta el servidor Forge 1.12.2 en OBRA_FORGE"
+elif [[ $grupo =~ ^(forge|radio150|escala512)$ ]];then
+  echo "ERROR $grupo · hace falta el servidor Forge 1.12.2 en OBRA_FORGE" >&2
+  exit 1
 fi
 [[ ! -e "$tmp/fallo" ]]

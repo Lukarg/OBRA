@@ -1,16 +1,35 @@
 # Pruebas de OBRA
 
-## Estudio 3.0.1-dev
+## Estudio 3.1.0-dev
 
 Las pruebas no necesitan una cuenta de IA. [Estudio](ESTUDIO.md) explica los cambios naturales que se admiten al confirmar.
 
 | Comando en la raíz | Comprobación |
 |---|---|
+| `bash pruebas/unidad.sh InteriorTest` | Alturas de piso 5, 32, 72 y 145, máscara libre con isla, vetas sobre huecos, materiales, exclusiones y pieza central. Encadena piso, muralla, obelisco, cambio de piso, repintado y retirada selectiva. Prueba la interfaz MCP y la validación de los límites en el servidor. |
+| `bash pruebas/unidad.sh ModelTest` | Reemplazo y vaciado en una selección común, excepciones del pedido y movimientos de piezas. |
+| `bash pruebas/unidad.sh BrushTest` | Aplanar una columna con una cueva y mineral de hierro sin tocar un cofre. Deshacer debe restaurar cada bloque. |
+| `bash pruebas/panel.sh` | Controles del editor a 320, 480 y 854 píxeles lógicos, foco del pedido con Tab y al plegar, rueda, paleta, visor y HUD. Comprueba los límites y superposiciones de botones. |
 | `bash pruebas/unidad.sh WallTickTest` | Cambios de follaje, nieve, caña, plantas dobles, suelo y enredaderas antes y durante la colocación. Recuperación tras interrupción. Rechazo de cambios manuales, especies distintas, líquidos y cofres. |
 | `bash pruebas/unidad.sh GrassTest` | Restauración de los metadatos observados antes de la primera escritura, incluso después de reabrir el historial. |
 | `bash pruebas/forge-lab.sh` | Minecraft 1.12.2 retira un tronco y activa el bit de caída de hojas sin simularlo. Se comprueba la hoja vecina al deshacer. Una ladera pierde césped entre pedidos. Hay pinceladas antes y después de la primera muralla, tres revisiones y un cofre con inventario. |
-| `bash pruebas/forge-lab.sh 512` | Excavación en el laboratorio, construcción, cambio de paleta y dos pasos de deshacer. |
+| `bash pruebas/forge-lab.sh -1` | En el Nether, agregar un revestimiento de obsidiana bajo la pared sin afectar el techo. Restaurar los estados mediante Deshacer. |
+| `bash pruebas/forge-lab.sh 300` | Excavar un círculo de radio 150, componer y repintar la pared, colocar el piso, pedir un pabellón por MCP con cuenta simulada, subir sólo el techo, moverlo con Piezas, rechazar un traslado fuera del círculo, revisar con la rueda, copiar una caja, guardar el esquema y deshacer en orden. |
+| `bash pruebas/forge-lab.sh 512` | Repetir el recorrido en un cuadrado de 512 × 512 con 262 144 posiciones de piso y verificar la restauración. |
 | `bash verificar.sh` | Batería completa. Los escenarios de Forge requieren las bibliotecas del servidor de pruebas. El laboratorio usa el controlador, los paquetes y los bloques reales en memoria. La ventana y la conexión de red se comprueban por separado. |
+
+Si el entorno interrumpe procesos largos, podés correr las mismas pruebas en seis tandas. Cada tanda recompila el JAR y genera los datos que necesita. Ejecutalas por separado y en orden porque comparten la carpeta de trabajo. Con Forge instalado, las seis deben terminar con código cero.
+
+```sh
+bash verificar.sh --grupo juego
+bash verificar.sh --grupo taller
+bash verificar.sh --grupo editor
+bash verificar.sh --grupo forge
+bash verificar.sh --grupo radio150
+bash verificar.sh --grupo escala512
+```
+
+Los registros de cada prueba quedan en `build/pruebas/`. Los tres últimos grupos fallan si no se encuentra el servidor Forge. En la ejecución sin argumentos aparece un aviso de omisión en ese caso.
 
 ## Taller 2.10.0 · Referencia histórica
 
