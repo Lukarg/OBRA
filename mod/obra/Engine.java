@@ -24,6 +24,7 @@ public class Engine {
  static class State {
   String token,world,mode="aire",prev;
   String wall; boolean wallAir; DigSpec hollow; int wallCount; int[] wallFoot;
+  String[] wallPieces={};
   int dim; int[] a,b,zone,ring; float yaw,pitch;
   Map<String,String> parts=new TreeMap<>();
   Map<String,String> columns;Integer low;
@@ -165,7 +166,7 @@ public class Engine {
  }
  Capture capture;
  State marked(int[] point,float yaw,float pitch){
-  State t=new State();t.world=world;t.dim=dim;t.zone=zone;t.a=point;t.yaw=yaw;t.pitch=pitch;
+  State t=new State();t.world=world;t.dim=dim;t.zone=zone;t.a=point;t.yaw=yaw;t.pitch=pitch;t.mode="todo";
   return t;
  }
  boolean beginCapture(String op,int[] point,float yaw,float pitch){
@@ -207,7 +208,7 @@ public class Engine {
  }
  static State copy(State t){
   State c=new State();c.world=t.world;c.dim=t.dim;c.zone=t.zone;c.token=t.token;c.prev=t.prev;
-  c.wall=t.wall;c.wallAir=t.wallAir;c.hollow=t.hollow;c.wallCount=t.wallCount;c.wallFoot=t.wallFoot;
+  c.wall=t.wall;c.wallAir=t.wallAir;c.hollow=t.hollow;c.wallCount=t.wallCount;c.wallFoot=t.wallFoot;c.wallPieces=t.wallPieces;
   c.ring=t.ring==null?null:t.ring.clone();c.mode=t.mode;c.a=t.a;c.b=t.b;c.yaw=t.yaw;c.pitch=t.pitch;
   c.columns=t.columns;c.low=t.low;
   c.scan.putAll(t.scan);c.design.putAll(t.design);c.base.putAll(t.base);c.parts.putAll(t.parts);c.taken.addAll(t.taken);return c;
@@ -224,7 +225,10 @@ public class Engine {
  static boolean terrain(String v){
   // Allow new construction materials without making existing redstone installations replaceable.
   if(Nature.paired(v)||v.startsWith("152:")||v.startsWith("123:")||v.startsWith("73:"))return false;
-  return !Nature.sensitive(v)&&(material(v)||v.matches("(2:0|3:[012]|24:[012]|82:0|87:0|172:0)"));
+  // Common terrain, ores and loose vegetation can also be displaced.
+  // Keep fluids, paired states, tile entities and mechanisms on their dedicated paths.
+  return !Nature.sensitive(v)&&(material(v)||v.matches("(2:0|3:[012]|12:[01]|13:0|24:[012]|31:[012]|32:0|39:0|40:0|78:[0-7]|79:0|82:0|87:0|172:0)"))||
+    v.matches("(31:[12]|37:0|38:[0-8])");
  }
  static String value(State t,String k){return t.design.containsKey(k)?t.design.get(k):observed(t,k);}
  static Set<String> keys(State a,State b){

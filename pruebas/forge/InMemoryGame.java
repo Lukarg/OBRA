@@ -255,6 +255,8 @@ final class InMemoryGame extends Obra.Proxy {
   use(player);app=new Desktop();
   for(int x=60;x<63;x++)for(int y=65;y<67;y++)set(x,y,60,y==66?53:5,y==66?2:0);
   int[] start=snapshot();app.click(0,48,64,48);
+  check("todo".equals(app.site.mode),"El nuevo sitio debe permitir reemplazo");
+  app.send("aire");app.settle();
   order(app,"forma cupula 98:0 9 5 1 40 64 40",true);check(app.cells.length>60,"Cúpula chica");int[] dome=snapshot();
   order(app,"repetir cupula_1 1 0 0",true);int[] twin=snapshot();app.edit("mover cupula_2 0 3 1");app.settle();check(app.review==null&&!Arrays.equals(twin,snapshot()),"El botón no aplicó: "+app.info);
   app.send("deshacer");app.settle();compare(twin,nbt,"Falló deshacer el botón: "+app.info);check(app.site.canRedo,"Sin rehacer");

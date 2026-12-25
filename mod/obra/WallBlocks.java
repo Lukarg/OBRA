@@ -58,6 +58,31 @@ final class WallBlocks {
   }
  }
  static boolean natural(int v){return v==0||soft(v)||earth(v);}
+ // Only round-tripping blocks with no tile data reach this predicate.
+ // Redstone mechanisms, paired blocks and bedrock aren't simple building stock.
+ static boolean replaceable(int v){
+  if(v<0||id(v)==7)return false;
+  if(natural(v)||lumber(v)||liquid(v))return true;
+  switch(id(v)){
+   case 23:case 25:case 26:case 27:case 28:case 29:case 33:case 34:case 36:
+   case 52:case 54:case 61:case 62:case 63:case 68:case 84:case 116:case 117:
+   case 130:case 138:case 140:case 144:case 146:case 154:case 158:case 176:case 177:
+   case 46:case 55:case 64:case 66:case 69:case 70:case 71:case 72:case 74:
+   case 75:case 76:case 77:case 90:case 93:case 94:case 119:case 120:
+   case 123:case 124:case 131:case 132:case 137:case 143:case 147:case 148:
+   case 149:case 150:case 151:case 152:case 157:case 166:case 178:case 193:
+   case 194:case 195:case 196:case 197:case 209:case 210:case 211:case 217:
+   case 218:case 255:return false;
+   default:return v<=4095&&(id(v)<219||id(v)>234);
+  }
+ }
+ static boolean placeable(int v){
+  if(!replaceable(v))return false;
+  switch(id(v)){
+   case 73:case 123:case 152:return false;
+   default:return true;
+  }
+ }
  static boolean solid(int v){return earth(v)||id(v)==7;}
  static boolean lumber(int v){return id(v)==17||id(v)==162;}
  static boolean slab(int v){

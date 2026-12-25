@@ -15,6 +15,12 @@ final class DesignTask {
   if(p!=null)p.destroy();
  }
  Workshop.Result run(JsonObject request,Consumer<String> report)throws Exception{
+  if(!request.has("wall")&&request.has("site")&&request.has("prompt")){
+   String text=request.get("prompt").getAsString();
+   request.getAsJsonObject("options").add("preserve",G.toJsonTree(Preserve.states(text)));
+   if(WallPrompt.air(text))request.getAsJsonObject("site").addProperty("mode","aire");
+   else if(WallPrompt.keepBuildings(text))request.getAsJsonObject("options").addProperty("keepBuildings",true);
+  }
   if(!request.has("wall")&&!request.has("photo")){
    Workshop.Result result=local(request);
    if(result!=null)return result;

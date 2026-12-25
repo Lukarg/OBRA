@@ -15,8 +15,12 @@ final class Editor {
 
  final Engine e;final State s;final String op;final String[] a;
  final Map<String,String> blocks,parts;
- Editor(Engine engine,String order){
-  e=engine;s=e.s;
+ final java.util.function.Function<String,String> read;
+ Editor(Engine engine,String order){this(engine,engine.s,order,engine::read);}
+ // A perimeter is compiled off-thread. Only the supplied frozen capture
+ // may answer a read while a shape, line or piece is being edited there.
+ Editor(Engine engine,State state,String order,java.util.function.Function<String,String> lookup){
+  e=engine;s=state;read=lookup;
   check(s!=null,"Primero marcá A");check(s.ring==null&&s.wall==null,"La muralla se cambia con un pedido");
   check(order!=null&&order.length()<=120,"Orden inválida");
   String[] all=order.trim().split(" +");op=all[0];a=Arrays.copyOfRange(all,1,all.length);
@@ -38,13 +42,14 @@ final class Editor {
  String fresh(String base){
   base=base.replaceFirst("_[0-9]+$","");base=base.substring(0,Math.min(16,base.length()));
   Set<String> used=new HashSet<>(parts.values());
+  if(s.wallPieces!=null)Collections.addAll(used,s.wallPieces);
   for(int i=1;;i++){String n=base+"_"+i;if(!used.contains(n))return n;}
  }
  /** Terrain comes back by itself. A block taken from the world has to be emptied on purpose. */
  String leave(String k){vacate(s,blocks,k);return parts.remove(k);}
  static void vacate(State s,Map<String,String> blocks,String k){
   blocks.remove(k);if(!s.taken.contains(k))return;
-  check(s.mode.equals("todo"),"Para mover bloques del mundo elegí Terreno: Se puede cambiar");blocks.put(k,AIR);
+  check(s.mode.equals("todo"),"Para mover bloques del mundo elegí Todo en Selección");blocks.put(k,AIR);
  }
  /** The bridge does not know which blocks were taken, so its plan just leaves them out. */
  static void complete(State s,Plan p){
@@ -115,7 +120,7 @@ final class Editor {
   }
   check(!blocks.equals(s.design),"Ese cambio no modifica nada");
   // Only a hand edit may leave the area around A. What is there gets read now.
-  for(String k:blocks.keySet())if(observed(s,k)==null)s.scan.put(k,e.read(k));
+  for(String k:blocks.keySet())if(observed(s,k)==null)s.scan.put(k,read.apply(k));
   Plan p=new Plan();p.token=s.token;p.blocks=blocks;p.parts=parts;return p;
  }
  void shift(){
@@ -195,7 +200,7 @@ final class Editor {
     if(wall){
      if(w==1?u!=0||v!=0:(X+u-x)*(X+u-x)+(Z+v-z)*(Z+v-z)>=r*r)continue;
      int low=Y;
-     while(low>1&&Y-low<24){String under=e.read(key(X+u,low-1,Z+v));if(!Brush.open(under)&&!Brush.leaf(under))break;low--;}
+     while(low>1&&Y-low<24){String under=read.apply(key(X+u,low-1,Z+v));if(!Brush.open(under)&&!Brush.leaf(under))break;low--;}
      for(int j=low;j<Y+h;j++)lay(X+u,j,Z+v,label);
     }else for(int j=-reach;j<=reach;j++)if(w==1?u==0&&v==0&&j==0:(X+u-x)*(X+u-x)+(Z+v-z)*(Z+v-z)+(Y+j-y)*(Y+j-y)<r*r)lay(X+u,Y+j,Z+v,label);
    }
@@ -203,7 +208,7 @@ final class Editor {
  }
  /** Lines meet at their corners, so what is already there stays. */
  void lay(int x,int y,int z,String label){
-  String k=key(x,y,z),old=value(s,k);if(old==null)old=e.read(k);
+  String k=key(x,y,z),old=value(s,k);if(old==null)old=read.apply(k);
   if(blocks.containsKey(k)&&!AIR.equals(blocks.get(k))||!AIR.equals(old)&&!Brush.plant(old))return;
   check(blocks.size()<MAX,"Supera los "+MAX+" bloques");put(new int[]{x,y,z},a[1],label);
  }
@@ -304,10 +309,10 @@ final class Editor {
   Nature.validate(t);e.publish(t);return out;
  }
  static boolean free(String v){return terrain(v)&&material(v);}
- /** World blocks join the work as they are. "Quitar todo" puts them back where they were. */
+ /** World blocks join the work as they are. "Retirar obra" puts them back where they were. */
  void take(State t,String k,String label){
   if(!t.design.containsKey(k)){
-   String v=value(s,k);check(s.mode.equals("todo"),"Para tomar bloques del mundo elegí Terreno: Se puede cambiar");
+   String v=value(s,k);check(s.mode.equals("todo"),"Para tomar bloques del mundo elegí Todo en Selección");
    check(free(v),"Bloque protegido en "+k);t.design.put(k,v);t.base.put(k,v);t.scan.put(k,v);t.taken.add(k);
   }
   t.parts.put(k,label);

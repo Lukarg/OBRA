@@ -58,7 +58,7 @@ class EditorTest {
   Map<String,String> box=solid();
 
   // The world joins the work only with permission, and never a chest.
-  reject("separar 5 61 5","Terreno");e.run("todo",null,0,0);reject("separar 9 61 5","Apuntá");reject("separar 0 200 0","Apuntá");
+  e.run("aire",null,0,0);reject("separar 5 61 5","Todo en Selección");e.run("todo",null,0,0);reject("separar 9 61 5","Apuntá");reject("separar 0 200 0","Apuntá");
   apply("separar 5 61 5");check(piece("seleccion_1").size()==8,"Tabique "+piece("seleccion_1"));
   apply("separar 6 63 5");check(piece("seleccion_2").size()==4,"Escaleras");
   apply("unir seleccion_2 seleccion_1");apply("nombrar seleccion_1 pared");check(piece("pared").size()==12,"Unir");
@@ -77,7 +77,7 @@ class EditorTest {
   Engine.Plan p=new Engine.Plan();p.token=e.s.token;p.blocks=new TreeMap<>();p.parts=new TreeMap<>();Editor.complete(e.s,p);
   check(p.blocks.size()==12&&new HashSet<>(p.blocks.values()).equals(Collections.singleton("0:0")),"Volvería la pared original "+p.blocks);
   p=e.reset();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);
-  check(original.equals(solid()),"Quitar todo no devolvió el terreno");
+  check(original.equals(solid()),"Retirar obra no devolvió el terreno");
 
   // Two corners.
   e.run("a",new int[]{5,61,5},0,0);e.run("b",new int[]{8,63,5},0,0);e.run("todo",null,0,0);

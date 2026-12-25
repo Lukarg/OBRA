@@ -38,7 +38,8 @@ class Safety {
    }
   }
   if(e.hasPlan())throw new AssertionError("Plan inexistente");
-  proposal(a);reject("ver");op("todo");reject("ver");
+  proposal(a);if(!e.hasPlan())throw new AssertionError("Reemplazo por defecto");
+  op("aire");proposal(a);reject("ver");op("todo");reject("ver");
   if(e.hasPlan())throw new AssertionError("Plan viejo");
   Engine.Plan large=new Engine.Plan();large.blocks=new HashMap<>();large.token=e.s.token;
   for(int i=0;i<=Engine.MAX;i++)large.blocks.put(""+i,"4:0");

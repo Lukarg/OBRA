@@ -10,13 +10,16 @@ final class ModelDraft {
  final int[] box;
  final int budget;
  final Set<String> ban=new HashSet<>(),allowed=new HashSet<>();
- final boolean strict;
+ final boolean strict,keepBuildings;
+ final int[] preserve;
  Plan draft=new Plan();
  ModelDraft(State s,JsonObject options){
   site=s;box=bounds(site);draft.token=s.token;
   draft.parts.putAll(s.parts);draft.blocks=new TreeMap<>(s.design);
   budget=Math.max(draft.blocks.size(),Math.min(MAX,options.has("budget")?options.get("budget").getAsInt():MAX));
   strict=options.has("strict")&&options.get("strict").getAsBoolean();
+  keepBuildings=options.has("keepBuildings")&&options.get("keepBuildings").getAsBoolean();
+  preserve=options.has("preserve")?G.fromJson(options.get("preserve"),int[].class):new int[0];
   for(String k:new String[]{"use","ban"})if(options.has(k))for(JsonElement v:options.getAsJsonArray(k))
    (k.equals("use")?allowed:ban).add(Editor.family(v.getAsString()));
  }
@@ -24,6 +27,10 @@ final class ModelDraft {
   if(!material(state))return false;
   String group=Editor.family(state);
   return !ban.contains(group)&&(!strict||allowed.contains(group));
+ }
+ boolean kept(String key,String old){
+  return Preserve.has(preserve,WallBlocks.code(old))||keepBuildings&&old!=null&&
+    (site.design.containsKey(key)&&!AIR.equals(old)||!WallBlocks.natural(WallBlocks.code(old)));
  }
  String inspect(){
   Map<String,Object> result=new LinkedHashMap<>();
@@ -47,10 +54,14 @@ final class ModelDraft {
  void put(Plan p,String name,int x,int y,int z,String v){
   check(x>=box[0]&&x<=box[3]&&y>=box[1]&&y<=box[4]&&z>=box[2]&&z<=box[5],"Fuera de selección");
   String k=key(x,y,z),old=observed(site,k);
+  if(kept(k,old))return;
   check(old!=null&&(site.design.containsKey(k)||AIR.equals(old)||"todo".equals(site.mode)&&terrain(old)),
     "Ocupado o ilegible en "+(x-site.a[0])+","+(y-site.a[1])+","+(z-site.a[2]));
-  if(v.equals("-")){Editor.vacate(site,p.blocks,k);p.parts.remove(k);return;}
-  p.blocks.put(k,v);p.parts.put(k,name);check(p.blocks.size()<=budget,"Presupuesto excedido");
+  if(v.equals("-")){
+   Editor.vacate(site,p.blocks,k);p.parts.remove(k);
+   if(!AIR.equals(old)&&"todo".equals(site.mode)&&!AIR.equals(site.base.getOrDefault(k,old)))p.blocks.put(k,AIR);
+  }else{p.blocks.put(k,v);p.parts.put(k,name);}
+  check(p.blocks.size()<=budget,"Presupuesto excedido");
  }
  void batch(JsonArray ops){
   check(ops.size()>0&&ops.size()<=128,"De 1 a 128 operaciones");
@@ -97,7 +108,10 @@ final class ModelDraft {
   for(String k:draft.blocks.keySet())if(name.equals(draft.parts.get(k))&&!AIR.equals(draft.blocks.get(k)))cells.add(k);
   check(!cells.isEmpty(),"Pieza inexistente");
   int[] limits=Bounds.of(cells);Plan p=new Plan();p.token=site.token;p.blocks=new TreeMap<>(draft.blocks);p.parts.putAll(draft.parts);
-  if(!op.equals("copy"))for(String k:cells){Editor.vacate(site,p.blocks,k);p.parts.remove(k);}
+  if(!op.equals("copy"))for(String k:cells){
+   check(!kept(k,observed(site,k)),"La pieza contiene un material a conservar");
+   Editor.vacate(site,p.blocks,k);p.parts.remove(k);
+  }
   String label=name;
   if(op.equals("copy")){
    String stem=name.substring(0,Math.min(15,name.length()));
@@ -112,13 +126,16 @@ final class ModelDraft {
    }
    if(op.equals("mirror")){x=limits[3]-(x-limits[0]);v=Editor.transform(v,'x');}
    x+=d[0];y+=d[1];z+=d[2];
-   check(!p.parts.containsKey(key(x,y,z))&&valid(v),"Pieza ocupada o material excluido");
+   String target=key(x,y,z);
+   check(!p.parts.containsKey(target)&&valid(v)&&!kept(target,observed(site,target)),"Pieza ocupada o material excluido");
    put(p,label,x,y,z,v);
   }
   draft=p;
  }
  void validate(){
   check(!draft.blocks.equals(site.design)&&!draft.blocks.isEmpty(),"Sin cambios");
+  if(keepBuildings||preserve.length>0)for(String k:site.design.keySet())
+   if(!Objects.equals(site.design.get(k),draft.blocks.get(k)))check(!kept(k,observed(site,k)),"El cambio afecta un material a conservar");
   State s=new State();s.dim=site.dim;s.design=draft.blocks;Nature.validate(s);
  }
  BufferedImage preview(){

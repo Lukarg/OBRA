@@ -21,6 +21,20 @@ public class ModelTest{
   }
   server.invoke("preview",new JsonObject());server.invoke("stage",new JsonObject());
   check(load(dir.resolve("proposal"),Plan.class).blocks.equals(server.model.draft.blocks),"Guardado");
+  s.mode="todo";s.scan.put(key(-10,65,-10),"5:4");
+  ModelDraft clear=new ModelDraft(s,obj("{}"));
+  clear.batch(obj("{\"ops\":[\"caja entrada - 0 0 0 3 0 1\"]}").getAsJsonArray("ops"));
+  check(clear.draft.blocks.size()==8&&AIR.equals(clear.draft.blocks.get(key(-10,65,-10))),"No abrió la entrada");
+  ModelDraft keep=new ModelDraft(s,obj("{\"keepBuildings\":true}"));
+  keep.batch(obj("{\"ops\":[\"caja entrada - 0 0 0 3 0 1\"]}").getAsJsonArray("ops"));
+  check(keep.draft.blocks.size()==7&&!keep.draft.blocks.containsKey(key(-10,65,-10)),"No conservó la construcción existente");
+  String fixed=key(-10,65,-10);
+  s.design.put(fixed,"5:4");s.parts.put(fixed,"viga");
+  ModelDraft untouched=new ModelDraft(s,obj("{\"preserve\":[84]}"));
+  try{untouched.transform("viga","move",new int[]{2,2,0});throw new AssertionError("Movió madera protegida");}catch(IllegalArgumentException expected){}
+  check(untouched.draft.blocks.equals(s.design),"Se perdió la viga al fallar el movimiento");
+  untouched.draft.blocks.clear();untouched.draft.blocks.put(key(1,67,1),"1:0");
+  try{untouched.validate();throw new AssertionError("El borrador omitió una pieza protegida");}catch(IllegalArgumentException expected){}
   System.out.println("PASS modelo · selección, zona, exclusión, techo, arco +2, revisión y entrega");
  }
 }
