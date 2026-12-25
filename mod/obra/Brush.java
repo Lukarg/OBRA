@@ -15,11 +15,12 @@ final class Brush {
  static final int KEEP=100,DEEP=4;
  static final Set<String> GROUND=new HashSet<>(Arrays.asList("1:0","1:1","1:3","1:5","2:0","3:0","3:1","3:2","12:0","12:1","13:0","24:0","82:0","87:0","88:0","110:0","121:0","80:0","179:0"));
  static final Set<String> SKIN=new HashSet<>(Arrays.asList("2:0","3:2","110:0"));
+ static final Set<String> ORES=new HashSet<>(Arrays.asList("14:0","15:0","16:0","21:0","56:0","73:0","129:0","153:0"));
  static boolean plant(String v){
   if(!v.matches("[0-9]+:[0-9]+"))return false;int i=Editor.id(v);
   return i==6||i>=31&&i<=32||i>=37&&i<=40||i==78||i==106||i==111||i==175;
  }
- static boolean ground(String v){return GROUND.contains(v)||v.startsWith("172:")||v.startsWith("159:")&&v.length()<7&&!v.endsWith("!");}
+ static boolean ground(String v){return GROUND.contains(v)||ORES.contains(v)||v.equals("172:0")||v.startsWith("159:")&&v.length()<7&&!v.endsWith("!");}
  static boolean open(String v){return AIR.equals(v)||v.matches("[89]:[0-9]+")||plant(v);}
  static boolean leaf(String v){return (v.startsWith("18:")||v.startsWith("161:"))&&!v.endsWith("!");}
 
@@ -81,7 +82,7 @@ final class Brush {
  static long column(int x,int z){return (long)x<<32|z&0xffffffffL;}
  /** Top of the natural ground, or -1 where something built is in the way. */
  int surface(int x,int z){
-  for(int y=Math.min(255,cy+radius+24);y>=Math.max(1,cy-radius-40);y--){
+  for(int y=Math.min(e.zone[4],cy+radius+24);y>=Math.max(Math.max(1,e.zone[1]),cy-radius-40);y--){
    String v=read(x,y,z);
    if(owned(x,y,z))return -1;
    if(open(v)||leaf(v))continue;
@@ -124,15 +125,23 @@ final class Brush {
  /** Carries the grass or sand of the column to its new height. Returns the height that was possible. */
  double move(int x,int z,double goal){
   int from=surface(x,z);if(from<0)return -1;
-  int to=(int)Math.round(Math.max(1,Math.min(255,goal)));
+  int to=(int)Math.round(Math.max(Math.max(1,e.zone[1]),Math.min(e.zone[4],goal)));
   if(to==from)return goal;
   boolean far=Math.abs(to-from)>DEEP;to=Math.max(from-DEEP,Math.min(from+DEEP,to));
-  String top=read(x,from,z),under=SKIN.contains(top)?"3:0":top;int y=from;
+  String top=read(x,from,z);
+  if(ORES.contains(top))top=top.equals("153:0")?"87:0":"1:0";
+  String under=SKIN.contains(top)?"3:0":top;int y=from;
   if(to>from){
    while(y<to&&open(read(x,y+1,z))&&!owned(x,y+1,z))y++;
    for(int i=from;i<y;i++)set(x,i,z,under);
   }else{
-   while(y>to&&ground(read(x,y-1,z))&&!owned(x,y-1,z)){set(x,y,z,AIR);y--;}
+   // A cave or an exposed seam is not a retaining structure. Continue the
+   // cut through empty space, but stop at water, protected blocks or a build.
+   while(y>to&&!owned(x,y-1,z)){
+    String below=read(x,y-1,z);
+    if(!ground(below)&&!AIR.equals(below)&&!plant(below))break;
+    set(x,y,z,AIR);y--;
+   }
   }
   set(x,y,z,top);if(y<from&&ground(read(x,y-1,z))&&!owned(x,y-1,z))set(x,y-1,z,under);
   for(int i=y+1;i<=Math.min(255,Math.max(from,y)+2);i++)if(plant(read(x,i,z)))set(x,i,z,AIR);

@@ -58,6 +58,14 @@ class BrushTest {
   reject("pincel lapiz 1 5 0 90 0 98:0 9 4 0 0");reject("pincel lapiz 1 5 0 90 0 98:0 9 1");
   reject("pincel subir 25 5 0 60 0 1:0 9");reject("pincel subir 5 5 90 60 0 1:0 9");reject("pincel pintar 5 5 0 60 0 54:0 9");reject("pincel nada 5 5 0 60 0 1:0 9");
   while(new Brush(e).next(true)!=null)step(true);check(start.equals(now()),"Deshacer todo");
+  // A hollow column with a vein used to stay suspended after flattening.
+  int level=top(0,28);
+  for(int y=level+1;y<=level+12;y++)world.put(k(1,y,28),y==level+9?"15:0":y>=level+4&&y<=level+7?"0:0":"1:0");
+  world.put(k(-1,level+5,28),"54:2!");world.put(k(-1,level+6,28),"1:0");
+  Map<Long,String> spires=now();hold("aplanar",3,10,0,28,"1:0",4);
+  check(top(1,28)==level&&"54:2!".equals(world.get(k(-1,level+5,28))),"Columna sobre una cueva o cofre");
+  step(true);check(spires.equals(now()),"Deshacer el recorte no restauró la veta o la cueva");
+  world.clear();world.putAll(start);
   // Strokes made before a revision wait until that revision is undone.
   hold("subir",5,5,-20,0,"1:0",4);e.run("a",new int[]{0,top(0,-20),-20},0,0);
   Engine.Plan p=new Editor(e,"forma caja 98:0 3 3 0 0 80 -20").plan();e.validatePlan(p);Engine.save(e.box.resolve("plan.json"),p);e.run("ver",null,0,0);e.run("confirmar",null,0,0);
