@@ -31,6 +31,12 @@ bash verificar.sh --grupo escala512
 
 Los registros de cada prueba quedan en `build/pruebas/`. Los tres últimos grupos fallan si no se encuentra el servidor Forge. En la ejecución sin argumentos aparece un aviso de omisión en ese caso.
 
+### Publicar un paquete sin datos locales
+
+Después de confirmar los cambios en Git y compilar con `bash build.sh`, ejecutá `python3 herramientas/empaquetar.py`. El ZIP incluye los archivos versionados y el JAR. Se rechazan archivos ignorados agregados por la fuerza, enlaces y cambios locales pendientes. La galería usa únicamente las imágenes versionadas. Revisá también el contenido de los archivos antes de publicar, ya que una ruta permitida puede contener información privada.
+
+`bash pruebas/paquete.sh` simula una instalación en un directorio temporal y comprueba que los archivos privados queden afuera incluso con `python3 -O`.
+
 ## Taller 2.10.0 · Referencia histórica
 
 El 24/12/2026 pasaron todos los grupos con el JAR 2.10.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.

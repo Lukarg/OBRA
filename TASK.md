@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · Revisar la privacidad del repositorio y excluir datos locales del paquete público.
+
 - [x] Codex · Extender el pedido al interior del perímetro, nivelar sin columnas, ajustar el reemplazo y unificar las pantallas de Estudio.
 
 - [x] Codex · Tolerar cambios naturales durante el pegado, deshacer y recuperar. Probar árboles en Forge y el orden de las pinceladas frente a una muralla.
@@ -39,7 +41,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 Qué hiciste, qué pasó y qué esperabas.
 
-- `empaquetar.py` arma el ZIP pero corta en la galería fuera de la PC de Lukarg: compara las imágenes byte a byte y en otra máquina salen distintas.
+- [x] La galería se arma con las imágenes públicas versionadas y admite el JPG de edificios.
 
 ## Hecho
 
