@@ -21,7 +21,15 @@ final class WallGhost {
   GL11.glBegin(GL11.GL_LINES);
   for(int i=0;i<a.n();i++)if(view.cols[i]!=null){
    int x=a.x(i),z=a.z(i);
-   if(view.depth[i]==0){
+   if(view.interior()){
+    color(0x67c6ff,1,.75f);
+    for(int d=0;d<4;d++){
+     int q=a.near(i,d);
+     if(q>=0&&view.cols[q]!=null)continue;
+     int dx=d==1?1:0,dz=d==2?1:0;
+     vert(x+dx,view.bottom+1,z+dz);vert(x+dx+((d&1)==0?1:0),view.bottom+1,z+dz+(d&1));
+    }
+   }else if(view.depth[i]==0){
     color(0x63edcc,1,.75f);
     for(int d=0;d<4;d++){
      int q=a.near(i,d);
@@ -44,11 +52,11 @@ final class WallGhost {
   for(int k=0;k<256;k++){
    int i=a.index(chunk,k);if(i<0||view.cols[i]==null)continue;
    int x=a.x(i),z=a.z(i);
-   for(int y=0;y<256;y++){
+   for(int y=view.starts[i];y<view.end(i);y++){
     int v=view.get(i,y);if(v==0)continue;
     int kind=type(v);
     boolean vacant=!solid(v);
-    int rgb=kind==CONFLICT?0xf84470:kind==REMOVE?0xff7954:kind==SELECTED?0xffcf54:kind==REPLACE||kind==TERRAIN?0xffb461:WallPalette.rgb(block(v));
+    int rgb=kind==CONFLICT?0xf84470:kind==REMOVE?0xff7954:kind==SELECTED?0xffcf54:!view.interior()&&(kind==REPLACE||kind==TERRAIN)?0xffb461:WallPalette.rgb(block(v));
     float alpha=kind==KEEP?.15f:vacant?.29f:.71f;
     boolean slab=WallBlocks.slab(block(v));
     double hi=y+(slab?.5:1);

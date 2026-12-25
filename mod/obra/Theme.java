@@ -8,6 +8,8 @@ final class Theme {
   TEXT=0xfff5f7fb,SOFT=0xffb5becb,FAINT=0xff919ba9,ACCENT=0xff3779f7,INK=0xffffffff,
   POINT_A=0xff5aa9f0,POINT_B=0xfff07ab0,OK=0xff7cc46a,DANGER=0xffc9432f;
  static final String[]
+  SEARCH_ICON={".####....","#....#...","#....#...","#....#...","#....#...",".####....",".....##..","......##.",".......##"},
+  FOLDER={".........","###......","#..######","#.......#","#.......#","#.......#","#.......#","#########","........."},
   HOUSE={"....#....","...###...","..#####..",".#######.","#########",".##...##.",".##.#.##.",".##.#.##.",".##.#.##."},
   HAMMER={"..#####..",".#######.",".#######.","....##...","....##...","....##...","....##...","....##...","....##..."},
   HILL={".........",".........","....##...","...####..","..######.",".########","#########","#########","#########"},
@@ -18,9 +20,9 @@ final class Theme {
   PENCIL={"......##.",".....####","....#.##.","...#.#.#.","..#.#.#..",".#.#.#...","##..#....","###......","##......."},
   CLOSE={"#.....#","##...##",".##.##.","..###..",".##.##.","##...##","#.....#"};
  static void rect(int x,int y,int w,int h,int color){if(w>0&&h>0)Gui.func_73734_a(x,y,x+w,y+h,color);}
- /** Raised block with a one pixel bevel. */
+ /** Flat surfaces in the inspector, toolbar and overlays. */
  static void slab(int x,int y,int w,int h,int fill){
-  rect(x,y,w,h,fill);rect(x,y,w,1,0x30ffffff);rect(x,y+h-1,w,1,0x50000000);
+  rect(x,y,w,h,fill);
  }
  static void well(int x,int y,int w,int h,int border){rect(x,y,w,h,border);rect(x+1,y+1,w-2,h-2,FIELD);}
  static void icon(String[] rows,int x,int y,int color){

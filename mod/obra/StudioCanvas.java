@@ -43,7 +43,7 @@ final class StudioCanvas {
   used=0;
   if(c.ghost!=null){
    WallView v=c.ghost.view;
-   for(int i=0;i<v.cols.length;i++)if(v.cols[i]!=null)for(int y=v.bottom;y<=v.top;y++){
+   for(int i=0;i<v.cols.length;i++)if(v.cols[i]!=null)for(int y=v.starts[i];y<v.end(i);y++){
     int id=v.get(i,y);if(WallView.solid(id))add(v.a.x(i),y,v.a.z(i),WallView.block(id));
    }
   }else if(c.shape!=null)for(int[] p:c.shape.cells)add(p[0],p[1],p[2],p[3]*16+p[4]);

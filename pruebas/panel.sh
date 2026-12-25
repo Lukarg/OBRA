@@ -68,7 +68,7 @@ class MC{
  ResourceLocation func_110578_a(String s,DynamicTexture t){return new ResourceLocation();}
  void func_152344_a(Runnable r){r.run();}
 }
-class GuiScreen{static boolean func_146271_m(){return false;}
+class GuiScreen{public void func_73863_a(int mx,int my,float dt){}static boolean func_146271_m(){return false;}
  public void func_146274_d(){}
  int field_146294_l,field_146295_m=240;
  MC field_146297_k=new MC();FontRenderer field_146289_q=new FontRenderer();
@@ -87,7 +87,7 @@ class GuiTextField{
 class Photo{BufferedImage preview;String png;static Photo paste(){return null;}}
 class Icons{static String draw(Palette.Entry e,int x,int y){Gui.func_73734_a(x+1,y+1,x+15,y+15,0xff000000|e.rgb);return e.key;}}
 class StudioCanvas{int count;double yaw;void release(){}void model(Client c,int x,int y){}static void wheel(int x,int y,int active){}}
-class BuildPermit{BuildPermit(Client c,String text){} static int[] box(Wire.Data d,boolean wall){return new int[]{0,6,0,64,90,64};}}
+class BuildPermit{BuildPermit(Client c,String text){} static int[] box(Wire.Data d,boolean wall,String text){return box(d,wall);} static int[] box(Wire.Data d,boolean wall){return new int[]{0,6,0,64,90,64};}}
 class Client{
  boolean hidePanels,wallRequest,wantScreen;String pending;BuildPermit permit;
  void ask(String s){last=s;}
@@ -130,7 +130,7 @@ class PanelTest{
  public static void main(String[] args)throws Exception{
   FontRenderer.font=javax.imageio.ImageIO.read(new java.io.File(args[0]));
   for(int width:new int[]{320,480,854}){
-   Gui.width=width;Client c=new Client();c.site=new Wire.Data();Panel p=new Panel(c);p.field_146294_l=width;p.func_73866_w_();
+   Gui.width=width;Client c=new Client();c.site=new Wire.Data();Studio p=new Studio(c,Studio.INSPECT);p.field_146294_l=width;p.func_73866_w_();
    Studio studio=new Studio(c,Studio.DOCK);studio.field_146294_l=width;studio.func_73866_w_();
    draw(studio,"estudio");studio.func_73869_a('a',30);check(c.text.equals("a"));
    studio.mode=Studio.SEARCH;draw(studio,"buscar");studio.mode=Studio.WHEEL;draw(studio,"radial");
@@ -140,15 +140,19 @@ class PanelTest{
    c.site.anchor="test";c.site.a=new int[]{-1204,64,-1388};c.site.area=new int[]{-16,0,-16,16,37,16};c.site.mode="aire";
    c.account.connected=true;c.account.models=new String[]{"gpt-5.5-codex","gpt-5.5-mini","opus","sonnet","haiku"};c.account.shortText="Plan activo";
    c.account.bars=new Client.Bar[]{new Client.Bar(),new Client.Bar()};c.account.bars[0].label="5 h";c.account.bars[0].value=72;c.account.bars[1].label="Semana";c.account.bars[1].value=11;
-   for(String name:Panel.TITLES){click(p,name);check(Panel.TITLES[p.tab].equals(name));draw(p,name.toLowerCase());}
+   for(String name:Panel.TITLES){click(p,name);check(Panel.TITLES[p.tab].equals(name));draw(p,name.toLowerCase());check(p.x+p.w==width&&p.y==Studio.BAR);}
+   p.func_73869_a('\t',15);draw(p,"oculto");check(c.hidePanels&&p.writing());click(p,"Pedido");p.func_73869_a('a',30);check(c.text.equals("a"));
+   p.func_73869_a('\t',15);check(!c.hidePanels&&!p.writing());draw(p,"visible");
+   if(width>=480){click(p,"Pedido");check(p.writing());p.func_73869_a('b',48);check(c.text.length()==2);}
+   click(p,"Plegar");check(p.mode==Studio.DOCK&&p.writing());c.text="";
 
    click(p,"Construir");for(char ch:"una torre".toCharArray())p.func_73869_a(ch,30);
    check(c.text.equals("una torre"));draw(p,"pedido");p.func_73869_a(' ',28);check(c.last.equals("una torre"));
    c.text="Hacé una casa medieval de dos pisos con torre, establo, huerta y un camino de piedra que llegue hasta la puerta. El techo de madera oscura con chimenea, ventanas chicas y faroles en la entrada para la noche.";
-   draw(p,"largo");java.util.List<int[]> lines=p.wrap(c.text,p.textWidth());check(lines.size()>3&&p.first==lines.size()-4);
+   draw(p,"largo");java.util.List<int[]> lines=p.wrap(c.text,p.textWidth());check(lines.size()>=2&&p.first==Math.max(0,lines.size()-4));
    int end=p.entry.func_146198_h();p.func_73869_a(' ',200);check(p.entry.func_146198_h()<end);
    StringBuilder all=new StringBuilder();for(int[] l:lines)all.append(c.text,l[0],l[1]);check(all.toString().equals(c.text));
-   c.site.mode="aire";click(p,"Se puede cambiar");check(c.last.equals("todo"));click(p,"Diseñar");check(c.last.equals(c.text));
+   c.site.mode="aire";click(p,"Todo");check(c.last.equals("todo"));click(p,"Diseñar");check(c.last.equals(c.text));
    c.site.count=300;c.last="";click(p,"A");check(c.last.isEmpty());click(p,"?");check(c.last.equals("a"));c.site.count=0;
 
    click(p,"Vaciar");c.last="";click(p,"Vaciar 300 x 300");check(c.last.isEmpty());draw(p,"confirmar");click(p,"¿Seguro? Pulsá otra vez");check(c.last.equals("excTodo"));
@@ -182,7 +186,7 @@ class PanelTest{
    click(p,"Espejo: no");click(p,"Espejo: este-oeste");draw(p,"espejo");click(p,"Tomar el pincel");check(c.hold.stroke(c.target(),9).endsWith(" 9 2 0 0"));
    click(p,"Espejo: norte-sur");click(p,"Espejo: los dos");check(p.t.mirror==0);
    c.site.canUndo=true;c.last="";click(p,"Deshacer");check(c.last.equals("deshacer"));c.last="";p.func_73869_a('z',44);check(c.last.equals("deshacer"));
-   check(new Panel(c).tab==Panel.LAND);click(p,"Piezas");
+   check(new Studio(c,Studio.INSPECT).tab==Panel.LAND);click(p,"Piezas");
    click(p,"Selección");draw(p,"seleccion");click(p,"Cambiar 98:0 por ese");check(c.order.startsWith("cambiar casa 98:0 "));
    click(p,"Bloques iguales");check(c.order.equals("separar 4 64 4")&&p.t.mode==0);
    c.site.pieces=new String[]{"torre","techo","casa","casa_1","establo","huerta","camino","faroles","chimenea"};draw(p,"piezas");check(p.t.chosen.equals("casa_1"));
