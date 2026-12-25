@@ -48,8 +48,21 @@ final class WallBatch {
    int sector=((x>>4)-(a.x>>4))+a.chunksX()*((z>>4)-(a.z>>4));
    if(sector!=chunk){e.g.release();chunk=sector;}
    int actual=e.g.packed(x,y,z),old=from(j),target=to(j);
+   if(phase==0&&!recovery&&!journal.undo&&actual!=old&&data.canRefresh(j,actual)){
+    boolean safe=true;
+    for(int d=0;d<4;d++){
+     int q=a.near(index,d);
+     if(q<0){safe=false;break;}
+     int side=e.g.packed(a.x(q),y,a.z(q));
+     if(side<0||WallBlocks.liquid(side)){safe=false;break;}
+    }
+    if(safe){
+     data.refresh(j,actual);data.dirty=true;old=actual;
+    }
+   }
    if(phase==2?actual!=target:actual!=old&&(!recovery||actual!=target))
-    throw new IllegalArgumentException("Cambio en "+x+" "+y+" "+z);
+    throw new IllegalArgumentException("Cambio en "+x+" "+y+" "+z+" · "+status()+" · "+
+     WallBlocks.state(phase==2?target:old)+" → "+(actual<0?"protegido o sin leer":WallBlocks.state(actual)));
    if(phase==1&&actual!=target){
     check(target>=0&&target<=4095&&target>>4!=7,"Bloque no restaurable");
     if(!recovery)attempted=cursor+1;
@@ -60,6 +73,9 @@ final class WallBatch {
   long spent=System.nanoTime()-start;
   if(phase==1)budget=spent>nanos?Math.max(32,budget*3/4):Math.min(2048,budget+64);
   if(cursor<limit)return false;
+  if(phase==0&&data.dirty){
+   Engine.save(file(e,data.h.id,".terrain"),data.delta);data.dirty=false;
+  }
   if(++phase<3){cursor=0;return false;}
   if(!recovery){
    Engine.State next=Engine.load(file(e,data.h.id,journal.undo?".before":".after"),Engine.State.class);

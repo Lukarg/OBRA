@@ -177,7 +177,7 @@ abstract class Workshop extends Obra.Proxy {
   queuedB=null;q.dim=dimension;q.anchor=site.anchor;
   if(action.equals("wallScan")){q.anchor=site.anchor;q.hit=look;q.dim=site.dim;}
   if(action.equals("wallPlan")){q.recipe=plan.recipe;plan=null;}
-  if(!action.equals("estado")&&(hold==null||!action.equals("editar")))clearGhost();
+  if(!action.equals("confirmar")&&!action.equals("estado")&&(hold==null||!action.equals("editar")))clearGhost();
   // The server only knows where the player stands, so from the camera the block travels in the request.
   if(far()&&(action.equals("a")||action.equals("b")))q.a=target();
   if(click!=null){q.dim=click.dim;q.a=click.block;q.hit=click.hit;}
@@ -187,10 +187,10 @@ abstract class Workshop extends Obra.Proxy {
   site.digReview=null;
   q.shape=true;
   if(action.equals("pieza"))q.message=piece;else if(action.equals("editar")||action.equals("pincel")||action.equals("comando"))q.message=order;
-  if(!action.equals("estado")&&!action.equals("proponer"))preview=null;
+  if(!action.equals("confirmar")&&!action.equals("estado")&&!action.equals("proponer"))preview=null;
   paused=false;percent=0;
   q.op=op=action;q.id=pending=Engine.uuid();q.plan=plan;q.review=review;
-  if(!action.equals("estado"))review=null;
+  if(!action.equals("confirmar")&&!action.equals("estado"))review=null;
   if(!action.equals("estado")&&!action.equals("proponer")&&!action.equals("ver")&&!action.equals("wallPlan"))analysis="";
   phase=action.equals("proponer")?"Validando plano":"Consultando servidor";
   expiry=now()+45000;
@@ -237,7 +237,9 @@ abstract class Workshop extends Obra.Proxy {
     pending=null;
     if("pincel".equals(op)){if(r.error){brushFailed();note(r.message);}else if(r.count>0){info=r.message;site.canUndo=true;site.canRedo=false;}return;}
     if("comando".equals(op)){if(r.canUndo||r.canRedo){site.canUndo=r.canUndo;site.canRedo=r.canRedo;}note(r.error?r.message:answer(r.message));return;}
-    if(r.error){again=0;deferred=null;if(!"estado".equals(op))clearGhost();if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
+    if(r.error){again=0;deferred=null;if(!"estado".equals(op)&&(!"confirmar".equals(op)||r.partial)){
+      clearGhost();review=null;preview=null;
+     }if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
     if("cargar".equals(op)){
      take(Hold.paste(slug(loadedName),loaded.w,loaded.h,loaded.l,loaded.blocks.size()));
      info=loaded.w+"×"+loaded.h+"×"+loaded.l+" · "+Engine.blocks(loaded.blocks.size())+(loaded.skipped>0?" · "+loaded.skipped+" afuera":"");
@@ -302,7 +304,7 @@ abstract class Workshop extends Obra.Proxy {
      if("proponer".equals(op)||"wallPlan".equals(op))r.message=(fallback?reason+" · ":lastLocal?"Local ":"")+(now()-since)/1000+"s · "+r.message;
     }
     if("aire".equals(op)||"todo".equals(op))r.message="todo".equals(op)?"El terreno se puede cambiar":"El terreno no se toca";
-    if("confirmar".equals(op)){text="";clearText();}
+    if("confirmar".equals(op)){clearGhost();preview=null;text="";clearText();}
     note(r.message);
     // A button edits at once, since one click undoes it. In the hand, the hologram comes first.
     if("editar".equals(op)&&review!=null&&hold==null)send("confirmar");

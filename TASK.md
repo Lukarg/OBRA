@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · corregir Confirmar con cambios naturales de la ladera.
+
 - [ ] **Probarlo jugando.** El cliente real ya se probó con guiones, falta una persona. Probar Piezas, Terreno y las teclas Z, Y y V. Marcar A y B, pedir una muralla, confirmar y deshacer.
 - [ ] Agregar el UUID de Lukarg a `obra.properties` y a la lista blanca, y probar los dos conectados.
 - [ ] Probar el panel con Codex y con Claude (O → Cuenta → Modelo).

@@ -130,7 +130,37 @@ final class WallArchive {
    }
    check(in.read()==-1,"Archivo incompleto");
   }
+  Path delta=file(e,h.id,".terrain");
+  if(Files.exists(delta)){
+   TerrainDelta patch=Engine.load(delta,TerrainDelta.class);
+   check(h.id.equals(patch.id),"Corrección de otra revisión");
+   for(Map.Entry<Integer,Integer> change:patch.states.entrySet()){
+    int j=change.getKey(),actual=change.getValue();
+    check(j>=0&&j<h.size&&b.canRefresh(j,actual),"Corrección incompatible");
+    b.refresh(j,actual);
+   }
+  }
   return b;
+ }
+ // Sparse, atomically replaced before the first journal reservation. Reopening
+ // a proposal, recovering and undoing must all use the same pre-write state.
+ static final class TerrainDelta {
+  String id;
+  Map<Integer,Integer> states=new TreeMap<>();
+ }
+ final TerrainDelta delta=new TerrainDelta();
+ boolean dirty;
+ boolean canRefresh(int j,int live){
+  int old=before(j);
+  if(goal[j]!=packed(0,0)||source[j]!=old||live<0||live>4095)return false;
+  if(old==live)return true; // a second preflight may have observed a return to the original state
+  if((old==48&&live==32)||(old==32&&live==48))return true;
+  if((id(old)==18||id(old)==161)&&(old^live)==8)return true;
+  return id(old)==175&&(old&8)!=0&&(old^live)<4&&j>0&&i(j-1)==i(j)
+   &&y(j-1)+1==y(j)&&id(before(j-1))==175&&(before(j-1)&8)==0&&goal[j-1]==packed(0,0);
+ }
+ void refresh(int j,int live){
+  delta.id=h.id;delta.states.put(j,live);values[j]=live<<16;source[j]=live;
  }
  void restoreBasis(WallTerrain t){
   for(int j=0;j<h.size;j++)if(goal[j]!=0)t.prior(i(j),y(j),source[j],after(j),owner(goal[j]));
@@ -163,7 +193,7 @@ final class WallArchive {
   try{
    Head prior=head(e,old);
    if(!prior.token.equals(e.s.token)||pending(e))return;
-   for(String ext:new String[]{".view",".before",".after",".bin",".json"})Files.deleteIfExists(file(e,old,ext));
+   for(String ext:new String[]{".terrain",".view",".before",".after",".bin",".json"})Files.deleteIfExists(file(e,old,ext));
   }catch(IOException|IllegalArgumentException ignored){/* keep unreadable history intact */}
  }
  static String find(Engine e)throws IOException{
