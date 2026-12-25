@@ -11,6 +11,7 @@ final class WallTerrain {
  final int[] scratch=new int[256],buffer=new int[256];
  int chunk,k,unknown,runs,read,scanned;
  BitSet band;
+ boolean interior,liveBasis;
  final BitSet edited=new BitSet();
  // Geometry is known after a cut or a committed wall. Include every column
  // used by the shell, grading routine, adjacency checks and line of sight.
@@ -41,6 +42,7 @@ final class WallTerrain {
     distance[q]=(byte)(distance[i]+1);queue[count++]=q;band.set(q);
    }
   }
+  if(interior||memory!=null&&memory.inside)band.or(pit);
   if(memory!=null&&WallBrief.validRay(ray)){
    for(int j=0;j<=8192;j++){
     int i=WallBrief.rayColumn(a,ray,j);
@@ -100,6 +102,10 @@ final class WallTerrain {
   // original substrate for undo and leave the current growth alone on a repaint.
   if(owner==0&&before!=0&&!edited.get((i<<8)|y)&&
     (soil(after)&&soil(live)||after==0&&regrowth(live)||regrowth(after)&&tick(after,live)))after=live;
+  // Ownership ends when a cell has been altered since the last commit. On a
+  // new survey adopt that cell as real terrain. Recovery/confirm still compare
+  // against the frozen reviewed state and never use this path.
+  if(liveBasis&&live!=after&&live!=UNKNOWN)return;
   check(live==after,"Cambio manual en "+a.x(i)+" "+y+" "+a.z(i));
   original.put(i,y,packed(0,before));previous.put(i,y,packed(owner,after));
  }

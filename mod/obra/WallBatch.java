@@ -78,7 +78,10 @@ final class WallBatch {
   int end=Math.min(limit,cursor+max);
   if(phase==1&&!recovery&&journal.through<end)persist(Math.min(limit,cursor+2048));
   for(;cursor<end;cursor++){
-   int j=pos(cursor),index=data.i(j),x=a.x(index),y=data.y(j),z=a.z(index);
+   int j=pos(cursor);
+   // Prior revisions are in the archive for ownership, not in the write set.
+   if(data.before(j)==data.after(j))continue;
+   int index=data.i(j),x=a.x(index),y=data.y(j),z=a.z(index);
    int sector=((x>>4)-(a.x>>4))+a.chunksX()*((z>>4)-(a.z>>4));
    if(sector!=chunk){e.g.release();chunk=sector;}
    int actual=e.g.packed(x,y,z),old=from(j),target=to(j);
@@ -88,7 +91,7 @@ final class WallBatch {
     throw new IllegalArgumentException("Cambio en "+x+" "+y+" "+z+" · "+status()+" · "+
      WallBlocks.state(phase==2?target:old)+" → "+(actual<0?"protegido o sin leer":WallBlocks.state(actual)));
    }
-   if(phase==0&&data.goal[j]==WallBlocks.packed(0,0)&&data.source[j]==data.before(j)){
+   if(phase==0&&data.source[j]==data.before(j)){
     int tree=data.before(j);
     if(WallBlocks.lumber(tree)||WallBlocks.id(tree)==18||WallBlocks.id(tree)==161){
      if(foliage==null)foliage=new WallFoliage(a);

@@ -10,7 +10,7 @@ final class WallPath {
  final WallArea a;
  final int[] surface,wet,station;
  final byte[] depth;
- final BitSet pit;
+ final BitSet pit,interior;
  final int[] cells,faces;
  final double[] distance;
  final int bottom,typical,water,highest,low,unknown;
@@ -37,7 +37,7 @@ final class WallPath {
     if(code==0||soft(code)){
      if(free<0&&floor)free=start;
      if(free>=0&&end-free>=9){votes[free]++;free=-1;floor=false;}
-    }else{free=-1;floor=solid(code);}
+    }else{free=-1;floor=solid(code)||t.interior&&code>0&&!liquid(code)&&replaceable(code);}
     start=end+1;
    }
    if(t.original.cells[i]!=null){
@@ -80,6 +80,11 @@ final class WallPath {
    pit=outer(openings,hollow!=null);
   }
   check(pit.length()<=n&&pit.cardinality()>=32,"No encontré el hueco principal");
+  // The retaining contour surrounds islands. A floor or a shape must still
+  // respect every cut-out the player left in a hand-drawn excavation.
+  interior=(BitSet)pit.clone();
+  if(hollow!=null&&hollow.kind==5)for(int c=pit.nextSetBit(0);c>=0;c=pit.nextSetBit(c+1))
+   if(!hollow.contains(a.x(c)-a.left,a.z(c)-a.front))interior.clear(c);
   int start=pit.nextSetBit(0),i=start,d=0;
   int[] path=new int[MAX_EDGES],side=new int[MAX_EDGES];int count=0;
   int[] heights=new int[MAX_EDGES];int samples=0,liquidTop=-1;
@@ -108,10 +113,11 @@ final class WallPath {
   for(int p=pit.nextSetBit(0);p>=0;p=pit.nextSetBit(p+1))
    for(int j=0;j<4;j++){int q=a.near(p,j);if(q<0||!pit.get(q))edges++;}
   check(count==edges,"Hay islas o varios huecos. Elegí un único contorno exterior");
-  check(samples>=Math.max(4,count/10)||memory!=null,"Falta pared exterior. Incluí la orilla con A y B");
+  boolean flat=t.interior&&hollow!=null&&samples<Math.max(4,count/10);
+  check(samples>=Math.max(4,count/10)||memory!=null||flat,"Falta pared exterior. Incluí la orilla con A y B");
   Arrays.sort(heights,0,samples);
   water=liquidTop;
-  typical=memory==null?Math.max(heights[samples/2],liquidTop):memory.typical;
+  typical=memory==null?Math.max(flat?bottom+5:heights[samples/2],liquidTop):memory.typical;
   highest=samples>0?heights[samples-1]:typical;
   low=samples>0?heights[0]:typical;
   check(typical>=bottom+5&&typical<=a.hi,"Altura de pared fuera de la zona");

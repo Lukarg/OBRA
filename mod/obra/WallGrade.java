@@ -28,13 +28,15 @@ final class WallGrade {
  }
  boolean tree(int i,int y){
   int x=a.x(i),z=a.z(i);
-  for(int h=y;h<=Math.min(a.hi,y+15);h++){
+  // Branches need not be in the trunk's column. Search a narrow canopy,
+  // including branches separated by air, without treating a plank as a tree.
+  for(int h=y;h<=Math.min(a.hi,y+24);h++){
    int v=t.base(i,h);
-   if(!lumber(v)&&id(v)!=18&&id(v)!=161)break;
-   for(int d=0;d<4;d++){
-    int b=a.near(i,d);
-    if(b<0)continue;
-    int k=id(t.base(b,h));if(k==18||k==161)return true;
+   if(h>y&&v!=0&&!lumber(v)&&!soft(v))break;
+   for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+    int q=a.at(x+dx,z+dz);
+    if(q<0)continue;
+    int k=id(t.base(q,h));if(k==18||k==161)return true;
    }
   }
   return false;
@@ -42,44 +44,63 @@ final class WallGrade {
  int choose(int target,boolean onlyAir){
   check(target>=p.bottom+5&&target<=a.hi&&target>=p.water,"La cota no contiene el agua o sale de la zona");
   if(a.dim==-1)return target;
-  for(int i=0;i<a.n();i++)if(distance[i]==1&&p.surface[i]>target){
-   if(onlyAir)target=Math.max(target,p.surface[i]);
-   for(int y=p.surface[i];y>target;y--){
-    int v=t.base(i,y);
-    if(!natural(v)){target=y;break;}
-   }
-  }
+  if(onlyAir)for(int i=0;i<a.n();i++)if(distance[i]==1)target=Math.max(target,p.surface[i]);
   return target;
+ }
+ int[] profile(int top){
+  int[] cuts=p.surface.clone();
+  for(int i=0;i<a.n();i++){
+   int d=distance[i];if(d<1||d>=16||cuts[i]<=top)continue;
+   double v=(d-1)/15.;
+   cuts[i]=top+(int)Math.round((cuts[i]-top)*v*v*(3-2*v));
+  }
+  // Smooth isolated spikes with the second-lowest neighbour, not a single
+  // low sample over a ravine. Keep the outermost untouched ring as a seam.
+  for(int pass=0;pass<3;pass++){
+   int[] next=cuts.clone();
+   for(int i=0;i<a.n();i++){
+    if(distance[i]<1||distance[i]>=15||cuts[i]<=top)continue;
+    int first=256,second=256;
+    for(int k=0;k<4;k++){
+     int q=a.near(i,k);if(q<0||distance[q]<1||distance[q]>16||cuts[q]<0)continue;
+     int h=Math.max(top,cuts[q]);
+     if(h<first){second=first;first=h;}else second=Math.min(second,h);
+    }
+    next[i]=Math.min(cuts[i],second+1);
+   }
+   cuts=next;
+  }
+  return cuts;
+ }
+ boolean open(int i,int y){
+  for(int k=0;k<4;k++){
+   int q=a.near(i,k);
+   if(q<0||t.base(q,y)==UNKNOWN||liquid(t.base(q,y)))return false;
+  }
+  return !liquid(t.base(i,y+1));
  }
  void apply(WallCells out,int top,boolean onlyAir){
   if(onlyAir||a.dim==-1)return;
+  int[] cuts=profile(top);
   for(int i=0;i<a.n();i++){
-   int d=distance[i];if(d<1||d>=16||p.surface[i]<=top)continue;
-   double v=(d-1)/15.;
-   int old=p.surface[i],cut=top+(int)Math.round((old-top)*v*v*(3-2*v));
-   if(old<=cut)continue;
-   if(p.wet[i]>cut){skipped++;continue;}
-   int end=old;
-   for(int y=old+1;y<=a.hi;y++){
-    int block=t.base(i,y);if(block==0)break;
-    if(soft(block)||lumber(block)&&tree(i,y))end=y;
-    else{end=-1;break;}
-   }
-   if(end<0){skipped++;continue;}
-   boolean ok=true;
-   for(int y=cut+1;y<=end&&ok;y++){
+   int d=distance[i],old=p.surface[i],cut=cuts[i];if(d<1||d>=16||old<=cut||cut<top)continue;
+   // A log, a pocket of air or one uneditable voxel must not leave the
+   // entire stone column standing. Trim each eligible layer and keep seals.
+   boolean held=false,trimmed=false,trunk=false;
+   for(int y=cut+1;y<=Math.min(a.hi,old+36);y++){
     int block=t.base(i,y);
-    if(!natural(block)&&!(y>old&&lumber(block)&&tree(i,y))){ok=false;break;}
-    for(int k=0;k<4;k++){
-     int q=a.near(i,k);
-     if(q<0||t.base(q,y)==UNKNOWN||liquid(t.base(q,y))){ok=false;break;}
-    }
+    if(block==0)continue;
+    if(lumber(block)){
+     if(!trunk)trunk=tree(i,y);
+     if(!trunk||old==cut&&y==old+1){held=true;break;}
+    }else if(!natural(block)){held=true;continue;}
+    if(!open(i,y)){held=true;continue;}
+    out.put(i,y,packed(0,0));changed++;trimmed=true;
    }
-   if(!ok||!earth(t.base(i,cut))){skipped++;continue;}
-   for(int y=cut+1;y<=end;y++)if(t.base(i,y)!=0){out.put(i,y,packed(0,0));changed++;}
+   if(held)skipped++;
    int skin=t.base(i,old);
-   // Only replace the topsoil where its substrate is supported.
-   if((id(skin)==2||id(skin)==3||id(skin)==80)&&skin!=t.base(i,cut)){
+   if(trimmed&&old>cut&&earth(t.base(i,cut))&&t.result(out,i,cut+1)==0&&
+      (id(skin)==2||id(skin)==3||id(skin)==80)&&skin!=t.base(i,cut)){
     out.put(i,cut,packed(0,skin));changed++;
    }
   }
