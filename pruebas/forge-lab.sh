@@ -16,7 +16,6 @@ for name in log4j-api log4j-core log4j-slf4j18-impl; do
  cp="$forge/libraries/org/apache/logging/log4j/$name/2.17.1/$name-2.17.1.jar:$cp"
 done
 export HOME="$tmp/cliente"
-bash herramientas/instalar-puente.sh "$HOME/.local/share/obra2"
 if [[ "${1:-0}" == 300 ]]; then
  export OBRA_SIMULADA=1
  install -Dm700 pruebas/forge/simular.py "$HOME/.local/bin/codex"

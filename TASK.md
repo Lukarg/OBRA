@@ -11,10 +11,13 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [ ] Probar el panel con Codex y con Claude (O → Cuenta → Modelo).
 - [ ] Anotar acá abajo lo que falle.
 
-- [ ] Codex · Editor y agente en feat/obra-estudio, sin cambiar main.
+- [x] Codex · Primera entrega del editor y agente local en feat/obra-estudio.
+- [ ] Validar cliente gráfico y cuenta real en la rama nueva.
+- [ ] Etapas reales con revisión visual, adaptación y deshacer agrupado.
+- [ ] Migrar los generadores locales pendientes de Taller. Ver [Estudio](docs/ESTUDIO.md).
 - [ ] Probar los comandos `//` jugando y anotar lo que falle. Lista en [docs/COMANDOS.md](docs/COMANDOS.md).
 - [ ] Guardar diseños para reusarlos, con buscador y vista.
-- [ ] Modelo 3D que gire con el mouse en lugar del plano.
+- [x] Visor giratorio del borrador. Falta probarlo con OpenGL real.
 - [ ] **Editor tipo Axiom con IA.** Plan, herramientas y orden de trabajo en [docs/EDITOR.md](docs/EDITOR.md).
 
 ## Después

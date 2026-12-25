@@ -2,6 +2,12 @@
 
 Decisiones y datos que no se ven en el código. La leen las personas y los agentes (Codex y Claude Code). Una línea por dato, con el porqué. Lo pendiente va en [TASK.md](TASK.md). **El repo es público: nada personal acá.**
 
+## Estudio 3.0.0-dev
+
+- Se eligió MCP por stdio para que el cliente use la CLI sin abrir puertos. El servidor Forge mantiene la autoridad y el historial.
+- Auto se limita a un pedido y una entrega. La edición manual sigue disponible. La profundidad interior de muralla se limita a cuatro.
+- Los apartados de Taller sobre Python y el panel anterior se conservan como referencia histórica. Ver [Estudio](docs/ESTUDIO.md).
+
 ## Hacia dónde va
 
 - La meta es un **editor tipo Axiom integrado con IA para 1.12.2**. Ver [docs/EDITOR.md](docs/EDITOR.md).

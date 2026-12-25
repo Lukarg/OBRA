@@ -60,7 +60,7 @@ final class WallJob {
  final Engine e;
  final Wire.Data q;
  final String op;
- WallTerrain terrain;WallBatch batch;
+ WallTerrain terrain;WallBatch batch;Preview reviewing;
  FutureTask<Object> future;
  String phase;
  boolean paused,cancel;
@@ -99,7 +99,9 @@ final class WallJob {
    });
   }else if(op.equals("ver")){
    work("Recuperando vista",()->{
-    Head h=review(e,null);return new Preview(h,Engine.load(file(e,h.id,".view"),String.class));
+    Head h=review(e,null);
+     reviewing=new Preview(h,Engine.load(file(e,h.id,".view"),String.class));
+     return new WallBatch(e,load(e,h),new Frame(h.id,e.s.token,false),false);
    });
   }else{
    boolean undo="deshacer".equals(op),rollback="recuperar".equals(op);
@@ -162,7 +164,14 @@ final class WallJob {
     if(result instanceof WallTerrain){terrain=(WallTerrain)result;phase="Leyendo el perímetro";}
     else batch=(WallBatch)result;
    }
-   if(batch!=null&&batch.step(4000000L)){
+   if(reviewing!=null&&batch!=null){
+    check(batch.phase==0,"Revisión terminada");
+    batch.step(4000000L);
+    if(batch.phase==1){
+     r.ghost=reviewing.data;r.review=reviewing.h.id;r.footprint=reviewing.h.foot;r.canReview=true;
+     r.message="Terreno verificado · "+reviewing.h.summary;return true;
+    }
+   }else if(batch!=null&&batch.step(4000000L)){
     r.message=batch.recovery?"Operación revertida":batch.journal.undo?"Revisión deshecha":"Listo · "+batch.data.h.changed+" cambios";return true;
    }
   }

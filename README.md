@@ -1,3 +1,35 @@
+# OBRA Estudio · 3.0.0-dev
+
+Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. Esta rama es experimental. Para probarla usá una copia del mundo.
+
+## Cliente en CachyOS
+
+1. Abrí una vez en Prism una instancia con esas versiones. Cerrá el juego. Si compilás desde el repositorio, ejecutá `bash build.sh` con un JDK 17 a 21 y las dependencias de [AGENTS.md](AGENTS.md).
+2. Con Bash y jq, ejecutá `bash instalar-cliente.sh "1.12.2 Forge"` desde la carpeta que contiene Obra.jar. Reemplazá el argumento por el nombre del directorio de tu instancia base. La variable PRISM permite cambiar la raíz de Prism. El script crea o actualiza **OBRA Estudio**, sin copiar mundos ni mods de la base.
+3. Verificá Java 8 en Prism. Para la IA usá la CLI de tu cuenta en `~/.local/bin/codex` o `~/.local/bin/claude`. Autenticate con la suscripción y elegí el modelo en Cuenta. Las herramientas manuales funcionan sin cuenta. El cliente ejecuta Java y la CLI. Python queda en pruebas y código histórico.
+4. Abrí **OBRA Estudio** en Prism o usá `bash iniciar-estudio.sh --cliente`. Conectate a tu servidor desde Multijugador.
+
+## Servidor de prueba en Windows 10 o Linux
+
+1. Instalá Forge 14.23.5.2859 para Minecraft 1.12.2 con Java 8. Iniciá y detené el servidor de pruebas. Guardá una copia del mundo y de la configuración antes de actualizar.
+2. Con Forge detenido, dejá una sola copia del mismo Obra.jar en mods. Copiá obra.properties.example como obra.properties junto a server.properties. Indicá en player los UUID permitidos, en world la ruta absoluta del mundo y en box un directorio privado para el historial. Ajustá dim y zone al volumen autorizado, en orden X mínima, Y mínima, Z mínima, X máxima, Y máxima, Z máxima. Para el Nether configurá zoneNether.
+3. Usá online-mode=true, white-list=true, enable-rcon=false y creativo. Iniciá Forge en su consola visible. Agregá al usuario con `whitelist add Nombre` y usá `gamemode creative Nombre`. Conectate por la IP privada de esa PC y el puerto de Minecraft. El servidor sólo necesita el mod, sin cuenta de IA, carpetas compartidas ni puerto MCP.
+4. En la instalación local existente con server/iniciar.sh, `bash iniciar-estudio.sh --comprobar` comprueba JAR y configuración. `bash iniciar-estudio.sh` abre Forge en primer plano y pide a Prism que conecte a 127.0.0.1:25566 al quedar listo. Cerrá con `stop`. El paquete no incluye un servidor ni un mundo.
+
+## Prueba rápida
+
+- Marcá A y B con el hacha de madera. Abrí **O**. Usá **Tab** para ocultar paneles, **Ctrl+K** para buscar y mantené **V** para elegir con la rueda. Elegí una herramienta y trabajá en primera persona. En pantallas estrechas bajá la escala de interfaz para mostrar ambos paneles y Auto.
+- Probá primero `casa de prueba 1`, revisá la propuesta, confirmá y deshacé. Para una muralla marcá las esquinas opuestas del pozo o usá el perímetro excavado. Pedí «Diseñá una muralla gótica oscura con contrafuertes y un acceso monumental en el norte». Probá después «Modificá sólo los pilares del paño norte». Revisá el contorno antes de confirmar.
+- **Auto** es optativo. Con selección completa y pedido escrito sin foto, revisá los límites que aparecen antes de habilitarlo. Sólo autoriza ese pedido. La ladera natural puede sumar hasta 16 bloques exteriores cuando se habilita el ajuste. El relieve interior se limita a cuatro. Si el permiso deja de coincidir, revisá la propuesta manualmente.
+- Ante un conflicto, inspeccioná la posición señalada. Se conserva la vista cuando falla la validación previa. Una operación parcial requiere recuperación. **Vaciar es irreversible** y queda fuera de Auto.
+
+[Arquitectura, pruebas y límites de Estudio](docs/ESTUDIO.md) · [Tareas](TASK.md) · [Comandos](docs/COMANDOS.md)
+
+---
+
+<details>
+<summary>Referencia histórica de Taller 2.10.1. La instalación y el puente de esta sección son de la versión anterior.</summary>
+
 # OBRA 2.0 · Taller de perímetros
 
 Versión **2.10.1** del mod cliente y servidor para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. El Taller sigue en **O**. La especialidad de esta versión es proyectar una pared continua desde el mismo campo de pedido, incluso en un perímetro curvo. Los pedidos de casas y conjuntos siguen usando el compilador del Taller anterior.
@@ -84,3 +116,5 @@ En el registro `logs/latest.log` de la instancia y del servidor buscá `[OBRA2]`
 Las murallas admiten un contorno exterior conectado de 8 a 512 por eje, con espacio para un muro, una altura común determinada por terreno y agua, y hasta cuatro bloques hacia dentro. En el Nether no suben de 122. El servidor sólo abre chunks existentes. Si falta parte del borde, recorré el lugar para generarla y volvé a diseñar. Las zonas centrales no se rellenan. A escala máxima se admiten hasta cinco millones de bloques de muro y seis millones de posiciones por diseño, sujetas a memoria y fragmentación. Sigue vigente el presupuesto de 131.072 posiciones del Taller general.
 
 Paleta permite preferir o excluir materiales. Para murallas se admiten cubos estables, losas inferiores y vidrio. En modo estricto incluí al menos un cubo y una losa inferior o vidrio. Las excepciones de terreno y la restitución de un estado previo no son materiales decorativos. Una pared de piedra natural colocada a mano puede ser indistinguible de la roca del paisaje. Elegí **Terreno: No tocar** cerca de obras sensibles. El generador protege los estados desconocidos, máquinas, cofres, redstone y bedrock. No modela ticks futuros de otros mods, cambios de fluidos ni todos los efectos indirectos de la física.
+
+</details>

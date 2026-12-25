@@ -61,6 +61,7 @@ abstract class Workshop extends Obra.Proxy {
  }
  double[] look;
  String usage="";
+ BuildPermit permit;
  boolean wallRequest;
  WallBrief wallBrief;
  Wire.Download download=new Wire.Download();
@@ -168,6 +169,7 @@ abstract class Workshop extends Obra.Proxy {
  void send(String action,Engine.Plan plan){send(action,plan,null);}
  void send(String action,Engine.Plan plan,Wand click){
   if(busy())return;
+  if(!Arrays.asList("wallScan","wallPlan","disenar","proponer").contains(action))permit=null;
   if(action.equals("confirmar")){
    checkDraft();if(review==null){note("Revisá el diseño antes de confirmar");return;}
   }
@@ -202,17 +204,19 @@ abstract class Workshop extends Obra.Proxy {
  boolean lastLocal;
  void resumeDesign(String photo){
   if(busy())return;
-  if(wallRequest&&!text.trim().isEmpty()){ask(text,photo);return;}
+  if(!text.trim().isEmpty()){ask(text,photo);return;}
   wallRequest=false;wallBrief=null;
   draft=new ReviewContext(text,options());resuming=true;pendingPhoto=photo;request="";analysis="";
   send("disenar");
  }
  void pauseDesign(){
+  permit=null;
   if(task==null){note("No hay diseño en curso");return;}
   phase="Pausando";task.pause();
  }
  void ask(String prompt){ask(prompt,null);}
  void ask(String prompt,String photo){
+  permit=null;
   if(site.ring!=null){note("Cerrá la pared por tramos en Construir");return;}
   if(busy()||prompt.trim().isEmpty())return;
   if(site.anchor==null){deferred=prompt;pendingPhoto=photo;send("estado");return;}
@@ -237,7 +241,7 @@ abstract class Workshop extends Obra.Proxy {
     pending=null;
     if("pincel".equals(op)){if(r.error){brushFailed();note(r.message);}else if(r.count>0){info=r.message;site.canUndo=true;site.canRedo=false;}return;}
     if("comando".equals(op)){if(r.canUndo||r.canRedo){site.canUndo=r.canUndo;site.canRedo=r.canRedo;}note(r.error?r.message:answer(r.message));return;}
-    if(r.error){again=0;deferred=null;if(!"estado".equals(op)&&(!"confirmar".equals(op)||r.partial)){
+    if(r.error){site.conflict=r.conflict;permit=null;again=0;deferred=null;if(!"estado".equals(op)&&(!"confirmar".equals(op)||r.partial)){
       clearGhost();review=null;preview=null;
      }if(r.partial){site.partial=true;site.canReview=false;}if("excTodo".equals(op)&&r.anchor!=null)site=r;if(r.digPending)site.digPending=true;pendingPhoto=null;note(r.message);return;}
     if("cargar".equals(op)){
@@ -250,6 +254,7 @@ abstract class Workshop extends Obra.Proxy {
      if(ReviewContext.keep(site,r,review,hasGhost()))r.footprint=site.footprint;
      else if(review!=null){clearGhost();preview=null;review=null;usage="";analysis="";}
     }else review=r.review;
+    String previousAnchor=site.anchor;
     if("a".equals(op)||"marcaA".equals(op)){dig.bottom=dig.roof=false;}
     site=r;
     if("estado".equals(op)&&deferred!=null){
@@ -271,6 +276,7 @@ abstract class Workshop extends Obra.Proxy {
      if(preview==null)analysis=r.message;
     }
     if(r.ghost!=null&&r.review!=null){
+     final BuildPermit grant="wallPlan".equals(op)?permit:null;permit=null;
      final String encoded=r.ghost,key=r.review;final Object currentSession=session;
      r.ghost=null;analysis=r.message;preview=null;
      rendering=key;phase="Preparando vista previa";
@@ -281,7 +287,8 @@ abstract class Workshop extends Obra.Proxy {
        clientThread(()->{
         if(key.equals(rendering)&&currentSession==session){
          rendering=null;
-         if(key.equals(review)){clearGhost();drawGhost(view);preview=png;checkDraft();}
+         if(key.equals(review)){clearGhost();drawGhost(view);preview=png;checkDraft();
+          if(grant!=null&&key.equals(review)&&grant.permits(this,site.footprint))send("confirmar");}
         }
        });
       }catch(Exception ex){clientThread(()->{
@@ -293,7 +300,12 @@ abstract class Workshop extends Obra.Proxy {
     }
     if("disenar".equals(op)){
      if(r.site==null||request==null){note("Falta la captura");return;}
-     Engine.State state=r.site;r.site=null;generate(state,request);request=null;return;
+     Engine.State state=r.site;r.site=null;
+     if(permit!=null){
+      if(!permit.wall&&Objects.equals(previousAnchor,permit.anchor)&&Objects.equals(state.token,r.anchor)&&permit.matches(this))permit.anchor=r.anchor;
+      else permit=null;
+     }
+     generate(state,request);request=null;return;
     }
     if("estado".equals(op)&&review!=null)return;
     if("estado".equals(op)&&r.ring!=null)r.message="Pared por tramos abierta";
@@ -306,6 +318,10 @@ abstract class Workshop extends Obra.Proxy {
     if("aire".equals(op)||"todo".equals(op))r.message="todo".equals(op)?"El terreno se puede cambiar":"El terreno no se toca";
     if("confirmar".equals(op)){clearGhost();preview=null;text="";clearText();}
     note(r.message);
+    if("proponer".equals(op)&&permit!=null){
+     BuildPermit grant=permit;permit=null;
+     if(review!=null&&!grant.wall&&grant.permits(this,r.changes))send("confirmar");
+    }
     // A button edits at once, since one click undoes it. In the hand, the hologram comes first.
     if("editar".equals(op)&&review!=null&&hold==null)send("confirmar");
     if("marcaA".equals(op)&&queuedB!=null&&axe)send("marcaB",null,queuedB);
@@ -327,9 +343,11 @@ abstract class Workshop extends Obra.Proxy {
   req.put("options",options());req.put("site",state);req.put("prompt",prompt);req.put("model",model);
   background(()->{
    try{
-    Result r=job.run(Engine.G.toJson(req),event->clientThread(()->{
+    java.util.function.Consumer<String> report=event->clientThread(()->{
      if(task==job&&!job.paused)phase=event;
-    }));
+    });
+    com.google.gson.JsonObject payload=Engine.G.toJsonTree(req).getAsJsonObject();
+    Result r=job.run(payload,report);
     Engine.Plan plan=r.code==0?Engine.G.fromJson(r.body,Engine.Plan.class):null;
     ObraTrace.bridge(r.code,plan!=null&&plan.localEdit,plan!=null&&plan.summary!=null&&plan.summary.startsWith("Respaldo · "),now()-since);
     clientThread(()->{
@@ -377,7 +395,7 @@ abstract class Workshop extends Obra.Proxy {
     });
    }catch(Exception ex){
     if(!job.paused)ObraTrace.failure("bridge",ex);
-    clientThread(()->{if(session==connection&&task==job){running=false;task=null;note(job.paused?"Pausado. Usá Retomar.":"Revisá Python y el puente local");}});
+    clientThread(()->{if(session==connection&&task==job){running=false;task=null;note(job.paused?"Pausado. Usá Retomar.":"Revisá la cuenta y el diseño solicitado");}});
    }
   });
  }

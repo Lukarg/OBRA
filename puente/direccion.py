@@ -39,7 +39,7 @@ SCHEMA=dict(type='object',properties=FIELDS,required=list(FIELDS),additionalProp
 SAFE={1,4,5,17,20,22,24,35,41,42,45,47,48,49,57,80,95,98,112,121,133,155,159,162,168,170,172,173,179,201,202,206,215,216,251}
 def valid(s):
     try:
-        if set(s)!=set(FIELDS):return False
+        if set(s)-{"art","seed","strokes"}!=set(FIELDS):return False
         if any(type(s[k])!=int or not lo<=s[k]<=hi for k,(lo,hi) in RANGES.items()):return False
         if any(s[k] not in v.split() for k,v in ENUMS.items()):return False
         def array(a,n):return isinstance(a,list) and len(a)<=n and all(type(m)==int for m in a)
@@ -89,6 +89,7 @@ MATERIAL={'ladrillos de piedra':'98:0','piedra labrada':'98:0','piedra lisa':'1:
 for i,c in enumerate('blanco naranja magenta celeste amarillo lima rosa gris gris_claro cian morado azul marron verde rojo negro'.split()):
     MATERIAL['hormigon '+c.replace('_',' ')]=f'251:{i}'
 def local_change(t,context,old):
+    if re.search(r"\b(gruas?|industrial|gotic\w*|japon\w*|hongos?|bosque|variacion|estilo|redisen\w*)\b",t):return
     if re.fullmatch(r'(?:retira|borra|quita|elimina|saca)(?:me)? (?:toda |todo )?(?:la |el )?(?:muralla|pared|muro|decoracion)(?: completa)?[.! ]*',t):
         if not old and not context.get('legacy'):raise ValueError('Sin muralla')
         return 'restore',old or preset('clasico',{}),-1
@@ -105,7 +106,7 @@ def local_change(t,context,old):
     if re.fullmatch(r'(?:pone |hace |usa )?(?:los )?(?:pilares|contrafuertes) (?:dobles|gemelos|estriados|lisos|escalonados)[.! ]*',t):
         style['rib']=next((name for word,name in [('estriados','fluted'),('lisos','solid'),('escalonados','taper')] if word in t),'twin')
         return 'compose',style,-1
-    if re.fullmatch(r'(?:agrega |pone |hace )?(?:mas|menos) (?:textura|desgaste|variacion)[.! ]*',t):
+    if re.fullmatch(r'(?:agrega |pone |hace )?(?:mas|menos) (?:textura|desgaste)[.! ]*',t):
         style['weather']=max(0,min(100,style['weather']+(-20 if 'menos' in t else 20)))
         return 'paint',style,-1
     top=context['top']

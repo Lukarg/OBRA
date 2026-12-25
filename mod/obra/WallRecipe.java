@@ -28,6 +28,9 @@ final class WallRecipe {
 }
 
 final class WallStyle {
+ String art="classic";
+ int seed;
+ int[][] strokes={};
  String[] colors={"251:7","1:5","1:4","98:0","155:0","168:2"};
  int span=19,period=4,depth=4,plinth=12,crown=9,gradient=85,weather=35;
  String arch="round",rib="taper",motif="diamond";
@@ -35,6 +38,10 @@ final class WallStyle {
  // [u0, u1, v0, v1, depth, role] in half-bay coordinates. Role 0..5.
  int[][] relief={{76,100,24,74,2,3},{10,42,86,90,3,4}};
  void checkStyle(){
+  check(Arrays.asList("classic","orbital","cathedral","pagoda","canvas").contains(art)&&strokes!=null&&strokes.length<=64,"Composición inválida");
+  for(int[] a:strokes)check(a!=null&&a.length==9&&a[0]>=1&&a[0]<=128&&a[1]>=0&&a[1]<a[0]
+    &&a[2]>=-100&&a[2]<=100&&a[4]>=-100&&a[4]<=100&&a[3]>=0&&a[3]<=100&&a[5]>=0&&a[5]<=100
+    &&a[6]>=1&&a[6]<=4&&a[7]>=0&&a[7]<6&&a[8]>=0&&a[8]<=50,"Trazo inválido");
   check(colors!=null&&colors.length==6,"Faltan funciones de color");
   for(String c:colors)check(c!=null&&c.matches("[0-9]{1,3}:[0-9]{1,2}")&&WallBlocks.cube(WallBlocks.code(c)),"Material no apto para muro");
   check(span>=7&&span<=48&&period>=2&&period<=12&&depth>=1&&depth<=4,"Medidas de módulo inválidas");

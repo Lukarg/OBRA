@@ -5,7 +5,7 @@ source herramientas/env.sh
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # Compile the real panel logic against a headless GUI adapter.
-for f in Theme Widgets Hud Panel; do
+for f in Theme Widgets Hud Panel Studio; do
  sed '/^import net\.minecraft/d;/^import org.lwjgl/d;s/net.minecraft.client.renderer.GlStateManager/GlStateManager/g' mod/obra/$f.java >"$tmp/$f.java"
 done
 # The real font, so widths and captures match the game.
@@ -18,7 +18,7 @@ import java.awt.Color;
 class ResourceLocation {}
 class DynamicTexture{DynamicTexture(BufferedImage b){}}
 class Mouse{static int delta;static int getEventDWheel(){return delta;}}
-class Keyboard{static void enableRepeatEvents(boolean b){}}
+class Keyboard{static final int KEY_K=37;static boolean isKeyDown(int code){return false;}static void enableRepeatEvents(boolean b){}}
 class GlStateManager{static void func_179131_c(int a,int b,int c,int d){}}
 class ScaledResolution{ScaledResolution(MC m){} int func_78326_a(){return Gui.width;}int func_78328_b(){return 240;}}
 class Gui{
@@ -68,7 +68,7 @@ class MC{
  ResourceLocation func_110578_a(String s,DynamicTexture t){return new ResourceLocation();}
  void func_152344_a(Runnable r){r.run();}
 }
-class GuiScreen{
+class GuiScreen{static boolean func_146271_m(){return false;}
  public void func_146274_d(){}
  int field_146294_l,field_146295_m=240;
  MC field_146297_k=new MC();FontRenderer field_146289_q=new FontRenderer();
@@ -86,7 +86,13 @@ class GuiTextField{
 }
 class Photo{BufferedImage preview;String png;static Photo paste(){return null;}}
 class Icons{static String draw(Palette.Entry e,int x,int y){Gui.func_73734_a(x+1,y+1,x+15,y+15,0xff000000|e.rgb);return e.key;}}
-class Client{final Tools tools=new Tools();Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
+class StudioCanvas{int count;double yaw;void release(){}void model(Client c,int x,int y){}static void wheel(int x,int y,int active){}}
+class BuildPermit{BuildPermit(Client c,String text){} static int[] box(Wire.Data d,boolean wall){return new int[]{0,6,0,64,90,64};}}
+class Client{
+ boolean hidePanels,wallRequest,wantScreen;String pending;BuildPermit permit;
+ void ask(String s){last=s;}
+ Client recent=this;boolean func_151470_d(){return true;}int func_151463_i(){return 47;}
+ final Tools tools=new Tools();Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
  MC mc=new MC();Wire.Data site=new Wire.Data();HudPosition hud=new HudPosition();
  long now(){return 1;}boolean busy(){return false;}boolean editing(){return false;}
  Hold hold;String order="";void take(Hold h){hold=h;}int[] target(){return new int[]{4,64,4};}List<String> shelf(){return Arrays.asList("Casa del lago.schematic","torre vieja muy larga con un nombre que no entra.litematic","c.schematic","d.schematic","e.schematic");}void place(String f){last=f;}void camera(){last="camara";}float yaw(){return 0;}int[] feet(){return new int[]{0,64,0};}String seen(){return "98:0";}
@@ -125,7 +131,12 @@ class PanelTest{
   FontRenderer.font=javax.imageio.ImageIO.read(new java.io.File(args[0]));
   for(int width:new int[]{320,480,854}){
    Gui.width=width;Client c=new Client();c.site=new Wire.Data();Panel p=new Panel(c);p.field_146294_l=width;p.func_73866_w_();
-   draw(p,"vacio");
+   Studio studio=new Studio(c,Studio.DOCK);studio.field_146294_l=width;studio.func_73866_w_();
+   draw(studio,"estudio");studio.func_73869_a('a',30);check(c.text.equals("a"));
+   studio.mode=Studio.SEARCH;draw(studio,"buscar");studio.mode=Studio.WHEEL;draw(studio,"radial");
+   studio.mode=Studio.AUTHORIZE;draw(studio,"permiso");click(studio,"Volver");
+   check(studio.mode==Studio.DOCK);
+   c.text="";draw(p,"vacio");
    c.site.anchor="test";c.site.a=new int[]{-1204,64,-1388};c.site.area=new int[]{-16,0,-16,16,37,16};c.site.mode="aire";
    c.account.connected=true;c.account.models=new String[]{"gpt-5.5-codex","gpt-5.5-mini","opus","sonnet","haiku"};c.account.shortText="Plan activo";
    c.account.bars=new Client.Bar[]{new Client.Bar(),new Client.Bar()};c.account.bars[0].label="5 h";c.account.bars[0].value=72;c.account.bars[1].label="Semana";c.account.bars[1].value=11;

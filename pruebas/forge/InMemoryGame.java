@@ -363,9 +363,18 @@ final class InMemoryGame extends Obra.Proxy {
    compare(expected,nbt,"Falló deshacer casa: "+app.info);
   }
   System.out.println("PASS casa, rotación de 90 grados y dos deshacer sobre el mismo suelo");
+  String prompt="casa de prueba 2";
+  BuildPermit grant=new BuildPermit(app,prompt);
+  app.ask(prompt);app.permit=grant;app.settle();
+  check(app.permit==null&&app.site.count>0&&!Arrays.equals(initial,snapshot()),"Autorización no aplicada "+app.info);
+  app.send("deshacer");app.settle();compare(initial,nbt,"Fallo automático");
+  app.ask(prompt);app.settle();
+  check(Arrays.equals(initial,snapshot())&&app.review!=null,"Se reutilizó un permiso");
+  app.click(0,48,64,48);
+  System.out.println("PASS permiso por pedido sin reuso y deshacer automático");
   beds(app,initial,nbt);
   editor(app,nbt);
   twoPlayers(initial,nbt);
-  System.out.println("PASS Taller + Forge · "+received+" paquetes · A/B, chat en frío, Python, vista, reconexión, tres revisiones, agua, cofre y tres deshacer");
+  System.out.println("PASS Taller + Forge · "+received+" paquetes · A/B, chat en frío, Java, vista, reconexión, tres revisiones, agua, cofre y tres deshacer");
  }
 }

@@ -30,6 +30,9 @@ final class Selection {
     outline(s.area,0x53ebc4,alpha,true);
     GL11.glLineWidth(2.5f);
     outline(s.footprint,0xffbd58,alpha,false);
+    if(s.conflict!=null&&s.conflict.length==3){
+     GL11.glLineWidth(4);outline(Bounds.block(s.conflict),0xff2424,alpha,false);
+    }
     outline(Bounds.block(s.a),0x45baff,alpha,false);
     outline(Bounds.block(s.b),0xff65b0,alpha,false);
    }

@@ -282,7 +282,7 @@ public final class Client extends Workshop {
   rememberLook();
   enabled=true;
   mc.func_147108_a(new Studio(this,mode));
-  if(!busy())send("estado");
+  if(mode!=Studio.WHEEL&&!busy())send("estado");
   if(now()-lastProfile>30000)profile(false);
  }
  @SubscribeEvent public void tick(TickEvent.ClientTickEvent e){
@@ -292,7 +292,7 @@ public final class Client extends Workshop {
   if(session!=current||mc.field_71439_g!=null&&mc.field_71439_g.field_71093_bK!=dimension){
    if(mc.field_71439_g!=null)dimension=mc.field_71439_g.field_71093_bK;
    if(session!=current)axe=false;queuedB=null;p1=p2=seenA=seenB=null;again=0;brush=null;
-   showDig=false;dig=new DigSpec();
+   permit=null;showDig=false;dig=new DigSpec();
    if(task!=null)task.pause();task=null;resuming=false;
    clearGhost();hold=null;draft=null;rendering=null;deferred=null;wallRequest=false;wallBrief=null;look=null;usage="";session=current;preview=null;download=new Wire.Download();site=new Wire.Data();pending=null;running=false;enabled=false;review=null;
    request=null;pendingPhoto=null;wantScreen=false;text="";phase="";visible=0;info="Buscando selección";
@@ -323,7 +323,7 @@ public final class Client extends Workshop {
   while(undo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canUndo&&enabled)send("deshacer");
   while(redo.func_151468_f())if(mc.field_71462_r==null&&!busy()&&site.canRedo&&enabled)send("rehacer");
   if(wantScreen&&now()>expiry){wantScreen=false;note("Vista no disponible. Activá la interfaz o desactivá Visión.");}
-  if(pending!=null&&now()>expiry){pending=null;deferred=null;pendingPhoto=null;running=false;note("Sin respuesta. Revisá Obra 2.0 en el servidor.");}
+  if(pending!=null&&now()>expiry){permit=null;pending=null;deferred=null;pendingPhoto=null;running=false;note("Sin respuesta. Revisá Obra 2.0 en el servidor.");}
   if(enabled&&(pinned||mc.field_71462_r instanceof Panel||running)&&now()-lastProfile>90000)profile(false);
  }
  @SubscribeEvent public void selection(RenderWorldLastEvent e){
@@ -376,27 +376,12 @@ public final class Client extends Workshop {
    send(wallRequest?"wallScan":"disenar");
   }catch(Exception ex){note("No se pudo capturar la vista");}
  }
- static Result local(String script,String input,int timeout,String... args)throws Exception{
-  List<String> cmd=new ArrayList<>(Arrays.asList("python3",ROOT.resolve(script).toString()));
-  Collections.addAll(cmd,args);
-  Path tmp=Files.createTempFile("obra-local",".json");
-  try{
-   Process p=new ProcessBuilder(cmd).redirectOutput(tmp.toFile()).start();
-   try(OutputStream out=p.getOutputStream()){out.write(input.getBytes("UTF-8"));}
-   if(!p.waitFor(timeout,TimeUnit.SECONDS)){p.destroyForcibly();throw new IOException();}
-   Result r=new Result();r.code=p.exitValue();
-   if(Files.size(tmp)>5000000)throw new IOException();
-   r.body=new String(Files.readAllBytes(tmp),"UTF-8");return r;
-  }finally{Files.deleteIfExists(tmp);}
- }
  void profile(boolean login){
   if(loading)return;
   loading=true;lastProfile=now();
   background(()->{
    try{
-    Result r=login?local("cupo.py","",225,"--login","--profile"):local("cupo.py","",35,"--profile");
-    Profile next=Engine.G.fromJson(r.body,Profile.class);
-    if(r.code!=0||next==null)throw new IOException();
+    Profile next=Engine.G.fromJson(Providers.profile(login),Profile.class);
     mc.func_152344_a((Runnable)()->{account=next;loading=false;lastProfile=now();});
    }catch(Exception ex){
     mc.func_152344_a((Runnable)()->{

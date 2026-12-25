@@ -4,10 +4,12 @@ package obra;
 final class WallFacade {
  static final int SKIRT=0,STONE=1,LIGHT=2,RIB=3,TRIM=4,ACCENT=5;
  final WallStyle style;
+ final Composition composition;
  final double u,w,edge;
  final int h,base,crown;
  final boolean major,feature;
  WallFacade(WallStyle s,WallLayout layout,int j,int height){
+  composition=s.art.equals("classic")?null:new Composition(s,layout.module[j],layout.u[j],height,layout.corner[j]);
   style=s;u=Math.abs(layout.u[j]);w=layout.width[j];h=height;
   edge=(1-u)*w*.5;
   int pier=layout.module[j]-(layout.u[j]<0?1:0);
@@ -28,6 +30,7 @@ final class WallFacade {
  }
  // Pack the local depth (including the shell) and material role for each course.
  int row(int y){
+  if(composition!=null)return composition.row(y);
   WallStyle s=style;
   int d=1,r=STONE;
   double f=y*100./Math.max(1,h-1);

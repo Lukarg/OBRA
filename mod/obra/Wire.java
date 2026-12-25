@@ -19,7 +19,7 @@ public abstract class Wire implements IMessage {
   int digTiles,digMobs,digRock,digChanges;
   boolean digPending,canDigUndo;
   String id,op,review,message,mode;
-  int[] a,b,area,footprint,ring;int height;
+  int[] a,b,area,footprint,ring,conflict,changes;int height;
   boolean[] built;boolean error,canReview,progress,paused;
   /** The client can draw a Diff in the world. */
   boolean shape,canUndo,canRedo;

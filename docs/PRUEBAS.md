@@ -1,5 +1,7 @@
 # Evidencia de pruebas de OBRA 2.0
 
+Para 3.0.0-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+
 El 24/12/2026 pasaron todos los grupos con el JAR 2.10.0. Ejecutá `bash verificar.sh` en la raíz. El script usa un HOME temporal, perfiles de prueba y el motor de la versión de Prism. No llama a un proveedor real. Los casos con una captura privada se omiten en el paquete público porque esa captura no se redistribuye.
 
 | Caso | Qué se verificó |

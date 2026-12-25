@@ -1,5 +1,7 @@
 # Estado de OBRA 2.10.0
 
+Para 3.0.0-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+
 Versión de prueba independiente de Obra 0.12.1. La guía actual es [README.md](../README.md). HISTORICO-0.12.1.md sólo documenta el comportamiento anterior.
 
 El 24 de diciembre de 2026 pasaron todos los grupos de `verificar.sh` en la instalación local. Los escenarios en proceso cargaron Forge 14.23.5.2859, el JAR de producción, el controlador del Taller y el puente. La [galería](galeria.html#ensayos) reproduce las hojas que vio el controlador. Incluye el círculo de radio 150, el cuadrado de 512, la cota de agua y el Nether. Ver [casos, límites y método de prueba](PRUEBAS.md).

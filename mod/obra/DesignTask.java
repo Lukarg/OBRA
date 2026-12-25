@@ -1,41 +1,61 @@
 package obra;
-import java.io.*;
-import java.nio.file.*;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 
-/** One cancellable local CLI job. Only the Python bridge sets stage deadlines. */
+import com.google.gson.JsonObject;
+import java.util.*;
+import java.util.function.Consumer;
+import static obra.Engine.*;
+
+/** A request owns one CLI process. Local edits never start a provider. */
 final class DesignTask {
- private volatile Process process;
+ volatile Process process;
  volatile boolean paused;
  void pause(){
   paused=true;
   Process p=process;
   if(p!=null)p.destroy();
  }
- Workshop.Result run(String json,Consumer<String> report)throws Exception{
-  Path tmp=Files.createTempFile("obra-job",".json");
-  try{
-   ProcessBuilder b=new ProcessBuilder("python3",Workshop.ROOT.resolve("pedir.py").toString());
-   b.environment().put("OBRA_STATUS","1");
-   process=b.redirectOutput(tmp.toFile()).start();
-   if(paused){process.destroy();throw new InterruptedException();}
-   try(OutputStream out=process.getOutputStream()){out.write(json.getBytes("UTF-8"));}
-   try(BufferedReader events=new BufferedReader(new InputStreamReader(process.getErrorStream(),"UTF-8"))){
-    String line;
-    while((line=events.readLine())!=null){
-     if(line.startsWith("OBRA ")&&line.length()<110)report.accept(line.substring(5));
-    }
-   }
-   Workshop.Result r=new Workshop.Result();r.code=process.waitFor();
-   if(Files.size(tmp)>20000000)throw new IOException();
-   r.body=new String(Files.readAllBytes(tmp),"UTF-8");return r;
-  }finally{
-   if(process!=null&&process.isAlive()){
-    process.destroy();
-    if(!process.waitFor(5,TimeUnit.SECONDS))process.destroyForcibly();
-   }
-   Files.deleteIfExists(tmp);
+ Workshop.Result run(JsonObject request,Consumer<String> report)throws Exception{
+  if(!request.has("wall")&&!request.has("photo")){
+   Workshop.Result result=local(request);
+   if(result!=null)return result;
   }
+  return StudioAgent.run(this,request,report);
+ }
+ Workshop.Result local(JsonObject request)throws Exception{
+  String text=WallStudio.plain(request.get("prompt").getAsString());
+  boolean house=text.matches("casa de prueba [123]");
+  boolean rotate=text.matches("(gira(lo|la)?|rota(lo|la)?) (90|180|270)( grados)?[.!]?");
+  if(!house&&!rotate)return null;
+  State s=G.fromJson(request.get("site"),State.class);
+  ModelDraft m=new ModelDraft(s,request.getAsJsonObject("options"));
+  if(house){
+   int variation=text.charAt(text.length()-1)-'1',w=8+variation*2;
+   String wood=variation==0?"5:1":variation==1?"5:5":"5:2";
+   List<String> ops=new ArrayList<>();
+   ops.add("caja suelo 98:0 0 1 0 "+w+" 1 8");
+   ops.add("shell casa "+wood+" 0 2 0 "+w+" 6 8");
+   for(int i:new int[]{0,w})for(int j:new int[]{0,8})ops.add("caja pilar 17:1 "+i+" 2 "+j+" "+i+" 6 "+j);
+   ops.add("caja entrada - 3 2 0 4 4 0");
+   ops.add("caja ventana 20:0 1 3 0 2 4 0");
+   ops.add("caja ventana 20:0 5 3 0 7 4 0");
+   ops.add("roof techo 5:5 -1 7 -1 "+(w+1)+" 14 9");
+   ops.add("caja chimenea 45:0 2 7 6 2 13 6");
+   m.batch(G.toJsonTree(ops).getAsJsonArray());
+  }else{
+   int turns=text.contains("270")?3:text.contains("180")?2:1;
+   Plan p=new Plan();p.token=s.token;p.blocks=new TreeMap<>();
+   for(Map.Entry<String,String> e:s.design.entrySet()){
+    int[] at=pos(e.getKey());String v=e.getValue();
+    for(int i=0;i<turns;i++){
+     int x=at[0];at[0]=s.a[0]-(at[2]-s.a[2]);at[2]=s.a[2]+x-s.a[0];v=Editor.transform(v,'r');
+    }
+    String k=key(at[0],at[1],at[2]);p.blocks.put(k,v);
+    if(s.parts.containsKey(e.getKey()))p.parts.put(k,s.parts.get(e.getKey()));
+   }
+   m.draft=p;
+  }
+  m.validate();
+  m.draft.preview=Photo.encode(m.preview()).png;m.draft.localEdit=true;m.draft.usage="Local · 0 tokens";
+  Workshop.Result out=new Workshop.Result();out.body=G.toJson(m.draft);return out;
  }
 }

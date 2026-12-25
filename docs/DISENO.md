@@ -1,5 +1,7 @@
 # Cómo se diseña una muralla
 
+Para 3.0.0-dev consultá [Estudio](ESTUDIO.md). Las instrucciones de Taller corresponden al flujo anterior.
+
 ## Qué se tomó como referencia
 
 [Sightbuild](https://github.com/Milopadma/sightbuild) documenta una captura con la mira, datos del entorno, una descripción arquitectónica compacta y una previsualización en el mundo. El README consultado fija un presupuesto de 16 a 4.096 bloques en esa versión. La afirmación de que ese proyecto concreto genera millones de bloques no quedó acreditada. Obra resuelve la escala con un compilador propio en Java 8. No depende de Fabric ni ejecuta código generado.

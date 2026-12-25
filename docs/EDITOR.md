@@ -1,5 +1,7 @@
 # Plan: editor tipo Axiom con IA para 1.12.2
 
+Estado de la rama experimental en [Estudio](ESTUDIO.md). El resto de este documento conserva la planificación original.
+
 Un editor dentro del juego donde se construye a mano con herramientas y se le pide a la IA que haga o cambie una parte. Las dos cosas trabajan sobre la misma obra, con la misma vista previa y el mismo deshacer.
 
 ## Límite legal

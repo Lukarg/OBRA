@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="2.10.1";
+ public static final String VERSION="3.0.0-dev";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -73,6 +73,19 @@ public class Obra {
   return !mods.containsKey("obra")||VERSION.equals(mods.get("obra"));
  }
  static Active active;
+ // A natural-looking block may have been placed by a player. Remember
+ // explicit interactions separately from random ticks for this world session.
+ static final Map<net.minecraft.world.World,Set<BlockPos>> placed=new WeakHashMap<>();
+ @SubscribeEvent public void place(net.minecraftforge.event.world.BlockEvent.EntityPlaceEvent event){
+  if(event.getWorld() instanceof net.minecraft.world.WorldServer){
+   placed.computeIfAbsent(event.getWorld(),k->new HashSet<>()).add(event.getPos());
+  }
+ }
+ @SubscribeEvent public void breakBlock(net.minecraftforge.event.world.BlockEvent.BreakEvent event){
+  if(event.getWorld() instanceof net.minecraft.world.WorldServer){
+   placed.computeIfAbsent(event.getWorld(),k->new HashSet<>()).add(event.getPos());
+  }
+ }
  @Mod.EventHandler public void stop(FMLServerStoppedEvent e){if(active!=null&&active.wall!=null)active.wall.stop();active=null;WallJob.recent.clear();}
  @SubscribeEvent public void tick(TickEvent.ServerTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;WallJob.expire();if(active==null)return;
@@ -166,7 +179,10 @@ public class Obra {
    }
   }catch(Exception ex){
    ObraTrace.failure("tick",ex);
-   if(job.wall!=null)job.wall.stop();
+   if(job.wall!=null){
+    if(job.wall.batch!=null)r.conflict=job.wall.batch.conflict;
+    job.wall.stop();
+   }
    active=null;r.error=true;r.message=error(ex);
    if(job.sweep!=null){
     job.sweep.release();fill(r,job.engine);
@@ -329,6 +345,10 @@ public class Obra {
     Path project=turn==0?root:root.resolve("obra-jugadores").resolve(who);
     Path exchange=Paths.get(c.getProperty("box","obra-box")).resolve(secondary?"nether":"");
     Engine engine=new Engine(new Engine.Grid(){
+     public boolean placed(int x,int y,int z){
+      Set<BlockPos> positions=Obra.placed.get(w);
+      return positions!=null&&positions.contains(new BlockPos(x,y,z));
+     }
      boolean extended;
      final WallScan encoder=new WallScan();
      public void column(int x,int z,int low,int high,int[] values){
@@ -527,6 +547,9 @@ public class Obra {
      if(op.equals("ver")){
       Engine.Tx tx=Engine.load(engine.dir.resolve("review"),Engine.Tx.class);
       r.review=tx.review;r.footprint=Bounds.of(tx.after.design.keySet());
+      Set<String> changes=Engine.keys(tx.before,tx.after);
+      changes.removeIf(k->Objects.equals(Engine.value(tx.before,k),Engine.value(tx.after,k)));
+      r.changes=Bounds.of(changes);
       if(q.shape)r.ghost=Diff.encode(tx.before,tx.after);
      }
     }

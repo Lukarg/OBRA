@@ -54,6 +54,7 @@ final class WallPalette {
   return f;
  }
  final int[] roles=new int[6],ramp=new int[65],caps=new int[6];
+ final int[] shadow=new int[6];
  final WallStyle style;
  final int scale;
  static int family(int v){
@@ -87,6 +88,13 @@ final class WallPalette {
   double[] from=LAB.get(roles[0]),middle=LAB.get(roles[1]),to=LAB.get(roles[2]);
   if(s.gradient!=0&&from[0]>to[0]){double[] tmp=from;from=to;to=tmp;}
   if(middle[0]<from[0]||middle[0]>to[0])middle=mix(from,to,.5);
+  for(int i=0;i<6;i++){
+   shadow[i]=roles[i];
+   if(!s.art.equals("classic")){
+    double[] goal=LAB.get(roles[i]).clone();goal[0]=Math.max(0,goal[0]-.065);
+    shadow[i]=nearest(goal,pool);
+   }
+  }
   for(int i=0;i<65;i++){
    double x=i/64.;
    double[] goal=x<.5?mix(from,middle,x*2):mix(middle,to,x*2-1);
@@ -95,7 +103,10 @@ final class WallPalette {
  }
  int sample(int x,int y,int z,double vertical,int role,int depth,boolean cap){
   if(cap)return caps[role];
-  if(role!=1)return roles[role];
+  if(role!=1){
+   if(scale!=0&&shadow[role]!=roles[role]&&noise(x+style.seed,y,z,scale*5)<style.weather*.008+.10*(1-vertical))return shadow[role];
+   return roles[role];
+  }
   double g=style.gradient/100.0;
   double f=.5+(vertical-.5)*g;
   if(scale!=0){

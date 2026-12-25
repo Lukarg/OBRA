@@ -15,6 +15,7 @@ final class WallBatch {
  final boolean recovery;
  final int limit;
  boolean paused;
+ int[] conflict;
  int phase,cursor,attempted,chunk=-1,budget=512;
  WallBatch(Engine engine,WallArchive record,Frame f,boolean rollback){
   e=engine;data=record;a=data.a;journal=f;recovery=rollback;
@@ -49,7 +50,7 @@ final class WallBatch {
    if(sector!=chunk){e.g.release();chunk=sector;}
    int actual=e.g.packed(x,y,z),old=from(j),target=to(j);
    if(phase==0&&!recovery&&!journal.undo&&actual!=old&&data.canRefresh(j,actual)){
-    boolean safe=true;
+    boolean safe=!e.g.placed(x,y,z);
     for(int d=0;d<4;d++){
      int q=a.near(index,d);
      if(q<0){safe=false;break;}
@@ -60,9 +61,11 @@ final class WallBatch {
      data.refresh(j,actual);data.dirty=true;old=actual;
     }
    }
-   if(phase==2?actual!=target:actual!=old&&(!recovery||actual!=target))
+   if(phase==2?actual!=target:actual!=old&&(!recovery||actual!=target)){
+    conflict=new int[]{x,y,z};
     throw new IllegalArgumentException("Cambio en "+x+" "+y+" "+z+" · "+status()+" · "+
      WallBlocks.state(phase==2?target:old)+" → "+(actual<0?"protegido o sin leer":WallBlocks.state(actual)));
+   }
    if(phase==1&&actual!=target){
     check(target>=0&&target<=4095&&target>>4!=7,"Bloque no restaurable");
     if(!recovery)attempted=cursor+1;

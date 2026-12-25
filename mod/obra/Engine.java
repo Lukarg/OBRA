@@ -6,6 +6,7 @@ import com.google.gson.*;
 
 public class Engine {
  public interface Grid {
+  default boolean placed(int x,int y,int z){return false;}
   default void extend(){}
   default void release(){}
   default int packed(int x,int y,int z){return WallBlocks.code(read(x,y,z));}

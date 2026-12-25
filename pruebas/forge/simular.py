@@ -14,12 +14,26 @@ elif sys.argv[1]=='exec':
     assert '--json' in sys.argv and 'read-only' in sys.argv and '--ephemeral' in sys.argv
     prompt=sys.stdin.read()
     assert len(prompt)<4500 and all(x not in prompt for x in ('"ticket"','"token"','"blocks"','"anchor"','"uuid"'))
-    data=json.loads(prompt[prompt.rindex('{"pedido"'):])
-    assert data['medidas']['bottom']==6 and data['medidas']['top']==63
-    assert 'industrial' in data['pedido']
-    style=data['referencia']
-    style['span']=23
-    Path(sys.argv[sys.argv.index('-o')+1]).write_text(json.dumps(style))
+    import subprocess
+    def option(name):
+        return json.loads(next(v.split('=',1)[1] for v in sys.argv if v.startswith('mcp_servers.obra.'+name+'=')))
+    with subprocess.Popen([option('command')]+option('args'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as mcp:
+        def call(method,params):
+            print(json.dumps(dict(jsonrpc='2.0',id=1,method=method,params=params)),file=mcp.stdin,flush=True)
+            r=json.loads(mcp.stdout.readline())['result']
+            assert not r.get('isError'),r
+            return r
+        call('initialize',dict(protocolVersion='2025-11-25'))
+        def tool(name,**args):
+            return call('tools/call',dict(name=name,arguments=args))['content'][0]
+        data=json.loads(tool('inspect')['text'])
+        assert data['bottom']==6 and data['top']==63 and len(data['sectors'])==32
+        assert 'industrial' in prompt
+        tool('compose',art='orbital',span=23)
+        tool('extrude',rows=[[3,1,-80,17,80,17,3,4,0]])
+        assert tool('preview')['type']=='image'
+        tool('stage')
+        mcp.stdin.close()
     with (Path.home()/'calls').open('x') as f:f.write(str(len(prompt)))
     print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=620,output_tokens=120))))
 else:sys.exit(7)

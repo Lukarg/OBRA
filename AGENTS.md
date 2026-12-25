@@ -1,23 +1,23 @@
 # OBRA · guía para agentes
 
-Mod cliente y servidor para **Minecraft Java 1.12.2 / Forge 14.23.5.2859 / Java 8**. El jugador pide una construcción en castellano desde el panel (tecla **O**), un modelo la diseña, se ve un holograma y recién al confirmar se escribe en el mundo.
+Mod cliente y servidor para **Minecraft Java 1.12.2 / Forge 14.23.5.2859 / Java 8**. El jugador pide una construcción en castellano desde el panel (tecla **O**), un modelo la diseña, se revisa el holograma y se confirma o se autoriza Auto para ese pedido.
 
 Este archivo lo leen Codex (`AGENTS.md`) y Claude Code (`CLAUDE.md` lo importa). Editá sólo este. Lo pendiente está en [TASK.md](TASK.md): leelo al empezar y actualizalo al terminar. Lo que ya se decidió y por qué está en [MEMORY.md](MEMORY.md).
 
 ## Cómo viaja un pedido
 
 ```
-Panel/Client (Java, cliente) → pedir.py (Python, PC del jugador) → codex o claude (CLI)
+Studio/Workshop → DesignTask → StudioAgent → CLI de la cuenta ↔ StudioMcp (Java, stdio)
         ↓ canal Forge "obra20"
 Obra.java (servidor) → valida, guarda la revisión → holograma → Confirmar → escribe por ticks
 ```
 
-El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que se validan en Python y otra vez en Java.
+El agente entrega datos validados por Java. Ver [Estudio](docs/ESTUDIO.md) para el flujo actual.
 
 | Carpeta | Qué hay |
 |---|---|
 | `mod/obra/` | El mod en Java |
-| `puente/` | Python que corre en la PC del jugador y habla con la IA |
+| `puente/` | Generadores históricos para pruebas y colores.tsv para compilar |
 | `pruebas/` | `java/`, `python/`, `forge/` y los scripts que las corren |
 | `herramientas/` | Compilación, instalación del puente, paquete y galería |
 | `docs/` | Diseño, pruebas, estado, investigación |
@@ -27,18 +27,17 @@ El modelo **nunca** escribe en el mundo ni ejecuta código. Devuelve datos que s
 | Entrada del mod, permisos, ticks | `Obra.java` |
 | Interfaz | `Panel.java` (pantallas), `Widgets.java` (controles), `Theme.java` (colores e iconos), `Hud.java` |
 | Cliente | `Client.java` (teclas, eventos), `Workshop.java` (lógica sin gráficos), `Wire.java` (red) |
-| Casas y conjuntos (hasta 131.072 bloques) | `Engine.java`, `arquitectura.py`, `etapas.py`, `proyecto.py`, `croquis.py` (camino rápido), `volumen.py` (edificios), `interior.py` (escaleras y muebles), `relieve.py`, `texturas.py`, `materiales.py` |
-| Cajas a edificios | `cajas.py`: encuentra las cajas entre A y B y escribe órdenes `volumen`, sin IA |
+| Casas y conjuntos | Engine.java, ModelDraft.java |
 | Edición a mano | `Editor.java` (órdenes sobre piezas), `Brush.java` (terreno y su diario), `Hold.java` (herramienta en mano), `Tools.java` (lo elegido), `Diff.java` y `Ghost.java` (holograma), `Schematic.java` (archivos), `Camera.java` (cámara libre), `Commands.java` y `Region.java` (comandos `//`) |
-| Murallas de perímetro (hasta 5 millones) | `Wall*.java`, `direccion.py`, `criterios/` |
+| Murallas de perímetro | Wall*.java y Composition.java |
 | Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
-| Proveedores de IA | `pedir.py` y `direccion.py` (Codex), `claude.py` (Claude), `cupo.py` (cuenta), `consumo.py` (uso) |
+| Proveedores de IA | Providers.java, StudioAgent.java, StudioMcp.java |
 
 Más detalle: [README](README.md), [diseño](docs/DISENO.md), [pruebas](docs/PRUEBAS.md), [investigación](docs/investigacion). `docs/HISTORICO-0.12.1.md` describe la versión anterior.
 
 ## Compilar y probar
 
-Hacen falta Linux, un JDK entre 17 y 21 en el `PATH`, Python 3 con Pillow, `unzip`, `xz` y una instancia de Prism 1.12.2 con ese Forge ya abierta una vez (de ahí salen las bibliotecas).
+Hacen falta Linux, un JDK entre 17 y 21 en el `PATH`, jq, Python 3 con Pillow para pruebas, `unzip`, `xz` y una instancia de Prism 1.12.2 con ese Forge ya abierta una vez (de ahí salen las bibliotecas).
 
 ```bash
 bash build.sh        # genera Obra.jar
@@ -68,7 +67,7 @@ Si tocás el pedido, el esquema o la foto, mantené los dos caminos funcionando.
 - El mundo se lee y escribe **sólo en el hilo del servidor**, por tandas dentro del tick. Los hilos aparte trabajan con copias.
 - No aflojes validaciones: jugador autorizado, creativo, zona, dimensión, bloques protegidos (cofres, redstone, bedrock) y comparación antes de escribir.
 - Todo lo del Taller y las murallas tiene que poder deshacerse. Vaciar es la única excepción.
-- Las IA se usan con la suscripción. `consumo.py` saca las claves de API del entorno a propósito.
+- Las IA se usan con la suscripción. `Providers.java` saca las claves de API del entorno a propósito.
 - Los registros guardan sólo números: nunca pedidos, fotos, nombres ni rutas.
 - Lo que esté en `puente/` se instala solo. No hay listas que mantener.
 - La versión está en `mod/obra/Obra.java` e `iniciar-obra.py`. Cliente y servidor necesitan el mismo JAR.

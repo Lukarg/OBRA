@@ -291,7 +291,7 @@ class Panel extends Widgets {
   if(focus&&c.now()/500%2==0)rect(tx+wide(s.substring(lines.get(row)[0],at)),ty+(row-first)*11-1,1,10,ACCENT);
   if(s.isEmpty()){
    label(photo==null?"¿Qué querés construir?":"Contá qué tomar de la foto (opcional)",left+9,top+5,textWidth()-4,SOFT);
-   if(photo==null)label("Ej.: casa medieval de dos pisos con torre",left+9,top+17,textWidth()-4,FAINT);
+   if(photo==null)label(textWidth()<235?"Ej. una torre medieval":"Ej. casa medieval de dos pisos con torre",left+9,top+17,textWidth()-4,FAINT);
   }
   if(photo!=null)photo(left+inner-52,top+4,46,height-8);
   Hit h=area(hits,"Pedido",left,top,inner,height,()->{

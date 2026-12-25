@@ -32,7 +32,6 @@ cp "$guion" "$juego/guion.txt"
 # MODS=carpeta suma los mods de una instancia, copiados, para ver que convivan.
 [[ -n "${MODS:-}" ]] && cp "$MODS"/*.jar "$juego/mods/" && jar --update --file "$juego/mods/Obra.jar" -C "$juego/clases" .
 printf '%s\n' pauseOnLostFocus:false guiScale:2 "renderDistance:${VISTA:-6}" maxFps:60 lang:es_AR soundCategory_master:0.0 tutorialStep:none >"$juego/options.txt"
-bash herramientas/instalar-puente.sh "$juego/casa/.local/share/obra2" >/dev/null
 cd "$juego"
 timeout "${LIMITE:-120}" gamescope --backend headless -W 1280 -H 720 -w 1280 -h 720 -- \
  "$J" -Xmx1500m -Djava.library.path="$nat" -Duser.home="$juego/casa" -Dsemilla="${SEMILLA:-42}" \

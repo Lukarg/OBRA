@@ -19,11 +19,13 @@ import org.lwjgl.opengl.*;
 final class Ghost implements IBlockAccess {
  static final int[][] SIDE={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
  final World world;
+ final int[][] cells;
  final Map<BlockPos,IBlockState> next=new HashMap<>();
  final List<List<BlockPos>> sections;
  final int[] lists;
  final int[] box={Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MAX_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE,Integer.MIN_VALUE};
  Ghost(World w,int[][] cells){
+  this.cells=cells;
   world=w;Map<Long,List<BlockPos>> group=new LinkedHashMap<>();
   for(int[] c:cells){
    BlockPos p=new BlockPos(c[0],c[1],c[2]);
