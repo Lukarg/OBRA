@@ -13,7 +13,8 @@ final class WallDesign {
  final WallRecipe request;
  WallLayout layout;
  WallMemory next;
- int changed,added,removed,replaced,blocked,exterior,protectedColumns,upper,focus,modules;
+ int changed,added,removed,replaced,blocked,exterior,protectedColumns,upper,focus,modules,floor=-1;
+ static boolean wall(int v){return owner(v)>0&&owner(v)<InteriorPlan.FLOOR;}
  final int[] bounds={Integer.MAX_VALUE,256,Integer.MAX_VALUE,Integer.MIN_VALUE,-1,Integer.MIN_VALUE};
  final Set<Integer> states=new HashSet<>();
  final BitSet conflicts=new BitSet();
@@ -21,16 +22,43 @@ final class WallDesign {
  WallDesign(WallPath path,WallRecipe r,WallMemory prior,int selected){
   p=path;a=p.a;t=p.t;request=r;out=new WallCells(a.n());
   r.validate();focus=r.focus?selected:0;
-  if(r.focus)check(selected>0&&prior!=null,"Apuntá al paño que querés modificar");
-  if(r.action.equals("restore")){
-   check(t.previous.size>0,"Sin muralla para retirar");metrics();return;
-  }
+  if(r.focus)check(selected>0&&prior!=null&&prior.style!=null,"Apuntá al paño que querés modificar");
   next=new WallMemory(p);
   WallGrade g=new WallGrade(p);
-  boolean full=prior==null||(!r.focus&&(r.action.equals("compose")||r.action.equals("spacing")));
   if(prior!=null){
    next.style=prior.style;next.variation=prior.variation;next.overrides.putAll(prior.overrides);
+   next.inside=prior.inside;next.pieces.putAll(prior.pieces);next.floor=prior.floor;
   }
+  upper=next.top=prior==null?p.typical:prior.top;
+  if(r.action.equals("restoreAll")){
+   check(t.previous.size>0,"Sin obra para retirar");
+   next=null;metrics();return;
+  }
+  if(r.action.equals("inside")){
+   if(prior!=null)next.covered=prior.covered;
+   t.previous.visit((i,y,v)->out.put(i,y,v));
+   if(r.inside.grade&&!r.airOnly)grade(g);
+   new InteriorBuild(this);metrics();return;
+  }
+  // Interior projects are separate from the retaining wall and its slope.
+  BitSet hidden=prior==null?new BitSet():prior.cuts(a.n());
+  t.previous.visit((i,y,v)->{
+   if(owner(v)>=InteriorPlan.FLOOR)out.put(i,y,v);
+   else if(wall(v)&&hidden.get(i<<8|y))out.put(i,y,packed(InteriorPlan.FLOOR,0));
+  });
+  if(r.action.equals("restore")){
+   check(prior!=null&&prior.style!=null||t.previous.size>out.size,"Sin muralla para retirar");
+   if(out.size==0)next=null;
+   else{
+    next.style=null;next.overrides.clear();next.variation=0;
+    for(int k=hidden.nextSetBit(0);k>=0;k=hidden.nextSetBit(k+1))
+     if(owner(out.get(k>>>8,k&255))<=InteriorPlan.FLOOR)hidden.clear(k);
+    next.cuts(hidden);
+   }
+   metrics();return;
+  }
+  if(prior!=null&&prior.style==null)prior=null;
+  boolean full=prior==null||(!r.focus&&(r.action.equals("compose")||r.action.equals("spacing")));
   int target=prior==null?p.typical:prior.top;
   if(r.top>=0&&!r.focus)target=r.top;
   if(prior!=null&&r.top<0){
@@ -59,20 +87,31 @@ final class WallDesign {
   check(focus>=0&&focus<=modules,"Paño inexistente");
   if(r.focus){
    t.previous.visit((i,y,v)->{if(owner(v)!=focus)out.put(i,y,v);});
-  }else if(prior!=null&&prior.top==upper){
+  }else if(prior!=null&&prior.top==upper&&!r.action.equals("compose")){
    t.previous.visit((i,y,v)->{if(owner(v)==0)out.put(i,y,v);});
   }else{
-   g.apply(out,upper,r.airOnly);exterior=g.changed;protectedColumns=g.skipped;
+   grade(g);
   }
   compile(prior!=null&&prior.top==upper&&r.action.equals("paint"));
+  BitSet covered=new BitSet();
+  t.previous.visit((i,y,v)->{
+   int key=i<<8|y;
+   if(wall(out.get(i,y))&&(hidden.get(key)||v==packed(InteriorPlan.FLOOR,0))||
+      owner(out.get(i,y))>InteriorPlan.FLOOR&&hidden.get(key))covered.set(key);
+  });
+  next.cuts(covered);
   validate();
+  if(r.inside!=null)new InteriorBuild(this);
   metrics();
+ }
+ void grade(WallGrade g){
+  g.apply(out,upper,request.airOnly);exterior=g.changed;protectedColumns=g.skipped;
  }
  WallPalette palette(WallStyle s){return palettes.computeIfAbsent(s,k->new WallPalette(k,request));}
  boolean attached(int i,int y,int level){
   for(int dir=0;dir<4;dir++){
    int q=a.near(i,dir);
-   if(q>=0&&p.depth[q]>=0&&p.depth[q]<level&&owner(out.get(q,y))>0)return true;
+   if(q>=0&&p.depth[q]>=0&&p.depth[q]<level&&wall(out.get(q,y)))return true;
   }
   return false;
  }
@@ -93,7 +132,7 @@ final class WallDesign {
     int style=row[y-p.bottom];
     if(paintOnly){
      int original=owner(t.previous.get(i,y));
-     if(original==0)continue;
+     if(original==0||original>=InteriorPlan.FLOOR)continue;
      check(original==m,"La geometría del paño cambió");
     }else{
      if((style>>4)<=layer)continue;
@@ -101,13 +140,14 @@ final class WallDesign {
     }
     int old=t.base(i,y);
     check(old!=UNKNOWN,"Falta una columna de la muralla");
-    if(!natural(old)||request.airOnly&&old!=0&&owner(t.previous.get(i,y))==0){
-     if(layer==0&&liquid(old))throw new IllegalArgumentException("Hay líquido dentro del corte en "+x+" "+y+" "+z);
+    int overlay=out.get(i,y);
+    if(owner(overlay)>=InteriorPlan.FLOOR&&overlay!=packed(InteriorPlan.FLOOR,0)||!replaceable(old)||request.keepBuildings&&!natural(old)&&!wall(t.previous.get(i,y))||
+       request.airOnly&&old!=0&&!wall(t.previous.get(i,y))){
      if(layer==0){blocked++;conflicts.set(i);}
      continue;
     }
     int role=style&15;
-    boolean cap=y==upper||owner(out.get(i,y+1))==0;
+    boolean cap=y==upper||!wall(out.get(i,y+1));
     if(layer==0&&role==WallFacade.RIB&&Math.abs(layout.u[j])<.55&&y<upper-2)role=1;
     int v=pal.sample(x,y,z,(y-p.bottom)/(double)(h-1),role,layer,cap);
     out.put(i,y,packed(m,v));
@@ -124,11 +164,11 @@ final class WallDesign {
    if(out.cells[i]==null)continue;
    for(int y=p.bottom;y<=upper;y++){
     int v=out.get(i,y);
-    if(owner(v)==0)continue;
+    if(!wall(v))continue;
     int b=value(v);count++;
     if(p.depth[i]==0)covered++;
     check(p.depth[i]>=0&&p.depth[i]<=3,"Fuera de la franja interior");
-    check(y<upper&&owner(out.get(i,y+1))>0||cap(b),"Repisa sin proteger");
+    check(y<upper&&wall(out.get(i,y+1))||cap(b)||v==t.previous.get(i,y),"Repisa sin proteger");
     if(v!=t.previous.get(i,y)){
      check(!excluded.contains(WallPalette.family(b))&&(!request.strict||only.contains(WallPalette.family(b))),"Paleta incompatible");
     }
@@ -141,14 +181,14 @@ final class WallDesign {
   // the shell at the floor. A component with no route to it is a floating detail.
   int[] queue=new int[count];BitSet visited=new BitSet();
   int n=0;
-  for(int i=0;i<a.n();i++)if(p.depth[i]==0&&owner(out.get(i,p.bottom))>0){
+  for(int i=0;i<a.n();i++)if(p.depth[i]==0&&wall(out.get(i,p.bottom))){
    int k=(i<<8)|p.bottom;visited.set(k);queue[n++]=k;break;
   }
   for(int j=0;j<n;j++){
    int k=queue[j],i=k>>>8,y=k&255;
    for(int d=0;d<6;d++){
     int q=d<4?a.near(i,d):i,v=d==4?y+1:d==5?y-1:y;
-    if(q<0||v<p.bottom||v>upper||owner(out.get(q,v))==0)continue;
+    if(q<0||v<p.bottom||v>upper||!wall(out.get(q,v)))continue;
     int key=(q<<8)|v;
     if(!visited.get(key)){visited.set(key);queue[n++]=key;}
    }
@@ -156,15 +196,19 @@ final class WallDesign {
   check(n==count,"Hay un grupo sin unión con el basamento");
  }
  void metrics(){
+  exterior=0;
   for(int i=0;i<a.n();i++){
    if(out.cells[i]==null&&t.previous.cells[i]==null)continue;
    int x=a.x(i),z=a.z(i);
-   for(int y=a.lo;y<=a.hi;y++){
+   int end=Math.max(out.end(i),t.previous.end(i));
+   for(int y=Math.min(out.first(i),t.previous.first(i));y<end;y++){
     int goal=out.get(i,y),old=t.previous.get(i,y);
     if(goal==0&&old==0)continue;
     int from=t.raw(i,y),to=goal==0?t.base(i,y):value(goal);
     check(from>=0&&to>=0&&id(from)!=7&&id(to)!=7,"Bloque protegido o ausente");
     if(from==to)continue;
+    if(request.protects(from)){out.put(i,y,old);blocked++;continue;}
+    if(!p.pit.get(i))exterior++;
     if(focus>0)check(owner(goal)==focus||owner(old)==focus,"Cambio fuera del módulo");
     if(from==0)added++;else if(to==0)removed++;else replaced++;
     changed++;
@@ -174,7 +218,10 @@ final class WallDesign {
   }
  }
  String summary(){
-  return (next==null?"Retirar":(focus>0?"Paño "+focus:modules+" paños")+" · Y"+upper)+" · +"+added+" −"+removed+" ≈"+replaced+
+  String label=request.action.equals("restoreAll")?"Retirar obra":request.action.equals("restore")?"Retirar muralla":request.action.equals("inside")?
+    (request.inside.surface!=null?"Piso":request.inside.level||request.inside.grade?"Nivelación":"Interior")+" · Y"+(request.inside.grade&&!request.inside.level&&request.inside.surface==null?upper:floor):
+    (focus>0?"Paño "+focus:modules+" paños")+" · Y"+upper;
+  return label+" · +"+added+" −"+removed+" ≈"+replaced+
     (exterior>0?" · Terreno "+exterior:"")+(blocked+protectedColumns>0?" · Protegidos "+(blocked+protectedColumns):"");
  }
 }

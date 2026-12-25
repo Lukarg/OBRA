@@ -15,6 +15,7 @@ public final class StudioMcp {
  final WallRecipe recipe;
  final int seed;
  final ModelDraft model;
+ final InteriorTools interior;
  final String photo;
  WallStyle design;
  boolean reviewed,done;
@@ -28,6 +29,7 @@ public final class StudioMcp {
   photo=request.has("photo")?request.get("photo").getAsString():null;
   recipe=brief==null?null:recipe(brief,opts);
   seed=request.get("seed").getAsInt();
+  interior=brief!=null&&brief.interior!=null?new InteriorTools(this,request):null;
  }
  static JsonObject tool(String name,String description,String props){
   JsonObject t=new JsonObject();t.addProperty("name",name);t.addProperty("description",description);
@@ -37,9 +39,12 @@ public final class StudioMcp {
  JsonObject list(){
   JsonArray all=new JsonArray();
   if(photo!=null)all.add(tool("reference","Foto aportada por el jugador.",""));
+  if(interior!=null){
+   interior.list(all);JsonObject r=new JsonObject();r.add("tools",all);return r;
+  }
   if(model!=null){
    all.add(tool("inspect","Límites relativos a A (0,0,0), terreno y piezas.",""));
-   all.add(tool("shape","Lote de hasta 128 órdenes. Cada una es tipo pieza id:meta x y z X Y Z. Extremos inclusivos crecientes relativos a A. Tipos caja, shell (caja hueca), esfera, cupula, cilindro, cono, piramide, roof (dos aguas con cumbrera Z), line. Pieza en minúsculas sin espacios. Usá - como material para retirar solo del diseño. Última orden gana.",
+   all.add(tool("shape","Lote de hasta 128 órdenes. Cada una es tipo pieza id:meta x y z X Y Z. Extremos inclusivos crecientes relativos a A. Tipos caja, shell (caja hueca), esfera, cupula, cilindro, cono, piramide, roof (dos aguas con cumbrera Z), line. Pieza en minúsculas sin espacios. Usá - para retirar del diseño o vaciar terreno en modo todo. Última orden gana.",
     "\"ops\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}"));
    all.add(tool("transform","move, copy, rotate (90 grados), mirror (X), luego desplazamiento [x,y,z] de una pieza.",
     "\"piece\":{\"type\":\"string\"},\"action\":{\"type\":\"string\"},\"delta\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}"));
@@ -68,6 +73,7 @@ public final class StudioMcp {
  JsonObject invoke(String name,JsonObject a)throws Exception{
   check(++calls<=24&&!done,"Sesión finalizada");
   if(name.equals("reference")&&photo!=null)return content(photo,true);
+  if(interior!=null)return interior.invoke(name,a);
   if(model!=null){
    switch(name){
     case "inspect":return content(model.inspect(),false);
@@ -139,7 +145,7 @@ public final class StudioMcp {
   try{
    switch(req.get("method").getAsString()){
     case "initialize":
-     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.0.1-dev\"},\"capabilities\":{\"tools\":{}}}");
+     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.1.0-dev\"},\"capabilities\":{\"tools\":{}}}");
      String version=req.getAsJsonObject("params").get("protocolVersion").getAsString();
      result.addProperty("protocolVersion",Arrays.asList("2025-11-25","2025-06-18","2025-03-26","2024-11-05").contains(version)?version:"2025-11-25");break;
     case "tools/list":result=list();break;

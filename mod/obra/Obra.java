@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="3.0.1-dev";
+ public static final String VERSION="3.1.0-dev";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
@@ -251,7 +251,7 @@ public class Obra {
  }
  static void fill(Wire.Data r,Engine engine){
   Engine.State s=engine.s;r.built=Ring.completed(engine);
-  r.pieces=new TreeSet<String>(s.parts.values()).stream().limit(512).toArray(String[]::new);
+  r.pieces=s.wall!=null&&s.wallPieces!=null?s.wallPieces:new TreeSet<String>(s.parts.values()).stream().limit(512).toArray(String[]::new);
   r.ring=s.ring;r.area=Engine.bounds(s,true);r.footprint=s.wall!=null?s.wallFoot:Bounds.of(s.design.keySet());
   r.wallAir=s.wallAir;r.wall=s.wall!=null||s.parts.containsValue("mural_pano");r.excavated=s.b==null&&s.hollow!=null&&s.hollow.w>=8&&s.hollow.h>=8;
   r.largeOnly=Engine.wide(s);if(r.excavated)r.area=WallArea.of(s).bounds();
@@ -299,7 +299,7 @@ public class Obra {
     int primary=Integer.parseInt(c.getProperty("dim")),d=p.field_71093_bK;
     boolean secondary=primary==0&&d==-1&&c.getProperty("zoneNether")!=null;
     check(d==primary||secondary,"Dimensión no autorizada");
-    check(!secondary||Excavation.isJob(op)||Arrays.asList("estado","a","b","pausar","retomar","cancelar","wallScan","wallPlan","confirmar","ver","deshacer","recuperar","aire","todo").contains(op),"Nether habilitado para Vaciar y murallas");
+    check(!secondary||Excavation.isJob(op)||Arrays.asList("estado","a","b","pausar","retomar","cancelar","wallScan","wallPlan","confirmar","ver","deshacer","recuperar","aire","todo","editar","cargar").contains(op),"Nether habilitado para Vaciar y perímetros");
     r.dim=d;
     WorldServer w=p.func_71121_q();
     check(p.field_71093_bK==d&&w==server.func_71218_a(d),"Dimensión incorrecta");
@@ -443,22 +443,22 @@ public class Obra {
      Active job=new Active(server,p,engine,q.id,c);
      job.wall=new WallJob(engine,q);active=job;r.progress=true;return;
     }
-    if(secondary&&Arrays.asList("confirmar","ver","deshacer","recuperar").contains(op))throw new IllegalArgumentException("No hay muralla pendiente en el Nether");
+    if(secondary&&Arrays.asList("confirmar","ver","deshacer","recuperar","editar").contains(op))throw new IllegalArgumentException("Falta un proyecto de perímetro en el Nether");
     if(engine.s!=null&&engine.s.wall!=null)
-     check(Arrays.asList("estado","a","aire","todo","capturar").contains(op),"Usá el prompt para editar la muralla o iniciá otra selección");
+     check(Arrays.asList("estado","a","aire","todo","capturar","cargar").contains(op),"Usá el pedido para editar el perímetro o iniciá otra selección");
     if("b".equals(op)&&engine.s!=null&&engine.s.ring==null&&engine.s.prev==null&&!Files.exists(engine.dir.resolve("pending"))){
      Engine.State selection=Engine.copy(engine.s);selection.b=point;selection.hollow=null;
      check(engine.inside(point),"B fuera de zona");
      if(WallArchive.attach(engine,selection)){
-      engine.publish(selection);fill(r,engine);r.message="Muralla recuperada · Podés editarla";return;
+      engine.publish(selection);fill(r,engine);r.message="Perímetro recuperado · Podés editarlo";return;
      }
      if(Engine.wide(selection)){
       selection.columns=null;selection.low=null;selection.scan.clear();engine.publish(selection);
-      fill(r,engine);r.message="Selección grande · Pedí una muralla en el Taller";return;
+      fill(r,engine);r.message="Perímetro · Pedí un piso, paredes o piezas";return;
      }
     }
     if(engine.s!=null&&("capturar".equals(op)||"disenar".equals(op))&&(Engine.wide(engine.s)||engine.s.wall!=null)){
-     check(!"disenar".equals(op),"Selección grande. Pedí una muralla en el Taller");
+     check(!"disenar".equals(op),"Abrí Estudio para diseñar en el perímetro");
      fill(r,engine);r.message="El contorno se actualiza al diseñar";return;
     }
     if(Excavation.isJob(op)){

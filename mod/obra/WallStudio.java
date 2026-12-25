@@ -36,6 +36,13 @@ final class WallStudio {
   return r;
  }
  static String local(String text,WallBrief b,WallRecipe r,int seed){
+  r.airOnly=b.airOnly||WallPrompt.air(text);
+  r.keepBuildings=WallPrompt.keepBuildings(b.interior==null?text:WallPrompt.subject(text));
+  r.preserve=Preserve.states(text);
+  if(b.interior!=null&&plain(text).equals("retira toda la obra del perimetro")){
+   r.action="restoreAll";return "Retirar obra";
+  }
+  if(b.interior!=null)return InteriorStudio.local(text,b,r,seed);
   String t=plain(text).replaceAll("[!.]+$","");
   if(b.selected!=null&&b.module>0&&t.matches("(saca|quita|elimina) los pilares de este (tramo|pano|modulo)")){
    r.style=Engine.G.fromJson(Engine.G.toJson(b.selected),WallStyle.class);r.focus=true;r.style.rib="none";return "Pilares retirados";

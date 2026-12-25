@@ -92,7 +92,8 @@ final class WallArchive {
   for(int chunk=0;chunk<a.chunks();chunk++)for(int k=0;k<256;k++){
    int i=a.index(chunk,k);
    if(i<0||old.cells[i]==null&&goal.cells[i]==null)continue;
-   for(int y=a.lo;y<=a.hi;y++){
+   int end=Math.max(old.end(i),goal.end(i));
+   for(int y=Math.min(old.first(i),goal.first(i));y<end;y++){
     int v=goal.get(i,y),prev=old.get(i,y);
     if(v==0&&prev==0)continue;
     int from=d.t.raw(i,y),to=(v==0?d.t.base(i,y):value(v));
@@ -105,7 +106,8 @@ final class WallArchive {
   Engine.save(file(e,h.id,".before"),e.s);
   Engine.State next=e.marked(e.s.a,e.s.yaw,e.s.pitch);
   next.b=e.s.b;next.mode=e.s.mode;next.hollow=e.s.hollow;
-  next.wallAir=d.request.airOnly;next.wall=h.id;next.wallCount=h.count;next.wallFoot=d.bounds;
+  next.wallAir=e.s.wallAir;next.wall=h.id;next.wallCount=h.count;next.wallFoot=d.bounds;
+  if(d.next!=null)next.wallPieces=new TreeSet<>(d.next.pieces.values()).toArray(new String[0]);
   next.token=Engine.uuid();Engine.save(file(e,h.id,".after"),next);
   Path dst=file(e,h.id,".bin");
   try(FileOutputStream stream=new FileOutputStream(dst.toFile());
@@ -209,6 +211,7 @@ final class WallArchive {
   Engine.State applied=Engine.load(file(e,h.id,".after"),Engine.State.class);e.validate(applied);
   check(h.id.equals(applied.wall)&&h.count>0,"Revisión archivada no disponible");
   selection.wall=h.id;selection.wallCount=h.count;selection.wallFoot=h.foot;
+  selection.wallPieces=applied.wallPieces;
   selection.wallAir=selection.wallAir||applied.wallAir;
   selection.scan.clear();selection.columns=null;selection.low=null;
   return true;

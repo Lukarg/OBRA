@@ -27,6 +27,12 @@ final class NetherGame {
   check(app.review!=null&&app.ghost!=null&&app.wallBrief.bottom==6&&app.wallBrief.top==122,"Vista del Nether: "+app.info);
   app.exportView("nether");app.commit();int count=app.site.count;
   check(count>9000&&block(32,6,16)!=0&&block(32,60,32)==0,"Centro o muro en el Nether");
+  app.ask("Revestí el piso de obsidiana");app.settle();
+  check(app.review!=null&&app.ghost.interior()&&app.wallBrief.interior.floor==5,"Plano de piso "+app.info);
+  app.commit();
+  check(block(32,5,32)==49&&block(32,6,16)!=0&&block(32,123,32)==87,"Piso del Nether");
+  app.send("deshacer");app.settle();
+  check(block(32,5,32)==87&&app.site.count==count,"Se perdió el muro");
   app.send("deshacer");app.settle();
   for(int x=16;x<48;x++)for(int z=16;z<48;z++)for(int y=0;y<=127;y++){
    int expected=y==0||y==127?7:y<6||y>122?87:0;

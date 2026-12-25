@@ -17,6 +17,7 @@ final class WallJob {
   final String world;
   Survey(Engine e,WallTerrain terrain,double[] ray)throws IOException{
    world=e.world;
+   terrain.liveBasis=true;
    String prior=WallArchive.find(e);
    if(prior!=null){
     WallArchive previous=load(e,head(e,prior));
@@ -29,6 +30,7 @@ final class WallJob {
    }
    path=new WallPath(terrain,e.s.b==null?e.s.hollow:null,memory);
    brief=new WallBrief(path,memory,e.s.token,ray);
+   brief.airOnly=e.s.wallAir;
   }
   static Engine.State legacy(Engine e)throws IOException{
    // Re-identify an old wall only by its exact historical selection and owned blocks.
@@ -49,10 +51,12 @@ final class WallJob {
  /** One per project folder, so two players can design at once. */
  static final Map<Path,Survey> recent=new HashMap<>();
  static void expire(){
-  recent.values().removeIf(old->System.nanoTime()-old.created>600000000000L);
+  // The model may take 15 minutes. Leave time for sign-in and preview too.
+  recent.values().removeIf(old->System.nanoTime()-old.created>TimeUnit.MINUTES.toNanos(20));
  }
  static boolean handles(Engine e,String op){
   return "wallScan".equals(op)||"wallPlan".equals(op)||
+   "editar".equals(op)&&e.s!=null&&(e.s.wall!=null||e.s.hollow!=null&&e.s.design.isEmpty())||
    ("confirmar".equals(op)||"ver".equals(op))&&available(e)||
    "deshacer".equals(op)&&e.s!=null&&e.s.wall!=null||
    "recuperar".equals(op)&&pending(e);
@@ -73,11 +77,23 @@ final class WallJob {
   check(e.s!=null&&e.s.ring==null,"Marcá A y B en el Taller");
   check(!Files.exists(e.dir.resolve("pending")),"Recuperá primero la obra pendiente");
   check(q.protocol==2&&q.id!=null,"Instalá Obra 2.0 en cliente y servidor");
-  if(op.equals("wallScan")){
+  if(op.equals("wallScan")||op.equals("editar")){
    check(e.s.token.equals(q.anchor),"Cambió el sitio. Actualizá la selección");
+   boolean manual=op.equals("editar");
+   if(manual){
+    check(InteriorEdit.supports(q.message)||InteriorEdit.export(q.message),"En el interior usá Formas, Archivos o una pieza con nombre");
+    // A moving cursor can request several previews per second. Share the
+    // immutable survey for a short burst. Confirm still re-reads each edit.
+    Survey last=recent.get(e.dir);
+    if(last!=null&&last.brief.interior!=null&&last.world.equals(e.world)&&last.brief.token.equals(e.s.token)&&
+       System.nanoTime()-last.created<TimeUnit.SECONDS.toNanos(10)&&last.path.a.same(WallArea.of(e.s))){
+     manual(last);return;
+    }
+   }
    recent.remove(e.dir);
    work("Localizando el borde",()->{
     WallTerrain capture=new WallTerrain(WallArea.of(e.s));
+    capture.interior=q.interior||manual;
     String prior=WallArchive.find(e);
     capture.limit(prior==null?null:head(e,prior).memory,e.s.b==null?e.s.hollow:null,q.hit);
     return capture;
@@ -90,13 +106,9 @@ final class WallJob {
    recent.remove(e.dir);
    q.recipe.airOnly|=e.s.wallAir;
    q.recipe.validate();
-   work("Componiendo y comprobando paños",()->{
-    WallDesign d=new WallDesign(survey.path,q.recipe,survey.memory,survey.brief.module);
-    WallArchive record=WallArchive.save(e,d);
-    String str=WallView.of(d).encode();
-    Engine.save(file(e,record.h.id,".view"),str);
-    return new Preview(record.h,str);
-   });
+   check(q.recipe.inside==null&&!"restoreAll".equals(q.recipe.action)||survey.brief.interior!=null,"Falta leer el interior del perímetro");
+   if(q.recipe.inside!=null&&q.recipe.inside.edit!=null)check(InteriorEdit.named(q.recipe.inside.edit),"Usá una pieza con nombre");
+   work(q.recipe.inside==null?"Componiendo y comprobando paños":"Comprobando el interior",()->preview(survey,q.recipe));
   }else if(op.equals("ver")){
    work("Recuperando vista",()->{
     Head h=review(e,null);
@@ -114,6 +126,23 @@ final class WallJob {
    }
    work("Preparando sectores",()->new WallBatch(e,load(e,head(e,f.id)),f,rollback));
   }
+ }
+ void manual(Survey survey){
+  if(InteriorEdit.export(q.message)){
+   work("Guardando pieza",()->Diff.FILE+Diff.pack(InteriorEdit.select(survey,q.message.substring(8)).design));
+   return;
+  }
+  WallRecipe r=new WallRecipe();r.action="inside";r.inside=new InteriorPlan();r.inside.edit=q.message;
+  r.airOnly=e.s.wallAir;
+  work("Preparando la pieza",()->preview(survey,r));
+ }
+ Preview preview(Survey survey,WallRecipe recipe)throws IOException{
+  if(recipe.inside!=null&&recipe.inside.edit!=null)recipe.inside.compiled=new InteriorEdit(e,survey,recipe.inside.edit);
+  WallDesign d=new WallDesign(survey.path,recipe,survey.memory,survey.brief.module);
+  String str=WallView.of(d).encode();
+  WallArchive record=WallArchive.save(e,d);
+  Engine.save(file(e,record.h.id,".view"),str);
+  return new Preview(record.h,str);
  }
  void work(String label,Callable<Object> task){
   phase=label;future=new FutureTask<>(task);
@@ -143,7 +172,7 @@ final class WallJob {
   if(!paused){
    if(terrain!=null&&terrain.step(e.g,5000000L)){
     final WallTerrain snapshot=terrain;terrain=null;
-    work("Siguiendo el corte de piedra",()->new Survey(e,snapshot,q.hit));
+    work(snapshot.interior?"Midiendo el piso":"Siguiendo el corte de piedra",()->new Survey(e,snapshot,q.hit));
    }
    if(future!=null&&future.isDone()){
     Object result;
@@ -152,8 +181,14 @@ final class WallJob {
      throw new IOException("No se pudo leer el proyecto",ex);
     }
     future=null;
+    if(result instanceof String&&InteriorEdit.export(q.message)){
+     r.ghost=(String)result;r.message=q.message.substring(8);return true;
+    }
     if(result instanceof Survey){
-     Survey found=(Survey)result;recent.put(e.dir,found);r.brief=found.brief;r.message="Contorno de "+r.brief.length+" bloques · Y"+r.brief.top;return true;
+     Survey found=(Survey)result;recent.put(e.dir,found);
+     if(op.equals("editar")){manual(found);r.progress=true;r.message=phase;return false;}
+     r.brief=found.brief;
+     r.message=r.brief.interior!=null?"Piso en Y"+r.brief.interior.floor:"Contorno de "+r.brief.length+" bloques · Y"+r.brief.top;return true;
     }
     if(result instanceof Preview){
      Preview view=(Preview)result;

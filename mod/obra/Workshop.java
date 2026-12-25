@@ -164,11 +164,13 @@ abstract class Workshop extends Obra.Proxy {
    final String message=done;clientThread(()->{shelved=0;note(message);});
   });
  }
+ boolean instantEdit;
  void edit(String what){order=what;usage="";send("editar");}
  void send(String action){send(action,null);}
  void send(String action,Engine.Plan plan){send(action,plan,null);}
  void send(String action,Engine.Plan plan,Wand click){
   if(busy())return;
+  instantEdit=action.equals("editar")&&hold==null;
   if(!Arrays.asList("wallScan","wallPlan","disenar","proponer").contains(action))permit=null;
   if(action.equals("confirmar")){
    checkDraft();if(review==null){note("Revisá el diseño antes de confirmar");return;}
@@ -177,7 +179,7 @@ abstract class Workshop extends Obra.Proxy {
   if(!action.equals("proponer")&&!action.equals("wallPlan"))since=now();
   Wire.Request w=new Wire.Request();Wire.Data q=w.value;
   queuedB=null;q.dim=dimension;q.anchor=site.anchor;
-  if(action.equals("wallScan")){q.anchor=site.anchor;q.hit=look;q.dim=site.dim;}
+  if(action.equals("wallScan")){q.anchor=site.anchor;q.hit=look;q.dim=site.dim;q.interior=WallPrompt.inside(request);}
   if(action.equals("wallPlan")){q.recipe=plan.recipe;plan=null;}
   if(!action.equals("confirmar")&&!action.equals("estado")&&(hold==null||!action.equals("editar")))clearGhost();
   // The server only knows where the player stands, so from the camera the block travels in the request.
@@ -224,7 +226,7 @@ abstract class Workshop extends Obra.Proxy {
   analysis="";lastLocal=false;fallback=false;usage="";
   draft=new ReviewContext(prompt,options());
   wallRequest=WallPrompt.match(site,prompt);wallBrief=null;
-  if(!wallRequest&&selected[3]==1&&!"todo".equals(site.mode)){note("Para aplanar elegí Terreno: Se puede cambiar");return;}
+  if(!wallRequest&&selected[3]==1&&!"todo".equals(site.mode)){note("Para aplanar elegí Todo en Selección");return;}
   resuming=false;pendingPhoto=photo;request=prompt.trim();text=request;
   if(selected[5]==1&&photo==null){
    since=now();expiry=since+3500;phase="Capturando vista";wantScreen=true;
@@ -269,6 +271,8 @@ abstract class Workshop extends Obra.Proxy {
      Engine.State compact=new Engine.State();compact.token=wallBrief.token;
      generate(compact,request);request=null;return;
     }
+    if("editar".equals(op)&&!instantEdit&&hold==null){clearGhost();review=null;preview=null;note("Herramienta guardada");return;}
+    if(instantEdit&&"editar".equals(op)&&(r.wall||r.excavated)&&r.review!=null)r.ghost=null;
     if(r.ghost!=null&&r.review!=null&&r.ghost.startsWith(Diff.MARK)){
      int[][] cells=Diff.decode(r.ghost);drawShape(cells);r.ghost=null;
      int gone=0;for(int[] cell:cells)if(cell[3]==0)gone++;
@@ -323,7 +327,7 @@ abstract class Workshop extends Obra.Proxy {
      if(review!=null&&!grant.wall&&grant.permits(this,r.changes))send("confirmar");
     }
     // A button edits at once, since one click undoes it. In the hand, the hologram comes first.
-    if("editar".equals(op)&&review!=null&&hold==null)send("confirmar");
+    if("editar".equals(op)&&instantEdit&&review!=null&&hold==null)send("confirmar");
     if("marcaA".equals(op)&&queuedB!=null&&axe)send("marcaB",null,queuedB);
    }catch(Exception ex){ObraTrace.failure("reply",ex);pending=null;rendering=null;running=false;review=null;clearGhost();note("Respuesta de Obra inválida");}
   });
@@ -363,19 +367,20 @@ abstract class Workshop extends Obra.Proxy {
       reason=fallback?plan.summary.replace("conexion","conexión"):"";lastLocal=plan.localEdit;plan.summary=null;plan.localEdit=false;
       if(plan.recipe!=null){
        if(!wallRequest||wallBrief==null||!wallBrief.ticket.equals(plan.recipe.ticket)){note("Cambió la selección");return;}
+       if("restoreAll".equals(plan.recipe.action))permit=null;
        send("wallPlan",plan);return;
       }
       send("proponer",plan);return;
      }
      if(r.code>=7&&r.code<=11){
-      note(new String[]{"Supera el presupuesto. Aumentalo en Ajustes.","El diseño se sale del área.","Destino ocupado o protegido.","Para aplanar elegí Terreno: Se puede cambiar.","La pieza chocaría con otra."}[r.code-7]);return;
+      note(new String[]{"Supera el presupuesto. Aumentalo en Ajustes.","El diseño se sale del área.","Destino ocupado o protegido.","Para aplanar elegí Todo en Selección.","La pieza chocaría con otra."}[r.code-7]);return;
      }
      if(r.code==12&&r.body.trim().matches("[0-9]{1,3} [a-z_]{1,18}")){
       note("Orden inválida "+r.body.trim()+" · Retomá la etapa");return;
      }
      if(r.code==23){note("Apuntá al paño y abrí el Taller de nuevo");return;}
      if(r.code==29){note("No encontré cajas entre A y B. Tienen que medir 3 o más por lado");return;}
-     if(r.code==30){note("Para convertir las cajas elegí Terreno: Se puede cambiar");return;}
+     if(r.code==30){note("Para convertir las cajas elegí Todo en Selección");return;}
      if(r.code==28){note("Sin respuesta de IA para ese cambio · Se conservó la muralla");return;}
      if(r.code==27){note("El ritmo y la cota se editan en toda la muralla");return;}
      if(r.code==26){note("El espacio por paño debe ser de 7 a 48 bloques");return;}

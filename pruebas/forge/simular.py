@@ -27,13 +27,19 @@ elif sys.argv[1]=='exec':
         def tool(name,**args):
             return call('tools/call',dict(name=name,arguments=args))['content'][0]
         data=json.loads(tool('inspect')['text'])
-        assert data['bottom']==6 and data['top']==63 and len(data['sectors'])==32
-        assert 'industrial' in prompt
-        tool('compose',art='orbital',span=23)
-        tool('extrude',rows=[[3,1,-80,17,80,17,3,4,0]])
+        if 'pabellón' in prompt:
+            assert 'mask' not in data and data['floor']==5 and data['columns']>70000
+            assert data['bounds']==[-150,-5,-150,149,250,149]
+            tool('shape',ops=['caja base 98:0 -4 1 -4 4 1 4','piramide techo 168:2 -5 7 -5 5 11 5'])
+            tool('shape',ops=['line columnas 155:2 -3 2 -3 -3 6 -3','line columnas 155:2 3 2 -3 3 6 -3'],repeat=[2,0,0,6])
+        else:
+            assert data['bottom']==6 and data['top']==63 and len(data['sectors'])==32
+            assert 'industrial' in prompt
+            tool('compose',art='orbital',span=23)
+            tool('extrude',rows=[[3,1,-80,17,80,17,3,4,0]])
         assert tool('preview')['type']=='image'
         tool('stage')
         mcp.stdin.close()
-    with (Path.home()/'calls').open('x') as f:f.write(str(len(prompt)))
+    with (Path.home()/('interior_calls' if 'pabellón' in prompt else 'calls')).open('x') as f:f.write(str(len(prompt)))
     print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=620,output_tokens=120))))
 else:sys.exit(7)

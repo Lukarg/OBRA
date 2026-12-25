@@ -5,8 +5,9 @@ import static obra.WallBlocks.*;
 final class WallBrief {
  String ticket,token;
  int length,bottom,top,peak,water,turns,module,panels,unknown,scanned,total;
- boolean legacy,hasCut;
+ boolean legacy,hasCut,airOnly;
  WallStyle style,selected;
+ InteriorBrief interior;
  // Bounded sample of the contour for the agent, without world coordinates.
  int[][] sectors;
  WallBrief(WallPath path,WallMemory memory,String anchor,double[] ray){
@@ -20,8 +21,10 @@ final class WallBrief {
    int outside=path.a.near(i,path.faces[k]);
    sectors[j]=new int[]{path.faces[k],outside<0?-2:path.surface[outside],outside<0?-2:path.wet[outside]};
   }
+  if(path.t.interior)interior=new InteriorBrief(path,memory,ray);
   if(memory==null){legacy=path.t.previous.size>0;return;}
   style=memory.style;
+  if(style==null)return;
   panels=new WallLayout(path,style,memory.variation).count;
   module=aim(path,ray);
   if(module>0)selected=memory.overrides.getOrDefault(module,style);
@@ -43,7 +46,7 @@ final class WallBrief {
    int i=rayColumn(p.a,ray,j);
    int y=(int)Math.floor(ray[1]+ray[4]*d);
    if(i<0||y<p.a.lo||y>p.a.hi)continue;
-   int hit=owner(p.t.previous.get(i,y));if(hit!=0)return hit;
+   int hit=owner(p.t.previous.get(i,y));if(hit!=0)return hit>=InteriorPlan.FLOOR?0:hit;
    int v=p.t.raw(i,y);if(v!=0&&!soft(v)&&!liquid(v))return 0;
   }
   return 0;

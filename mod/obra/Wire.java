@@ -8,7 +8,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 public abstract class Wire implements IMessage {
  static class Data {
   int protocol=2;
-  boolean wall,wallAir,excavated,largeOnly,partial;
+  boolean wall,wallAir,excavated,largeOnly,partial,interior;
   String visible;
   WallBrief brief;
   WallRecipe recipe;

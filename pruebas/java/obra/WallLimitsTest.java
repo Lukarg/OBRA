@@ -58,7 +58,7 @@ public class WallLimitsTest {
    d.out.visit((i,y,v)->{check(p.t.raw(i,y)==0,"Solo aire");hash[0]=hash[0]*31+v;});
    check(signatures.add(hash[0]),"Perfiles duplicados");
    java.awt.image.BufferedImage sheet=new WallSheet(WallView.of(d)).image;
-   for(int x=672;x<990;x++)for(int y=304;y<310;y++)if(sheet.getRGB(x,y)!=0xff1f1e1c)throw new AssertionError("Contorno invade la leyenda");
+   for(int x=672;x<990;x++)for(int y=304;y<310;y++)if(sheet.getRGB(x,y)!=0xff232b36)throw new AssertionError("Contorno invade la leyenda");
    javax.imageio.ImageIO.write(sheet,"png",new java.io.File("build/galeria/"+entry.getKey()+".png"));
   }
   check(signatures.size()==8,"Perfiles faltantes");

@@ -9,20 +9,32 @@ final class WallRecipe {
  static final int VERSION=2;
  int version=VERSION;
  String ticket;
- String action="compose"; // compose, paint, spacing, height, repeat, restore
+ String action="compose"; // compose, paint, spacing, height, repeat, restore, restoreAll, inside
  WallStyle style;
+ InteriorPlan inside;
+ boolean keepBuildings;
+ int[] preserve={};
+ boolean protects(int code){return Preserve.has(preserve,code);}
  int top=-1;
  boolean airOnly,focus,strict;
  int scale=1;
  String[] use={},ban={};
  void validate(){
   check(version==VERSION,"Versión de plano incompatible");
-  check(Arrays.asList("compose","paint","spacing","height","repeat","restore").contains(action),"Cambio desconocido");
+  check(Arrays.asList("compose","paint","spacing","height","repeat","restore","restoreAll","inside").contains(action),"Cambio desconocido");
   check(top>=-1&&top<=255&&scale>=0&&scale<=2,"Altura o textura inválida");
   check(!focus||(top<0&&!"restore".equals(action)&&!"height".equals(action)&&!"spacing".equals(action)&&!"repeat".equals(action)),"La altura y el ritmo son globales");
   check(use!=null&&ban!=null&&use.length<=512&&ban.length<=512,"Demasiados materiales");
+  check(preserve!=null&&preserve.length<=4096,"Excepciones inválidas");
+  for(int k=0;k<preserve.length;k++)check(preserve[k]>0&&preserve[k]<=4095&&(k==0||preserve[k]>preserve[k-1]),"Estado a conservar inválido");
   for(String[] list:new String[][]{use,ban})for(String v:list)
    check(v!=null&&v.matches("[0-9]{1,3}:[0-9]{1,2}")&&WallBlocks.code(v)>=0,"Paleta inválida");
+  if(inside!=null){
+   check(!focus&&top==-1&&("inside".equals(action)||"compose".equals(action)),"Combinación de herramientas inválida");
+   inside.validate();
+  }
+  if("inside".equals(action)){check(inside!=null,"Falta el interior");return;}
+  if("restoreAll".equals(action)){check(!focus&&top==-1&&inside==null&&preserve.length==0,"Retiro inválido");return;}
   check(style!=null,"Falta el diseño");style.checkStyle();
  }
 }

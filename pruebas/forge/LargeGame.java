@@ -45,6 +45,45 @@ final class LargeGame {
   app.ask("Invertí el degradado");app.settle();
   check(app.review!=null&&app.lastLocal&&!app.fallback&&app.usage.contains("0 tokens"),"No se aplicó revisión local");
   app.exportView(size+"-color");app.commit();
+  int wall=id(0,6,-radius);
+  app.ask("Hacé un piso de ciencia ficción en el perímetro");app.settle();
+  check(app.review!=null&&app.ghost.interior()&&app.wallBrief.interior.floor==5&&app.lastLocal,"Falta piso "+app.info);
+  check(app.ghost.get(app.ghost.a.at(0,0),5)!=0&&id(0,5,0)==1,"Falta vista en el centro o escritura prematura");
+  app.exportView(size+"-floor");app.commit();
+  check(id(0,5,0)==169&&id(0,6,-radius)==wall&&id(radius,5,0)==1,"Material, pared o borde");
+  if(size==300){
+   app.ask("Un pabellón con cuatro columnas en el centro");app.settle();
+   check(app.review!=null&&app.ghost.interior()&&!app.lastLocal&&!app.fallback,"MCP de interior "+app.info);
+   app.commit();check(id(0,6,0)==98&&id(3,9,3)==155&&id(0,5,0)==169,"Pabellón");
+   check(Arrays.asList(app.site.pieces).containsAll(Arrays.asList("base","columnas","techo")),"Faltan piezas en el inspector");
+   app.ask("Subí el techo dos bloques");app.settle();
+   check(app.review!=null&&app.lastLocal&&app.ghost.interior()&&id(0,12,0)==168,"No revisó el movimiento local "+app.info);
+   app.commit();check(id(0,12,0)==0&&id(0,14,0)==168&&id(3,9,3)==155,"El techo no subió solo");
+   app.edit("mover techo 18 0 0");app.settle();
+   check(id(0,14,0)==0&&id(18,14,0)==168&&app.review==null,"Mover con un botón "+app.info);
+   app.edit("mover techo 180 0 0");app.settle();
+   check(id(18,14,0)==168&&app.review==null&&app.info.contains("perímetro"),"Movimiento fuera de la máscara "+app.info);
+   app.hold=Hold.move("techo");
+   app.edit("mover techo 2 0 0");app.settle();
+   check(app.review!=null&&app.ghost!=null&&id(13,14,0)==168,"La rueda no esperó al clic "+app.info);
+   app.hold=null;app.send("deshacer");app.settle();app.send("deshacer");app.settle();
+   check(id(0,12,0)==168&&id(18,14,0)==0&&id(0,5,0)==169,"Deshacer en orden");
+   app.edit("forma caja 5:4 3 4 0 20 5 20");app.settle();
+   check(id(20,6,20)==5&&Arrays.asList(app.site.pieces).contains("caja_1"),"Forma dentro del perímetro "+app.info);
+   app.edit("repetir caja_1 1 0 0");app.settle();
+   check(id(23,6,20)==5&&Arrays.asList(app.site.pieces).contains("caja_2"),"Copia de la pieza "+app.info);
+   app.edit("guardar caja_2");app.settle();Path saved=Paths.get("schematics/caja_2.schematic");
+   for(int j=0;j<200&&!Files.isRegularFile(saved);j++)Thread.sleep(20);
+   check(Files.isRegularFile(saved)&&Files.size(saved)>30,"Guardar una pieza del perímetro "+app.info);
+   app.send("deshacer");app.settle();app.send("deshacer");app.settle();
+   check(id(20,6,20)==0&&id(23,6,20)==0&&id(0,6,-radius)==wall,"Se perdió el perímetro");
+   System.out.println("PASS cambios locales del techo, rueda, límite circular, formas, copias y deshacer");
+   app.send("deshacer");app.settle();
+   check(id(0,6,0)==0&&id(0,5,0)==169,"Deshacer modificó el piso");
+  }
+  app.send("deshacer");app.settle();
+  check(id(0,5,0)==1&&id(0,6,-radius)==wall,"Deshacer modificó la pared");
+  System.out.println("PASS piso completo "+size+" · dentro del mismo sitio, pared intacta");
   for(int j=0;j<2;j++){app.send("deshacer");app.settle();check(app.info.contains("deshecha"),"Fallo al deshacer");}
   check(app.site.count==0&&app.site.excavated,"Se perdió la selección de Vaciar");
   int free=0;

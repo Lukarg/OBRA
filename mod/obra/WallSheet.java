@@ -13,9 +13,10 @@ final class WallSheet {
  final int[] facade;
  final int[] depth;
  final int h;
- static final Color TITLE=new Color(0xf5b82e);
+ static final Color TITLE=new Color(0xc6dafe),CUT=new Color(0xf5b82e);
  WallSheet(WallView view){
   v=view;a=v.a;h=v.top-v.bottom+1;
+  if(v.interior()){facade=depth=new int[0];InteriorImage.paint(v,g);g.dispose();return;}
   facade=new int[v.length*h];depth=new int[facade.length];Arrays.fill(depth,-1);
   for(int i=0;i<v.cols.length;i++)if(v.cols[i]!=null&&v.station[i]>=0){
    for(int y=v.bottom;y<=v.top;y++){
@@ -23,7 +24,7 @@ final class WallSheet {
     if(code!=0&&depth[idx]<=v.depth[i]){depth[idx]=v.depth[i];facade[idx]=code;}
    }
   }
-  g.setColor(new Color(0x2b2a27));g.fillRect(0,0,1000,520);
+  g.setColor(new Color(0x161b23));g.fillRect(0,0,1000,520);
   g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
   label("INTERIOR",12,22);label("CONTORNO",674,22);
   inside();map();
@@ -75,7 +76,7 @@ final class WallSheet {
   }
  }
  void map(){
-  g.setColor(new Color(0x1f1e1c));g.fillRect(672,32,318,304);
+  g.setColor(new Color(0x232b36));g.fillRect(672,32,318,304);
   // Keep the bottom 32 px for the legend, even for a full 512-block square.
   double f=Math.min(306./a.w,260./a.h);
   for(int pass=0;pass<2;pass++)for(int i=0;i<v.cols.length;i++)if(v.cols[i]!=null){
@@ -83,11 +84,11 @@ final class WallSheet {
    int code=v.get(i,y),t=type(code);
    boolean cut=t==REMOVE||t==TERRAIN;
    if((pass==0)!=cut)continue;
-   g.setColor(t==CONFLICT?Color.RED:t==SELECTED?Color.WHITE:cut?TITLE:new Color(0x7cc46a));
+   g.setColor(t==CONFLICT?Color.RED:t==SELECTED?Color.WHITE:cut?CUT:new Color(0x7cc46a));
    int size=Math.max(2,(int)Math.ceil(f));
    g.fillRect(831+(int)((i%a.w-a.w*.5)*f),169+(int)((i/a.w-a.h*.5)*f),size,size);
   }
-  g.setFont(new Font(Font.SANS_SERIF,Font.PLAIN,16));g.setColor(TITLE);g.drawString("Ámbar · terreno y retiros",682,327);
+  g.setFont(new Font(Font.SANS_SERIF,Font.PLAIN,16));g.setColor(CUT);g.drawString("Ámbar · terreno y retiros",682,327);
  }
  int idx(int j,int y){return Math.floorMod(j,v.length)*h+y;}
  int closest(int j,int y){
@@ -98,7 +99,7 @@ final class WallSheet {
   return i;
  }
  void face(){
-  g.setColor(new Color(0x1f1e1c));g.fillRect(10,375,648,138);
+  g.setColor(new Color(0x232b36));g.fillRect(10,375,648,138);
   double f=138./h;
   for(int sx=0;sx<648;sx++)for(int sy=0;sy<138;sy++){
    int j=v.center+(int)Math.floor((sx-324)/f),y=(int)(sy/f),i=closest(j,y);
@@ -109,7 +110,7 @@ final class WallSheet {
   }
  }
  void profile(){
-  g.setColor(new Color(0x1f1e1c));g.fillRect(672,375,318,138);
+  g.setColor(new Color(0x232b36));g.fillRect(672,375,318,138);
   int chosen=-1,max=-1;
   for(int i=0;i<v.cols.length;i++)if(v.cols[i]!=null&&v.depth[i]==0){
    int sum=0;
@@ -121,7 +122,7 @@ final class WallSheet {
   }
   g.setColor(Color.WHITE);g.setFont(new Font(Font.SANS_SERIF,Font.BOLD,21));
   g.drawString("Y "+v.top,805,401);g.drawString("Y "+v.bottom,805,504);
-  g.setColor(new Color(0xb5ae9f));g.setFont(new Font(Font.SANS_SERIF,Font.PLAIN,16));g.drawString("4 bloques máx.",805,454);
+  g.setColor(new Color(0xb9c5dc));g.setFont(new Font(Font.SANS_SERIF,Font.PLAIN,16));g.drawString("4 bloques máx.",805,454);
   if(chosen<0)return;
   for(int y=0;y<h;y++){
    int idx=closest(v.station[chosen],y);

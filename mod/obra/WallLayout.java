@@ -36,7 +36,7 @@ final class WallLayout {
    }
    count+=pieces;
   }
-  check(count>0&&count<32767,"Demasiados paños");
+  check(count>0&&count<InteriorPlan.FLOOR,"Demasiados paños");
   // Penalize sampled bays without an arch centre. No model calls for variants.
   boolean[] middle=new boolean[count+1];int[] samples=new int[count+1];
   for(int i=0;i<n;i++){samples[module[i]]++;if(Math.abs(u[i])<.25)middle[module[i]]=true;}
