@@ -29,12 +29,12 @@ final class Studio extends Panel {
  public void func_73866_w_(){super.func_73866_w_();entry.func_146195_b(mode==DOCK||tab==BUILD);}
  public void func_146281_b(){canvas3d.release();super.func_146281_b();}
  void open(int section){
-  if(project)release();
+  finishNumber(true);if(project)release();
   if(c.hidePanels){c.hidePanels=false;c.save();}
   mode=INSPECT;super.open(section);
  }
  void home(){
-  release();mode=DOCK;tab=BUILD;c.showDig=false;guard="";entry.func_146195_b(true);
+  finishNumber(true);release();mode=DOCK;tab=BUILD;c.showDig=false;guard="";entry.func_146195_b(true);
  }
  void submit(){
   super.submit();
@@ -65,8 +65,10 @@ final class Studio extends Panel {
  void overlay(int view){backMode=mode;mode=view;query="";firstMatch=null;}
  void hide(){c.hidePanels=!c.hidePanels;c.save();if(c.hidePanels)entry.func_146195_b(true);else if(mode==INSPECT)entry.func_146195_b(tab==BUILD);}
  protected void func_73869_a(char ch,int code){
+  if(numberKey(ch,code))return;
   if(positioning){super.func_73869_a(ch,code);return;}
   if(code==1){
+   if(tab==OPTIONS&&colorsOpen){colorsOpen=false;return;}
    if(mode==SEARCH||mode==AUTHORIZE)mode=backMode;
    else if(project)release();
    else if(mode==INSPECT&&!c.hidePanels)home();
@@ -86,7 +88,7 @@ final class Studio extends Panel {
   super.func_73869_a(ch,code);
  }
  protected void func_73864_a(int a,int b,int k){
-  mouseX=a;mouseY=b;
+  finishNumber(true);mouseX=a;mouseY=b;
   if(mode==SEARCH||mode==AUTHORIZE||mode==WHEEL){if(k==0)press(hits,a,b);return;}
   if(positioning||project){super.func_73864_a(a,b,k);return;}
   if(mode==INSPECT&&!c.hidePanels){
@@ -96,11 +98,12 @@ final class Studio extends Panel {
   if(k==0)press(hits,a,b);
  }
  protected void func_146273_a(int a,int b,int k,long time){
-  if(turning){canvas3d.yaw+=(a-prevX)*2;prevX=a;}
+  if(picking>0)pick(a,b);
+  else if(turning){canvas3d.yaw+=(a-prevX)*2;prevX=a;}
   else if(slider!=0)adjust(a);
   else super.func_146273_a(a,b,k,time);
  }
- protected void func_146286_b(int a,int b,int k){turning=false;slider=0;super.func_146286_b(a,b,k);}
+ protected void func_146286_b(int a,int b,int k){turning=false;slider=0;if(picking!=0)c.save();picking=0;super.func_146286_b(a,b,k);}
  void adjust(int mx){
   double f=Math.max(0,Math.min(1,(mx-trackX)/(double)trackW));
   if(slider==1)t.radius=1+(int)Math.round(23*f);else t.power=1+(int)Math.round(9*f);

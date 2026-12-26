@@ -57,6 +57,11 @@ final class InteriorStudio {
   boolean remove=words(s,"borra|saca|elimina|retira|quita|desarma");
   InteriorPlan p=new InteriorPlan();
   r.inside=p;r.action="inside";
+  if(s.matches("(retira|borra|saca|quita|elimina|desarma) (los )?muros (interiores|internos|de adentro)")){
+   p.remove=area.pieces.keySet().stream().filter(k->k.matches("muro_[0-9]+")).toArray(String[]::new);
+   Engine.check(p.remove.length>0,"No hay piezas de muro interior");
+   return "Retirar "+p.remove.length+" muros interiores";
+  }
   p.edit=InteriorEdit.prompt(s,area);
   if(p.edit!=null)return "Pieza";
   if(remove&&s.matches("(borra|saca|elimina|retira|quita|desarma) (el |la )?(piso|[a-z][a-z0-9_]{0,19})")){

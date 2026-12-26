@@ -22,6 +22,7 @@ class SweepTest implements Sweep.Access,Grid {
  public int clean(int x,int z,int x0,int z0,int dim,DigSpec spec){return 0;}
  void run(int dimension,int kind,int n,boolean bottom,boolean roof)throws Exception{
   dim=dimension;d=new DigSpec();d.kind=kind;d.w=n;d.h=n;d.bottom=bottom;d.roof=roof;
+  check(d.start()==(bottom?0:6),"Límite de excavación");
   if(kind==5){d.bits().set(0);d.bits().set(128*128-1);d.bits().set(8096,8200);d.commit();}
   Path root=Files.createTempDirectory("sweep");
   Engine e=new Engine(this,root,root,dim,new int[]{-1024,0,-1024,1024,255,1024});

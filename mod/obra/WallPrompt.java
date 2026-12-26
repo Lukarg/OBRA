@@ -37,6 +37,8 @@ final class WallPrompt {
   if(words(subject,"centro|medio del (pozo|perimetro)|plaza|jardin|puente|fuente|isla|estatua|camino|estacion|templo|castillo|casa|edificio|torre|obelisco|base central|plataforma|piramide|arbol|escultura|granja|catedral|farol(es)?|estanque|lago|tunel|escalera[s]?|bosque|monumento|puerta central")&&
      !words(s,"cada (pano|tramo|modulo)|integrad[ao]s? (a|en) (el muro|la pared|la muralla)"))return true;
   if(!wall(subject)&&words(s,"junto a|al lado de|delante de|frente a|sin tocar|sin modificar|al centro|en (el )?interior|dentro del"))return true;
+  if(words(s,"(retira|borra|saca|quita|elimina|desarma) (los )?muros (interiores|internos|de adentro)"))return true;
+  if(words(s,"(hace|disena|genera|crea|construi|arma|deco\\w*) (un |el |mi |este )?perimetro")&&!words(s,"interior|dentro|adentro|centro|medio"))return false;
   if(wall(s)||words(s,"(retira|borra|saca|quita) (la )?decoracion"))return false;
   // An installed retaining wall does not turn the entire site into a wall tool.
   return !(words(s,"decor\\w*|rode\\w*|recubri\\w*|revesti\\w*")&&words(s,"perimetro|pozo|foso|hueco|contorno")&&!words(s,"interior|dentro|adentro"));

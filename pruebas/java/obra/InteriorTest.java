@@ -52,6 +52,7 @@ public class InteriorTest {
    check(f.role("circuit",i)==f.role("circuit",b.width*b.length-1-i),"Piso asimétrico");
  }
  static void routes(){
+  check(!WallPrompt.inside("hacé un perímetro futurista")&&!WallPrompt.inside("diseñá el perímetro")&&WallPrompt.inside("una casa dentro del perímetro"),"Ruta de perímetro");
   Wire.Data s=new Wire.Data();s.excavated=true;s.a=new int[]{0,99,0};
   for(String q:new String[]{"una base central", "piso de piedra","puente junto a la pared","hacé un templo japonés","nivelá el terreno","colocá una torre al norte","pisos y paredes"}){
    check(WallPrompt.match(s,q)&&WallPrompt.inside(q),"Interior "+q);
@@ -78,6 +79,10 @@ public class InteriorTest {
   check(floor(spire,"Aplaná el interior en Y=34").floor==34,"Cota explícita");
   check(value(floor(spire,"Piso de cuarzo para todo el perímetro").out.get(idx,32))==155*16,"El piso no respetó el material");
   WallBrief brief=new WallBrief(spire,null,"test",null);
+  brief.interior.pieces.put("muro_1",new int[7]);brief.interior.pieces.put("muro_2",new int[7]);
+  WallRecipe walls=new WallRecipe();
+  check(WallPrompt.inside("retirá los muros interiores")&&local("retirá los muros interiores",brief,walls,3)!=null&&walls.inside.remove.length==2,"Retiro de muros");
+  brief.interior.pieces.clear();
   brief.interior.pieces.put("arco",new int[7]);
   check("girar arco 90".equals(InteriorEdit.prompt("giralo 90 grados",brief.interior)),"Giro sin repetir el nombre");
   check("mover arco 0 2 0".equals(InteriorEdit.prompt("subi el arco dos bloques",brief.interior)),"Mover el arco");
