@@ -1,6 +1,6 @@
 # OBRA Estudio 3.1.2-dev
 
-En **Vaciar**, hacé clic en Ancho o Largo y escribí entre 1 y 512. Enter acepta, Tab pasa al otro campo y Esc cancela. El vaciado normal incluye Y=6 y conserva Y=5 y la bedrock. En **Ajustes → Pantalla → Colores** elegí el tono y arrastrá en el recuadro para ajustar la saturación y el brillo del tema.
+En **Vaciar**, hacé clic en Ancho o Largo y escribí entre 1 y 512. Enter acepta, Tab pasa al otro campo y Esc cancela. El vaciado normal incluye Y=6 y conserva Y=5 y la bedrock. En **Ajustes → Colores** elegí el tono y arrastrá en el recuadro para ajustar la saturación y el brillo del tema.
 
 «Retirá los muros interiores» propone retirar las piezas llamadas muro_1, muro_2 y similares. Revisá el plano antes de confirmar.
 
@@ -8,7 +8,7 @@ En **Vaciar**, hacé clic en Ancho o Largo y escribí entre 1 y 512. Enter acept
 
 Conservá A y B o el recorte de **Vaciar**. Abrí **O** y escribí en la barra del pedido. En una pantalla angosta también podés escribir en **Selección**. Cada propuesta se puede revisar antes de confirmar. **Tab** oculta o recupera los paneles. La cruz del inspector vuelve a la barra de herramientas y conserva el texto. **Ctrl+K** abre la búsqueda y mantener **V** abre la rueda. Mové el cursor hacia una herramienta y soltá para elegir. Para asignarle su propia tecla o botón de mouse, buscá **Obra - Rueda de herramientas** en los controles de Minecraft.
 
-En **Ajustes → Pantalla** elegís el tema claro u oscuro y el acento azul, verde o violeta. Se guardan por instancia y se aplican también al HUD.
+En **Ajustes → Colores** elegís el tema claro u oscuro y el acento azul, verde o violeta. Se guardan por instancia y se aplican también al HUD.
 
 | Pedido de ejemplo | Qué cambia |
 |---|---|

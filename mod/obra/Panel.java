@@ -16,7 +16,8 @@ abstract class Panel extends Widgets {
  GuiTextField entry;
  Photo photo;
  ResourceLocation texture,sheet;
- boolean reading,project,positioning,drag,painting,paintValue,display;
+ boolean reading,project,positioning,drag,painting,paintValue;
+ int settings;
  final SheetViewport lens=new SheetViewport();
  int tab,offset,page,blockPage,group=-1,tool,px,py,dx,dy,oldU,oldV;
  /** Content column. Everything on a section screen fits between these. */
@@ -85,7 +86,7 @@ abstract class Panel extends Widgets {
   else{guard=id;guardEnd=c.now()+4500;c.info=msg;}
  }
  void open(int section){
-  colorsOpen=false;tab=t.tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
+  tab=t.tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
  }
  void submit(){
   if(c.busy()||reading||c.site.a==null)return;
@@ -379,8 +380,9 @@ abstract class Panel extends Widgets {
 
  // Ajustes
  void options(){
-  choice(new String[]{"Diseño","Pantalla"},left,28,inner,display?1:0,true,"",i->display=i==1);
-  if(display){screen();return;}
+  choice(new String[]{"Diseño","Pantalla","Colores"},left,28,inner,settings,true,"",i->settings=i);
+  if(settings==1){screen();return;}
+  if(settings==2){picker();return;}
   String[] notes={"Cuánto piensa el modelo. Rápida gasta menos.","Cantidad de relieve y adornos","Máximo de bloques. Los planos grandes tardan más.",
     "Si el suelo es desparejo. Aplanar necesita cambiar el terreno.","Qué pasa con lo que ya está construido",
     "Manda al modelo lo que ves en el juego","Otra consulta para mirar y corregir el plano. Gasta más."};
@@ -392,20 +394,16 @@ abstract class Panel extends Widgets {
   }
  }
  void screen(){
-  if(colorsOpen){picker();return;}
-  label("Estado en pantalla",left,56,inner-80,TEXT);
-  button("Colores",left+inner-76,48,76,true,"Personalizar toda la interfaz",()->colorsOpen=true);
+  label("Estado en pantalla",left,56,inner,TEXT);
   choice(new String[]{"Automático","Siempre visible"},left,68,inner,c.pinned?1:0,true,"Automático aparece sólo mientras trabaja",i->{c.pinned=i==1;c.save();});
   button("Mover",left,90,(inner-4)/2,true,"Arrastralo y guardá su lugar",this::position);
   button("Cámara libre",left+(inner-4)/2+4,90,inner-(inner-4)/2-4,true,"Volá sin mover tu jugador · Tecla G",c::camera);
   toggle("Hacha de madera marca A y B",left,120,inner,c.axe,true,"Clic izquierdo A · Clic derecho B",c::toggleAxe);
   toggle("Recuadro del área en el mundo",left,137,inner,c.selected[8]==0,true,"Mostrar u ocultar la selección",()->option(8,c.selected[8]^1));
-  choice(new String[]{"Oscuro","Claro"},left,176,inner,Theme.scheme,true,"Tema del editor",i->{Theme.apply(i,Theme.tint);c.save();});
-  choice(new String[]{"Azul","Verde","Violeta"},left,196,inner,Theme.custom<0?Theme.tint:-1,true,"Color de acento",i->{Theme.apply(Theme.scheme,i);c.save();});
   int[] colors={0xff68e6be,0xffffc676,POINT_A,POINT_B};String[] names={"Área","Plano","A","B"};
   for(int i=0,at=left;i<4;i++){rect(x+at,y+161,6,6,colors[i]);label(names[i],at+10,160,50,SOFT);at+=24+wide(names[i]);}
  }
- boolean colorsOpen;
+
  int picking;
  float hue;
  void pick(int mx,int my){
@@ -413,25 +411,32 @@ abstract class Panel extends Widgets {
   if(picking==1)hue=dx/(float)(inner-1);
   float[] hsv=java.awt.Color.RGBtoHSB(ACCENT>>16&255,ACCENT>>8&255,ACCENT&255,null);
   float sat=picking==1?Math.max(.5f,hsv[1]):dx/(float)(inner-1);
-  float value=picking==1?Math.max(.65f,hsv[2]):1-Math.max(0,Math.min(89,my-y-79))/89f;
+  float value=picking==1?Math.max(.65f,hsv[2]):1-Math.max(0,Math.min(79,my-y-130))/79f;
   Theme.customize(Theme.shade(hue,sat,value));
  }
  void picker(){
+  int half=(inner-4)/2;
+  label("Tema",left,56,half,TEXT);
+  choice(new String[]{"Oscuro","Claro"},left+half+4,51,inner-half-4,Theme.scheme,true,"Brillo de los paneles",i->{
+   int rgb=Theme.custom;Theme.apply(i,Theme.tint);if(rgb>=0)Theme.customize(rgb);c.save();
+  });
+  label("Color de la interfaz",left,78,inner-80,TEXT);
+  rect(x+left+inner-76,y+75,13,13,ACCENT);
+  label(String.format("#%06X",ACCENT&0xffffff),left+inner-59,78,59,TEXT);
+  choice(new String[]{"Azul","Verde","Violeta"},left,92,inner,Theme.custom<0?Theme.tint:-1,true,"Colores predefinidos",i->{Theme.apply(Theme.scheme,i);c.save();});
   float[] hsv=java.awt.Color.RGBtoHSB(ACCENT>>16&255,ACCENT>>8&255,ACCENT&255,null);
   if(picking==0&&hsv[1]>0)hue=hsv[0];
   for(int i=0;i<inner;i+=2){
    float f=i/(float)(inner-1);
-   rect(x+left+i,y+53,2,18,Theme.shade(f,1,1));
-   for(int j=0;j<90;j+=2)rect(x+left+i,y+79+j,2,2,Theme.shade(hue,f,1-j/89f));
+   rect(x+left+i,y+115,2,10,Theme.shade(f,1,1));
+   for(int j=0;j<80;j+=2)rect(x+left+i,y+130+j,2,2,Theme.shade(hue,f,1-j/79f));
   }
-  area(hits,"Tono",left,53,inner,18,()->{picking=1;pick(mouseX,mouseY);});
-  area(hits,"Color",left,79,inner,90,()->{picking=2;pick(mouseX,mouseY);});
-  rect(x+left+Math.round(hue*(inner-1)),y+51,2,22,INK);
-  int px=x+left+Math.round(hsv[1]*(inner-1)),py=y+79+Math.round((1-hsv[2])*89);
+  area(hits,"Tono",left,115,inner,10,()->{picking=1;pick(mouseX,mouseY);});
+  area(hits,"Color",left,130,inner,80,()->{picking=2;pick(mouseX,mouseY);});
+  rect(x+left+Math.round(hue*(inner-1)),y+113,2,14,INK);
+  int px=x+left+Math.round(hsv[1]*(inner-1)),py=y+130+Math.round((1-hsv[2])*79);
   rect(px-3,py-3,7,7,0xffffffff);rect(px-2,py-2,5,5,0xff000000);rect(px-1,py-1,3,3,ACCENT);
-  rect(x+left,y+177,20,18,ACCENT);label(String.format("#%06X",ACCENT&0xffffff),left+26,182,75,TEXT);
-  button("Volver",left+inner-75,177,75,true,"",()->colorsOpen=false);
-  choice(new String[]{"Oscuro","Claro"},left,197,inner,Theme.scheme,true,"Brillo de los paneles",i->{int rgb=ACCENT;Theme.apply(i,Theme.tint);Theme.customize(rgb);c.save();});
+
  }
  void position(){oldU=c.hud.u;oldV=c.hud.v;positioning=true;drag=false;}
  void finishMove(boolean ok){

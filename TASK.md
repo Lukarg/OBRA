@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · Unificar temas y selector en la pestaña Colores de Ajustes.
+
 - [x] Codex · Escribir medidas de vaciado, personalizar la interfaz y separar los muros interiores del pedido de perímetro.
 
 - [x] Codex · Preservar el apoyo de orillas y aldeas al suavizar laderas, centrar patrones pares, optimizar formas y añadir temas y una rueda configurable.
