@@ -52,6 +52,10 @@ final class LargeGame {
   app.exportView(size+"-floor");app.commit();
   check(id(0,5,0)==169&&id(0,6,-radius)==wall&&id(radius,5,0)==1,"Material, pared o borde");
   if(size==300){
+   String partial="Un pabellón central de prueba interrumpida";
+   app.ask(partial);app.permit=new BuildPermit(app,partial);app.settle();
+   check(app.review!=null&&app.fallback&&app.permit==null&&id(0,6,0)==0,"Recuperación sin Auto "+app.info);
+   System.out.println("PASS borrador interrumpido en revisión manual sin colocar");
    app.ask("Un pabellón con cuatro columnas en el centro");app.settle();
    check(app.review!=null&&app.ghost.interior()&&!app.lastLocal&&!app.fallback,"MCP de interior "+app.info);
    app.commit();check(id(0,6,0)==98&&id(3,9,3)==155&&id(0,5,0)==169,"Pabellón");

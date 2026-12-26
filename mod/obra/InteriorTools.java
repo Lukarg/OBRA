@@ -96,7 +96,7 @@ final class InteriorTools {
     r.inside=new InteriorPlan();r.style=null;r.action="inside";host.reviewed=false;
     return content("Borrador vacío",false);
    case "preview":{
-    check(host.images<4,"Límite de vistas");
+    check(host.images<8,"Límite de vistas");
     r.validate();
     ByteArrayOutputStream out=new ByteArrayOutputStream();
     ImageIO.write(InteriorImage.preview(b,r),"png",out);

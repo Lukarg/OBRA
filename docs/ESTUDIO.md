@@ -1,4 +1,4 @@
-# OBRA Estudio 3.1.0-dev
+# OBRA Estudio 3.1.1-dev
 
 ## Construir en un perímetro ya excavado
 
@@ -40,6 +40,12 @@ El mod resuelve localmente los pisos de material simple, tramas conocidas y nive
 - El límite de la selección es 512 × 512. En el interior se admiten 512 operaciones, 128 por lote, hasta 12 millones de posiciones de cálculo y seis millones de posiciones de proyecto por revisión. En una selección común de edificios se conserva el límite de 131 072 posiciones.
 
 Una nueva captura reconoce las celdas que cambiaron desde la revisión previa como terreno actual. Los cambios ajenos a la nueva propuesta quedan fuera del conjunto que se escribe. Si cambia un bloque que sí se va a editar tras la captura, el servidor comprueba el conflicto antes de escribir. La vegetación y la tierra admiten los cambios naturales descritos abajo.
+
+## Recuperación ante un cierre del agente
+
+Desde 3.1.1, el agente guarda un borrador temporal por pedido. Si termina sin entregar o falla después de dibujar, OBRA intenta validar ese borrador y mostrarlo en Revisar. **Respaldo · Borrador parcial** requiere confirmación manual incluso con Auto. Revisá que esté completo. Si el agente nunca produjo geometría válida, no hay nada que recuperar. El borrador temporal se elimina al terminar la llamada. Pausar o cerrar Minecraft no guarda este borrador para otra sesión.
+
+La sesión permite 64 llamadas de trabajo y reserva hasta ocho vistas y la entrega final. En el registro del cliente, `event=agent` distingue la salida del proceso del resultado de OBRA. Los códigos 31–38 indican, en orden, tiempo agotado, error de proceso, falta de diseño, operación rechazada, lote excesivo, MCP sin iniciar, herramientas sin usar o plano demasiado grande. Se registra si se recuperó un borrador. El registro omite el pedido y el contenido del agente.
 
 ## Recorrido de un pedido
 

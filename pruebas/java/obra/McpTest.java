@@ -29,11 +29,29 @@ public class McpTest {
    check(call(in,out,"stage","{}").has("isError"),"sin vista");
    check(!call(in,out,"extrude","{\"rows\":[[4,0,-80,40,80,80,4,3,5]]}").has("isError"),"línea");
    check(call(in,out,"extrude","{\"rows\":[[1,0,0,0,0,0,5,3,4]]}").has("isError"),"fuera");
+   Workshop.Result recovered=new Workshop.Result();
+   Path backup=StudioAgent.delivery(root,0,false,65536,recovered);
+   check(recovered.recovered&&backup!=null&&new WallDesign(path,load(backup,WallRecipe.class),null,0).changed>0,"Borrador sin stage");
+   check(StudioAgent.delivery(root,9,true,65536,new Workshop.Result())!=null,"Perdió borrador en timeout");
+   Workshop.Result large=new Workshop.Result();
+   check(StudioAgent.delivery(root,0,false,1,large)==null&&large.code==38,"Límite de tamaño");
+   for(int n=0;n<25;n++)check(!call(in,out,"inspect","{}").has("isError"),"Corte a 24");
+   for(int n=0;n<45;n++)call(in,out,"inspect","{}");
+   check(call(in,out,"inspect","{}").has("isError"),"Sin límite");
    check(G.toJson(call(in,out,"preview","{}")).contains("image/png"),"imagen");
    check(!call(in,out,"stage","{}").has("isError"),"entregar");
    check(call(in,out,"stage","{}").has("isError"),"doble");
   }finally{p.destroyForcibly();}
+  Workshop.Result complete=new Workshop.Result();
+  check(StudioAgent.delivery(root,0,false,65536,complete).equals(root.resolve("proposal"))&&!complete.recovered,"Entrega normal");
   WallRecipe r=load(root.resolve("proposal"),WallRecipe.class);
+  Files.delete(root.resolve("proposal"));Files.delete(root.resolve("draft"));
+  for(int code:new int[]{31,32,34,36,37}){
+   if(code==36)Files.delete(root.resolve("ready"));
+   if(code==37){Files.createFile(root.resolve("ready"));Files.delete(root.resolve("status"));}
+   Workshop.Result outcome=new Workshop.Result();
+   check(StudioAgent.delivery(root,code==32?9:0,code==31,65536,outcome)==null&&outcome.code==code,"Diagnóstico "+code);
+  }
   WallDesign d=new WallDesign(path,r,null,0);
   check(d.changed>0,"sin pared");
   System.out.println("PASS MCP por stdio · "+d.summary());

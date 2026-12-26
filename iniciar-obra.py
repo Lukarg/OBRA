@@ -8,7 +8,7 @@ SERVER=ROOT/'server'
 INSTANCE='OBRA 2.0'
 PRISM=Path(os.environ.get('PRISM',Path.home()/'.local/share/PrismLauncher'))
 ADDRESS='127.0.0.1:25566'
-VERSION='3.1.0-dev'
+VERSION='3.1.1-dev'
 def require(ok,message):
     if not ok:raise ValueError(message)
 def settings(path):

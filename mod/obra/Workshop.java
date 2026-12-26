@@ -335,7 +335,7 @@ abstract class Workshop extends Obra.Proxy {
  static void background(Runnable work){
   Thread t=new Thread(work,"Obra local");t.setDaemon(true);t.start();
  }
- static class Result {int code;String body;}
+ static class Result {int code;boolean recovered;String body;}
  void generate(Engine.State state,String prompt){
   Object connection=session;
   running=true;phase=resuming?"Comprobando proyecto":"Preparando diseño";
@@ -353,6 +353,7 @@ abstract class Workshop extends Obra.Proxy {
     com.google.gson.JsonObject payload=Engine.G.toJsonTree(req).getAsJsonObject();
     Result r=job.run(payload,report);
     Engine.Plan plan=r.code==0?Engine.G.fromJson(r.body,Engine.Plan.class):null;
+    if(plan!=null&&r.recovered)plan.summary="Respaldo · Borrador parcial, revisalo";
     ObraTrace.bridge(r.code,plan!=null&&plan.localEdit,plan!=null&&plan.summary!=null&&plan.summary.startsWith("Respaldo · "),now()-since);
     clientThread(()->{
      if(connection!=session||connection!=connection()||task!=job)return;
@@ -364,6 +365,7 @@ abstract class Workshop extends Obra.Proxy {
       preview=plan.preview;plan.preview=null;
       analysis=plan.summary==null?"":plan.summary;
       fallback=plan.summary!=null&&plan.summary.startsWith("Respaldo · ");
+      if(r.recovered)permit=null;
       reason=fallback?plan.summary.replace("conexion","conexión"):"";lastLocal=plan.localEdit;plan.summary=null;plan.localEdit=false;
       if(plan.recipe!=null){
        if(!wallRequest||wallBrief==null||!wallBrief.ticket.equals(plan.recipe.ticket)){note("Cambió la selección");return;}
@@ -389,7 +391,13 @@ abstract class Workshop extends Obra.Proxy {
      if(r.code==22){note("Paleta incompatible. Sumá bloques o usá Preferidos.");return;}
      if(r.code==21){note("No existe ese componente. Consultá Piezas.");return;}
      if(r.code==13){note("El modelo devolvió un plano vacío. Ajustá el pedido.");return;}
-     if(r.code==14){note("Etapa sin respuesta. Usá Retomar.");return;}
+     if(r.code>=31&&r.code<=38){
+      permit=null;
+      note(new String[]{"La IA superó los 15 minutos","Falló el proceso de IA · Revisá Cuenta",
+        "La IA terminó sin dibujar bloques","La IA envió operaciones inválidas",
+        "Lote demasiado grande para MCP","No arrancó el agente MCP",
+        "La IA no usó las herramientas de OBRA","Plano demasiado grande para enviar"}[r.code-31]);return;
+     }
      if(r.code>=16&&r.code<=20){
       note(new String[]{"No hay borrador guardado en esta marca.","El lugar cambió desde ese borrador. Escribí el cambio y tocá Diseñar.",
          "Falta la primera foto. Pegala y pulsá Retomar.","Límite de etapas. Dividí la obra en proyectos.",

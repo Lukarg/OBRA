@@ -1,8 +1,10 @@
-# Estado de OBRA Estudio 3.1.0-dev
+# Estado de OBRA Estudio 3.1.1-dev
 
 El mismo campo de pedido sirve para nivelación, pisos, piezas y paredes de un perímetro. Los paneles de Estudio se abren sobre el editor y se ocultan con Tab. El servidor conserva la comprobación de mundo, dimensión, zona y revisión, más el diario de cambios. Ver [Estudio](ESTUDIO.md) y [pruebas reproducibles](PRUEBAS.md).
 
-El 25 de diciembre de 2026 pasaron las 64 comprobaciones de `verificar.sh` repartidas en seis tandas con el mismo JAR. Se probaron el cliente simulado, las dos interfaces de proveedor con respuestas simuladas y Forge en memoria. El piso mantuvo la muralla en el círculo de radio 150 y en el cuadrado de 512 × 512. En una copia de un mundo existente se revirtieron tres revisiones sin diferencias en 9.437.184 posiciones. Quedan pendientes las pruebas con ventana real de Prism, una cuenta conectada y el servidor remoto de Windows en esta versión.
+En 3.1.1 pasaron la tanda editor, la pausa de procesos y el laboratorio Forge de radio 150 con una interrupción simulada antes de entregar el diseño. El borrador apareció en revisión sin colocar bloques.
+
+En 3.1.0, el 25 de diciembre de 2026 pasaron las 64 comprobaciones de `verificar.sh` repartidas en seis tandas con el mismo JAR. Se probaron el cliente simulado, las dos interfaces de proveedor con respuestas simuladas y Forge en memoria. El piso mantuvo la muralla en el círculo de radio 150 y en el cuadrado de 512 × 512. En una copia de un mundo existente se revirtieron tres revisiones sin diferencias en 9.437.184 posiciones. Quedan pendientes las pruebas con ventana real de Prism, una cuenta conectada y el servidor remoto de Windows en esta versión.
 
 ## Taller 2.10.0 · Referencia histórica
 

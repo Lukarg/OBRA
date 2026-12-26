@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · Reservar la entrega MCP y recuperar borradores parciales sin Auto cuando falla el agente.
+
 - [x] Codex · Revisar la privacidad del repositorio y excluir datos locales del paquete público.
 
 - [x] Codex · Extender el pedido al interior del perímetro, nivelar sin columnas, ajustar el reemplazo y unificar las pantallas de Estudio.

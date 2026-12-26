@@ -48,7 +48,7 @@ public final class StudioMcp {
     "\"ops\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}"));
    all.add(tool("transform","move, copy, rotate (90 grados), mirror (X), luego desplazamiento [x,y,z] de una pieza.",
     "\"piece\":{\"type\":\"string\"},\"action\":{\"type\":\"string\"},\"delta\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}"));
-   all.add(tool("preview","Ver planta y dos elevaciones, hasta 3 vistas.",""));
+   all.add(tool("preview","Ver planta y dos elevaciones, hasta 8 vistas.",""));
    all.add(tool("stage","Validar y entregar la versión revisada.",""));
    JsonObject r=new JsonObject();r.add("tools",all);return r;
   }
@@ -60,7 +60,7 @@ public final class StudioMcp {
     "\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}},\"reset\":{\"type\":\"boolean\"}"));
   all.add(tool("paint","Seis id:meta para zócalo, cuerpo, luz, pilares, cornisas y acentos. gradient -100..100, weather 0..100.",
     "\"colors\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"gradient\":{\"type\":\"integer\"},\"weather\":{\"type\":\"integer\"}"));
-  all.add(tool("preview","Render de muestra. Arriba material, abajo relieve. Máximo tres vistas.",""));
+  all.add(tool("preview","Render de muestra. Arriba material, abajo relieve. Máximo ocho vistas.",""));
   all.add(tool("stage","Guardar la propuesta revisada para validación de Forge. Finaliza el diseño.",""));
   JsonObject r=new JsonObject();r.add("tools",all);return r;
  }
@@ -70,8 +70,30 @@ public final class StudioMcp {
   if(image)c.addProperty("mimeType","image/png");
   list.add(c);result.add("content",list);return result;
  }
+ // Reserve preview and stage even after the editing budget runs out.
  JsonObject invoke(String name,JsonObject a)throws Exception{
-  check(++calls<=24&&!done,"Sesión finalizada");
+  check(!done,"Sesión finalizada");
+  if(!name.equals("stage")&&!name.equals("preview"))
+   check(++calls<=64,"Límite de edición. Usá preview y stage ahora.");
+  JsonObject answer=perform(name,a);
+  if(name.equals("reset"))Files.deleteIfExists(dir.resolve("draft"));
+  else if(Arrays.asList("shape","transform","compose","extrude","paint","floor","remove","walls","preview").contains(name)){
+   // A checkpoint is never an authorization. The client must validate it
+   // again and the player must approve the server's actual diff.
+   try{
+    if(model!=null){model.validate();save(dir.resolve("draft"),model.draft);}
+    else{
+     if(interior==null){
+      if(design==null||design.art.equals("canvas")&&design.strokes.length==0)return answer;
+      recipe.style=design;
+     }
+     recipe.validate();save(dir.resolve("draft"),recipe);
+    }
+   }catch(IllegalArgumentException incomplete){Files.deleteIfExists(dir.resolve("draft"));}
+  }
+  return answer;
+ }
+ JsonObject perform(String name,JsonObject a)throws Exception{
   if(name.equals("reference")&&photo!=null)return content(photo,true);
   if(interior!=null)return interior.invoke(name,a);
   if(model!=null){
@@ -80,7 +102,7 @@ public final class StudioMcp {
     case "shape":model.batch(a.getAsJsonArray("ops"));break;
     case "transform":model.transform(a.get("piece").getAsString(),a.get("action").getAsString(),G.fromJson(a.get("delta"),int[].class));break;
     case "preview":
-     check(images<3,"Límite de vistas");
+     check(images<8,"Límite de vistas");
      ByteArrayOutputStream buf=new ByteArrayOutputStream();ImageIO.write(model.preview(),"png",buf);
      images++;reviewed=true;return content(Base64.getEncoder().encodeToString(buf.toByteArray()),true);
     case "stage":
@@ -124,7 +146,7 @@ public final class StudioMcp {
     if(a.has("gradient"))s.gradient=a.get("gradient").getAsInt();
     if(a.has("weather"))s.weather=a.get("weather").getAsInt();break;
    case "preview":
-    check(images<3,"Límite de vistas");
+    check(images<8,"Límite de vistas");
     ByteArrayOutputStream out=new ByteArrayOutputStream();
     ImageIO.write(preview(s,recipe,brief.top-brief.bottom+1),"png",out);
     reviewed=true;images++;return content(Base64.getEncoder().encodeToString(out.toByteArray()),true);
@@ -145,7 +167,7 @@ public final class StudioMcp {
   try{
    switch(req.get("method").getAsString()){
     case "initialize":
-     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.1.0-dev\"},\"capabilities\":{\"tools\":{}}}");
+     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.1.1-dev\"},\"capabilities\":{\"tools\":{}}}");
      String version=req.getAsJsonObject("params").get("protocolVersion").getAsString();
      result.addProperty("protocolVersion",Arrays.asList("2025-11-25","2025-06-18","2025-03-26","2024-11-05").contains(version)?version:"2025-11-25");break;
     case "tools/list":result=list();break;
@@ -162,13 +184,20 @@ public final class StudioMcp {
  }
  public static void main(String[] args)throws Exception{
   StudioMcp server=new StudioMcp(Paths.get(args[0]));
+  Files.createFile(server.dir.resolve("ready"));
   BufferedReader reader=new BufferedReader(new InputStreamReader(System.in,"UTF-8"));
   PrintWriter writer=new PrintWriter(new OutputStreamWriter(System.out,"UTF-8"),true);
   String line;
   while((line=reader.readLine())!=null){
-   if(line.length()>131072)return;
-   JsonObject reply=server.dispatch(obj(line));
-   if(reply!=null)writer.println(G.toJson(reply));
+   if(line.length()>131072){save(server.dir.resolve("status"),35);return;}
+   JsonObject request=obj(line),reply=server.dispatch(request);
+   if(reply!=null){
+    if("tools/call".equals(request.get("method").getAsString())){
+     JsonObject result=reply.getAsJsonObject("result");
+     save(server.dir.resolve("status"),result!=null&&result.has("isError")?34:33);
+    }
+    writer.println(G.toJson(reply));
+   }
   }
  }
 }

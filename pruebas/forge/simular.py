@@ -37,6 +37,9 @@ elif sys.argv[1]=='exec':
             assert 'industrial' in prompt
             tool('compose',art='orbital',span=23)
             tool('extrude',rows=[[3,1,-80,17,80,17,3,4,0]])
+        if 'prueba interrumpida' in prompt:
+            mcp.stdin.close()
+            sys.exit(9)
         assert tool('preview')['type']=='image'
         tool('stage')
         mcp.stdin.close()

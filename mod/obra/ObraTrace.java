@@ -10,6 +10,9 @@ final class ObraTrace {
   for(StackTraceElement f:cause.getStackTrace())if(f.getClassName().startsWith("obra.")&&!f.getMethodName().equals("check")){line=f.getLineNumber();file=f.getFileName();break;}
   write("event=error stage="+where+" class="+cause.getClass().getSimpleName()+" line="+file+":"+line);
  }
+ static void agent(int exit,int code,boolean recovered,boolean expired){
+  write("event=agent exit="+exit+" code="+code+" recovered="+recovered+" timeout="+expired);
+ }
  static void bridge(int code,boolean local,boolean fallback,long ms){
   write("event=bridge exit="+code+" local="+local+" fallback="+fallback+" ms="+ms);
  }
