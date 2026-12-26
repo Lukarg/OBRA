@@ -5,10 +5,11 @@ import hashlib,json,os,shutil,subprocess,sys,time
 
 ROOT=Path(__file__).resolve().parent
 SERVER=ROOT/'server'
-INSTANCE='OBRA 2.0'
 PRISM=Path(os.environ.get('PRISM',Path.home()/'.local/share/PrismLauncher'))
+# The instance that instalar-cliente.sh makes, or the one from the 2.x versions with its settings.
+INSTANCE='OBRA Estudio' if (PRISM/'instances/OBRA Estudio/.obra-estudio').is_file() else 'OBRA 2.0'
 ADDRESS='127.0.0.1:25566'
-VERSION='3.1.2-dev'
+VERSION='3.2.0'
 def require(ok,message):
     if not ok:raise ValueError(message)
 def settings(path):
@@ -16,7 +17,7 @@ def settings(path):
                 if '=' in line and not line.strip().startswith(('#','!')))
 def check(local=True):
     profile=PRISM/'instances'/INSTANCE
-    require((profile/'.obra-2').is_file(),'Instalá primero la instancia con bash instalar-cliente.sh.')
+    require((profile/'.obra-2').is_file() or (profile/'.obra-estudio').is_file(),'Instalá primero la instancia con bash instalar-cliente.sh.')
     pack=json.loads((profile/'mmc-pack.json').read_text())
     parts={c['uid']:c['version'] for c in pack['components']}
     require(parts.get('net.minecraft')=='1.12.2' and parts.get('net.minecraftforge')=='14.23.5.2859','Revisá Minecraft y Forge en Prism.')
@@ -24,8 +25,8 @@ def check(local=True):
     require((profile/'minecraft/mods/Obra.jar').read_bytes()==mod,'El cliente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
     bridge=Path.home()/'.local/share/obra2'
     source=ROOT/'puente'
-    for path in [*source.glob('*.py'),source/'colores.tsv',*(source/'criterios').glob('*.txt')]:
-        require((bridge/path.relative_to(source)).read_bytes()==path.read_bytes(),'El puente debe actualizarse. Ejecutá bash instalar-cliente.sh.')
+    for path in [] if not bridge.is_dir() else [*source.glob('*.py'),source/'colores.tsv',*(source/'criterios').glob('*.txt')]:
+        require((bridge/path.relative_to(source)).read_bytes()==path.read_bytes(),'El puente debe actualizarse. Ejecutá bash herramientas/instalar-puente.sh.')
     require(shutil.which('prismlauncher'),'Falta el ejecutable prismlauncher.')
     print('Prism y puente verificados · '+INSTANCE+' · Forge 1.12.2 · JAR '+hashlib.sha256(mod).hexdigest()[:12],flush=True)
     if not local:return
@@ -74,7 +75,7 @@ def main(args):
     start=0 if active else time.time_ns()
     server=None
     if not active:
-        print('Consola de OBRA 2.0 · Escribí stop para guardar y cerrar el servidor.',flush=True)
+        print('Consola de OBRA · Escribí stop para guardar y cerrar el servidor.',flush=True)
         server=subprocess.Popen(['bash','iniciar.sh'],cwd=SERVER)
     else:print('Servidor ya iniciado. Se conserva la consola original.',flush=True)
     until=time.monotonic()+180

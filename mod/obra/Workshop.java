@@ -206,9 +206,15 @@ abstract class Workshop extends Obra.Proxy {
  boolean lastLocal;
  void resumeDesign(String photo){
   if(busy())return;
-  if(!text.trim().isEmpty()){ask(text,photo);return;}
+  StudioAgent.Saved last=StudioAgent.resumable(site.a,site.dim)?StudioAgent.saved:null;
+  String typed=text.trim();
+  boolean agent=last!=null&&(typed.isEmpty()||typed.equals(last.prompt));
+  if(!agent&&!typed.isEmpty()){ask(text,photo);return;}
+  // The bridge keeps its own drafts on disk.
+  if(!agent&&!(selected[0]==0&&Bridge.installed())){note("No hay borrador guardado en esta marca.");return;}
   wallRequest=false;wallBrief=null;
-  draft=new ReviewContext(text,options());resuming=true;pendingPhoto=photo;request="";analysis="";
+  if(agent)text=last.prompt;
+  draft=new ReviewContext(text,options());resuming=true;pendingPhoto=photo;request=agent?last.prompt:"";analysis="";
   send("disenar");
  }
  void pauseDesign(){

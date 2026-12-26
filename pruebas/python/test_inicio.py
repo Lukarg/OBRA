@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
         spawn.return_value=child
         assert app.main([])==0 and spawn.call_count==2
         assert spawn.call_args_list[0].args[0]==['bash','iniciar.sh']
-        assert spawn.call_args.args[0][-4:]==['--launch','OBRA 2.0','--server',app.ADDRESS]
+        assert spawn.call_args.args[0][-4:]==['--launch',app.INSTANCE,'--server',app.ADDRESS]
         spawn.reset_mock();running.return_value=True
         assert app.main([])==0 and spawn.call_count==1 and spawn.call_args.args[0][0]=='prismlauncher'
         spawn.reset_mock();running.return_value=False

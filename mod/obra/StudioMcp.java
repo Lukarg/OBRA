@@ -26,6 +26,13 @@ public final class StudioMcp {
   brief=G.fromJson(request.get("wall"),WallBrief.class);
   JsonObject opts=request.getAsJsonObject("options");
   model=brief==null?new ModelDraft(G.fromJson(request.get("site"),State.class),opts):null;
+  if(model!=null&&request.has("draft")){
+   // The land may have changed since then, so it only counts if it is still valid.
+   Plan before=G.fromJson(request.get("draft"),Plan.class);
+   model.draft.blocks=before.blocks;model.draft.parts=before.parts;
+   try{model.validate();save(root.resolve("draft"),model.draft);}
+   catch(IllegalArgumentException old){model.draft=new ModelDraft(G.fromJson(request.get("site"),State.class),opts).draft;}
+  }
   photo=request.has("photo")?request.get("photo").getAsString():null;
   recipe=brief==null?null:recipe(brief,opts);
   seed=request.get("seed").getAsInt();
@@ -173,7 +180,7 @@ public final class StudioMcp {
   try{
    switch(req.get("method").getAsString()){
     case "initialize":
-     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.1.2-dev\"},\"capabilities\":{\"tools\":{}}}");
+     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\""+Obra.VERSION+"\"},\"capabilities\":{\"tools\":{}}}");
      String version=req.getAsJsonObject("params").get("protocolVersion").getAsString();
      result.addProperty("protocolVersion",Arrays.asList("2025-11-25","2025-06-18","2025-03-26","2024-11-05").contains(version)?version:"2025-11-25");break;
     case "tools/list":result=list();break;

@@ -28,4 +28,6 @@ fi
 install -m644 Obra.jar "$game/mods/Obra.jar.new"
 mv "$game/mods/Obra.jar.new" "$game/mods/Obra.jar"
 cmp -s "$game/mods/Obra.jar" Obra.jar
+# The short route. Without Python everything else works the same.
+if command -v python3 >/dev/null;then bash herramientas/instalar-puente.sh;fi
 echo "Instalado en $inst. Usá el mismo JAR en el servidor."

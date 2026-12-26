@@ -21,10 +21,12 @@ final class DesignTask {
    if(WallPrompt.air(text))request.getAsJsonObject("site").addProperty("mode","aire");
    else if(WallPrompt.keepBuildings(text))request.getAsJsonObject("options").addProperty("keepBuildings",true);
   }
-  if(!request.has("wall")&&!request.has("photo")){
+  boolean resume=request.has("resume")&&request.get("resume").getAsBoolean();
+  if(!resume&&!request.has("wall")&&!request.has("photo")){
    Workshop.Result result=local(request);
    if(result!=null)return result;
   }
+  if(Bridge.takes(request))return Bridge.run(this,request,report);
   return StudioAgent.run(this,request,report);
  }
  Workshop.Result local(JsonObject request)throws Exception{

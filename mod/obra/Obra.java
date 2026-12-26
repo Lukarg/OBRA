@@ -25,7 +25,7 @@ public class Obra {
  static final SimpleNetworkWrapper channel=NetworkRegistry.INSTANCE.newSimpleChannel("obra20");
  @SidedProxy(clientSide="obra.Client",serverSide="obra.Obra$Proxy")
  public static Proxy proxy;
- public static final String VERSION="3.1.2-dev";
+ public static final String VERSION="3.2.0";
  public static class Proxy {
   public void init(){}
   public void receive(Wire.Reply msg){}
