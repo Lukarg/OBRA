@@ -29,6 +29,9 @@ public class McpTest {
    check(call(in,out,"stage","{}").has("isError"),"sin vista");
    check(!call(in,out,"extrude","{\"rows\":[[4,0,-80,40,80,80,4,3,5]]}").has("isError"),"línea");
    check(call(in,out,"extrude","{\"rows\":[[1,0,0,0,0,0,5,3,4]]}").has("isError"),"fuera");
+   check(call(in,out,"extrude","{\"replace\":[1,1],\"rows\":[]}").has("isError"),"Aceptó índice fuera del plano");
+   check(!call(in,out,"extrude","{\"replace\":[0,1],\"rows\":[[4,0,-65,45,65,75,3,2,4]]}").has("isError"),"Reemplazar trazos");
+   check(load(root.resolve("draft"),WallRecipe.class).style.strokes.length==1,"Duplicó trazos");
    Workshop.Result recovered=new Workshop.Result();
    Path backup=StudioAgent.delivery(root,0,false,65536,recovered);
    check(recovered.recovered&&backup!=null&&new WallDesign(path,load(backup,WallRecipe.class),null,0).changed>0,"Borrador sin stage");

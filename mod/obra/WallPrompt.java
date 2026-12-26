@@ -27,6 +27,7 @@ final class WallPrompt {
  }
  static boolean inside(String text){
   String s=subject(text);
+  if(WallEmblem.request(text))return false;
   if(level(s))return true;
   if(words(s,"desde (el )?(piso|suelo) hasta|hasta el (piso|suelo)|de (piso|suelo) a techo|a ras del (piso|suelo)")&&wall(s)&&!combined(s))return false;
   if(floor(s))return true;

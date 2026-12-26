@@ -56,8 +56,8 @@ public final class StudioMcp {
   all.add(tool("catalog","Materiales sólidos válidos id:meta, preferencias y exclusiones.",""));
   all.add(tool("compose","Construye una base. art orbital, cathedral, pagoda, canvas o current. focus solo para modificar el paño apuntado. span 7..48, period 2..12.",
     "\"art\":{\"type\":\"string\"},\"focus\":{\"type\":\"boolean\"},\"span\":{\"type\":\"integer\"},\"period\":{\"type\":\"integer\"}"));
-  all.add(tool("extrude","Añade hasta 64 trazos. Cada fila [cada,desfase,x0,y0,x1,y1,profundidad,material,radio]. Cada 1..128 paños, desfase 0..cada-1. X -100..100, Y 0..100 desde base, profundidad 1..4, material 0..5, radio 0 rectángulo o 1..50 línea. reset limpia trazos.",
-    "\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}},\"reset\":{\"type\":\"boolean\"}"));
+  all.add(tool("extrude","Añade hasta 64 trazos. Cada fila [cada,desfase,x0,y0,x1,y1,profundidad,material,radio]. Cada 1..128 paños, desfase 0..cada-1. X -100..100, Y 0..100 desde base, profundidad 1..4, material 0..5, radio 0 rectángulo o 1..50 línea. reset limpia trazos. replace [inicio desde cero,cantidad] sustituye un rango por rows.",
+    "\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}},\"reset\":{\"type\":\"boolean\"},\"replace\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}"));
   all.add(tool("paint","Seis id:meta para zócalo, cuerpo, luz, pilares, cornisas y acentos. gradient -100..100, weather 0..100.",
     "\"colors\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"gradient\":{\"type\":\"integer\"},\"weather\":{\"type\":\"integer\"}"));
   all.add(tool("preview","Render de muestra. Arriba material, abajo relieve. Máximo ocho vistas.",""));
@@ -140,7 +140,13 @@ public final class StudioMcp {
    case "extrude":
     List<int[]> rows=new ArrayList<>();
     if(!a.has("reset")||!a.get("reset").getAsBoolean())Collections.addAll(rows,s.strokes);
-    Collections.addAll(rows,G.fromJson(a.get("rows"),int[][].class));s.strokes=rows.toArray(new int[0][]);break;
+    int start=rows.size();
+    if(a.has("replace")){
+     int[] range=G.fromJson(a.get("replace"),int[].class);
+     check(range.length==2&&range[0]>=0&&range[0]<rows.size()&&range[1]>0&&range[1]<=rows.size()-range[0],"Rango de trazos inválido");
+     start=range[0];rows.subList(start,start+range[1]).clear();
+    }
+    rows.addAll(start,Arrays.asList(G.fromJson(a.get("rows"),int[][].class)));s.strokes=rows.toArray(new int[0][]);break;
    case "paint":
     if(a.has("colors"))s.colors=G.fromJson(a.get("colors"),String[].class);
     if(a.has("gradient"))s.gradient=a.get("gradient").getAsInt();
@@ -167,7 +173,7 @@ public final class StudioMcp {
   try{
    switch(req.get("method").getAsString()){
     case "initialize":
-     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.1.1-dev\"},\"capabilities\":{\"tools\":{}}}");
+     result=obj("{\"serverInfo\":{\"name\":\"obra\",\"version\":\"3.1.2-dev\"},\"capabilities\":{\"tools\":{}}}");
      String version=req.getAsJsonObject("params").get("protocolVersion").getAsString();
      result.addProperty("protocolVersion",Arrays.asList("2025-11-25","2025-06-18","2025-03-26","2024-11-05").contains(version)?version:"2025-11-25");break;
     case "tools/list":result=list();break;

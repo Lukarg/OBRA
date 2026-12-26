@@ -44,6 +44,8 @@ final class WallStudio {
   }
   if(b.interior!=null)return InteriorStudio.local(text,b,r,seed);
   String t=plain(text).replaceAll("[!.]+$","");
+  WallStyle emblem=WallEmblem.replacement(t,b.style);
+  if(emblem!=null){r.style=emblem;r.action="motif";return "Emblema";}
   if(b.selected!=null&&b.module>0&&t.matches("(saca|quita|elimina) los pilares de este (tramo|pano|modulo)")){
    r.style=Engine.G.fromJson(Engine.G.toJson(b.selected),WallStyle.class);r.focus=true;r.style.rib="none";return "Pilares retirados";
   }

@@ -1,4 +1,4 @@
-# OBRA Estudio 3.1.1-dev
+# OBRA Estudio 3.1.2-dev
 
 ## Construir en un perímetro ya excavado
 
@@ -15,6 +15,8 @@ Conservá A y B o el recorte de **Vaciar**. Abrí **O** y escribí en la barra d
 | «Subí el techo dos bloques» | Mueve la pieza llamada techo. Si solo hay una pieza, «giralo 90 grados» gira esa pieza alrededor de su centro. |
 | «Retirá el obelisco» | Si la pieza se llama obelisco, la retira sin volver a generar el piso. |
 | «Retirá la muralla» | Revierte la pared y su ladera conservando el resto del proyecto. |
+
+Un pedido como «reemplazá el 77 con otra cosa» se interpreta como un letrero de la pared. Si OBRA reconoce dos sietes dibujados con cuatro trazos consecutivos, propone un rombo en sus repeticiones sin llamar a la cuenta. La edición conserva el volumen, el piso y los paños con diseños individuales. Para otros dibujos numéricos el agente puede reemplazar un rango de trazos de la composición actual. Para indicar un material usá el formato de bloque con metadatos, por ejemplo `77:0`.
 
 **Todo** queda seleccionado al marcar un sitio nuevo. Permite sustituir bloques comunes, abrir espacios y retirar sobrantes. «Solo aire» limita ese pedido y sitúa un revestimiento sobre la superficie. El selector en **Selección** permite mantener esa preferencia. «Conservá el agua», «sin tocar la madera», «respetá las construcciones» y «excepto 35:7» son ejemplos de excepciones por pedido. Las reglas reconocen familias frecuentes y estados numéricos de 1.12.2. Revisá el holograma si la restricción es más específica. El servidor excluye bedrock, estados desconocidos, datos de entidad de bloque y mecanismos protegidos.
 

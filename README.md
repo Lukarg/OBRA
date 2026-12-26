@@ -1,4 +1,4 @@
-# OBRA Estudio · 3.1.1-dev
+# OBRA Estudio · 3.1.2-dev
 
 Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. Esta rama es experimental. Para probarla usá una copia del mundo.
 

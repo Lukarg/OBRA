@@ -1,4 +1,4 @@
-# Estado de OBRA Estudio 3.1.1-dev
+# Estado de OBRA Estudio 3.1.2-dev
 
 El mismo campo de pedido sirve para nivelación, pisos, piezas y paredes de un perímetro. Los paneles de Estudio se abren sobre el editor y se ocultan con Tab. El servidor conserva la comprobación de mundo, dimensión, zona y revisión, más el diario de cambios. Ver [Estudio](ESTUDIO.md) y [pruebas reproducibles](PRUEBAS.md).
 

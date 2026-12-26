@@ -58,6 +58,32 @@ final class WallDesign {
    metrics();return;
   }
   if(prior!=null&&prior.style==null)prior=null;
+  if(r.action.equals("motif")){
+   check(prior!=null,"Falta una muralla para editar");
+   // Only the stroke list can change. Preserve layout, overrides, terrain,
+   // interior, every occupied position and the original depth profile.
+   next.style=Engine.G.fromJson(Engine.G.toJson(prior.style),WallStyle.class);
+   next.style.strokes=r.style.strokes;next.covered=prior.covered;
+   layout=new WallLayout(p,next.style,next.variation);modules=layout.count;
+   int height=upper-p.bottom+1;
+   WallPalette pal=palette(next.style);
+   t.previous.visit((i,y,v)->out.put(i,y,v));
+   for(int i=0;i<a.n();i++){
+    if(p.depth[i]<0||p.depth[i]>3||t.previous.cells[i]==null)continue;
+    int j=p.station[i],m=layout.module[j];
+    if(next.overrides.containsKey(m))continue;
+    WallFacade before=new WallFacade(prior.style,layout,j,height),after=new WallFacade(next.style,layout,j,height);
+    for(int y=p.bottom;y<=upper;y++){
+     int old=t.previous.get(i,y),h=y-p.bottom;
+     if(owner(old)!=m||!wall(old))continue;
+     int row=after.row(h);
+     if((row&15)==(before.row(h)&15))continue;
+     int block=pal.sample(a.x(i),y,a.z(i),h/(double)(height-1),row&15,p.depth[i],y==upper||!wall(t.previous.get(i,y+1)));
+     out.put(i,y,packed(m,block));
+    }
+   }
+   validate();metrics();return;
+  }
   boolean full=prior==null||(!r.focus&&(r.action.equals("compose")||r.action.equals("spacing")));
   int target=prior==null?p.typical:prior.top;
   if(r.top>=0&&!r.focus)target=r.top;
@@ -218,7 +244,7 @@ final class WallDesign {
   }
  }
  String summary(){
-  String label=request.action.equals("restoreAll")?"Retirar obra":request.action.equals("restore")?"Retirar muralla":request.action.equals("inside")?
+  String label=request.action.equals("motif")?"Emblema":request.action.equals("restoreAll")?"Retirar obra":request.action.equals("restore")?"Retirar muralla":request.action.equals("inside")?
     (request.inside.surface!=null?"Piso":request.inside.level||request.inside.grade?"Nivelación":"Interior")+" · Y"+(request.inside.grade&&!request.inside.level&&request.inside.surface==null?upper:floor):
     (focus>0?"Paño "+focus:modules+" paños")+" · Y"+upper;
   return label+" · +"+added+" −"+removed+" ≈"+replaced+

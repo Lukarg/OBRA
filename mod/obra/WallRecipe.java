@@ -21,7 +21,7 @@ final class WallRecipe {
  String[] use={},ban={};
  void validate(){
   check(version==VERSION,"Versión de plano incompatible");
-  check(Arrays.asList("compose","paint","spacing","height","repeat","restore","restoreAll","inside").contains(action),"Cambio desconocido");
+  check(Arrays.asList("compose","paint","spacing","height","repeat","restore","restoreAll","inside","motif").contains(action),"Cambio desconocido");
   check(top>=-1&&top<=255&&scale>=0&&scale<=2,"Altura o textura inválida");
   check(!focus||(top<0&&!"restore".equals(action)&&!"height".equals(action)&&!"spacing".equals(action)&&!"repeat".equals(action)),"La altura y el ritmo son globales");
   check(use!=null&&ban!=null&&use.length<=512&&ban.length<=512,"Demasiados materiales");
@@ -29,6 +29,7 @@ final class WallRecipe {
   for(int k=0;k<preserve.length;k++)check(preserve[k]>0&&preserve[k]<=4095&&(k==0||preserve[k]>preserve[k-1]),"Estado a conservar inválido");
   for(String[] list:new String[][]{use,ban})for(String v:list)
    check(v!=null&&v.matches("[0-9]{1,3}:[0-9]{1,2}")&&WallBlocks.code(v)>=0,"Paleta inválida");
+  if("motif".equals(action))check(!focus&&top==-1&&inside==null,"Cambio de motivo inválido");
   if(inside!=null){
    check(!focus&&top==-1&&("inside".equals(action)||"compose".equals(action)),"Combinación de herramientas inválida");
    inside.validate();
