@@ -71,6 +71,12 @@ final class WallBatch {
   }else tolerated++;
   return true;
  }
+ /** As many reserved groups as fit in the tick. Stops when that phase begins. */
+ boolean work(long nanos,int until)throws IOException{
+  long start=System.nanoTime(),left=nanos;
+  do{if(step(left))return true;left=nanos-(System.nanoTime()-start);}while(left>0&&!paused&&phase<until);
+  return false;
+ }
  boolean step(long nanos)throws IOException{
   if(paused)return false;
   e.g.extend();long start=System.nanoTime();

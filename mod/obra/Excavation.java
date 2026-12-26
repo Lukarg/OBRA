@@ -128,6 +128,11 @@ final class Excavation {
    check(g.read(x,y,z)==after,"Error al escribir en "+x+","+y+","+z);
   }
  }
+ boolean work(long nanos)throws IOException{
+  long start=System.nanoTime(),left=nanos;
+  do{if(step(stage==1?512:4096,left))return true;left=nanos-(System.nanoTime()-start);}while(left>0&&!paused);
+  return false;
+ }
  boolean step(int max,long nanos)throws IOException{
   if(paused)return false;
   int end=Math.min(n,cursor+max);

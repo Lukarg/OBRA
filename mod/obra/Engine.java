@@ -323,6 +323,15 @@ public class Engine {
    Cursor c=new Cursor();c.token=from.token;c.limit=end;c.soilFirst=true;
    save(dir.resolve("progress"),c);
   }
+  /** As many groups as fit in the tick. The source blocks of water still get a pass of their own. */
+  boolean work(int max,long nanos)throws IOException{
+   long start=System.nanoTime(),left=nanos;
+   do{
+    if(step(max,left))return true;
+    left=nanos-(System.nanoTime()-start);
+   }while(left>0&&!paused&&!(phase==1&&cursor==firstWater&&firstWater<order.size()));
+   return false;
+  }
   boolean step(int max,long nanos)throws IOException{
    if(paused)return false;
    long start=System.nanoTime();

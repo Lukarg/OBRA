@@ -170,7 +170,7 @@ final class WallJob {
    batch=new WallBatch(e,batch.data,batch.journal,true);
   }
   if(!paused){
-   if(terrain!=null&&terrain.step(e.g,5000000L)){
+   if(terrain!=null&&terrain.step(e.g,Cores.budget())){
     final WallTerrain snapshot=terrain;terrain=null;
     work(snapshot.interior?"Midiendo el piso":"Siguiendo el corte de piedra",()->new Survey(e,snapshot,q.hit));
    }
@@ -201,12 +201,12 @@ final class WallJob {
    }
    if(reviewing!=null&&batch!=null){
     check(batch.phase==0,"Revisión terminada");
-    batch.step(4000000L);
+    batch.work(Cores.budget(),1);
     if(batch.phase==1){
      r.ghost=reviewing.data;r.review=reviewing.h.id;r.footprint=reviewing.h.foot;r.canReview=true;
      r.message="Terreno verificado · "+reviewing.h.summary;return true;
     }
-   }else if(batch!=null&&batch.step(4000000L)){
+   }else if(batch!=null&&batch.work(Cores.budget(),3)){
     r.message=batch.recovery?"Operación revertida":batch.journal.undo?"Revisión deshecha":"Listo · "+batch.data.h.changed+" cambios";return true;
    }
   }

@@ -88,10 +88,11 @@ public class Obra {
  }
  @Mod.EventHandler public void stop(FMLServerStoppedEvent e){if(active!=null&&active.wall!=null)active.wall.stop();active=null;WallJob.recent.clear();}
  @SubscribeEvent public void tick(TickEvent.ServerTickEvent e){
-  if(e.phase!=TickEvent.Phase.END)return;WallJob.expire();if(active==null)return;
+  if(e.phase!=TickEvent.Phase.END){Cores.begin();return;}
+  WallJob.expire();if(active==null)return;
   Active job=active;
   Wire.Reply out=new Wire.Reply();Wire.Data r=out.value;r.id=job.id;
-  if(job.server.func_184103_al().func_177451_a(job.player.func_110124_au())!=job.player){if(job.wall!=null)job.wall.stop();if(job.sweep!=null)job.sweep.release();job.engine.g.release();active=null;return;}
+  if(job.server.func_184103_al().func_177451_a(job.player.func_110124_au())!=job.player){if(job.wall!=null)job.wall.stop();if(job.sweep!=null)job.sweep.close();job.engine.g.release();active=null;return;}
   try{
    job.checkAccess();
    Engine engine=job.engine;
@@ -107,7 +108,7 @@ public class Obra {
    }
    if(engine.capture!=null){
     Engine.Capture cap=engine.capture;
-    if(!cap.step(5000000L)){
+    if(!cap.step(Cores.budget())){
      if(job.ticks++%10==0){
       r.progress=true;r.percent=100*cap.cursor/cap.count;r.message="Leyendo terreno "+r.percent+"%";
       channel.sendTo(out,job.player);
@@ -122,20 +123,21 @@ public class Obra {
    }
    if(job.sweep!=null){
     Sweep pass=job.sweep;
-    if(job.cancel||pass.step(6000000L)){
-     pass.release();active=null;
+    if(job.cancel&&!job.restore){job.restore=true;pass.stop();}
+    if(pass.step(Cores.budget())){
+     active=null;
      if(!job.cancel){engine.s.hollow=pass.d;engine.s.b=null;}
      engine.scan(engine.s);engine.publish(engine.s);fill(r,engine);
      r.message=(job.cancel?"Detenido · ":"Perímetro listo · ")+pass.removed+" bloques · "+pass.entities+" entidades";
     }else{
      if(job.ticks++%10!=0)return;
      r.progress=true;r.paused=pass.paused;r.percent=pass.percent();
-     r.message=(pass.paused?"Pausa":"Vaciando")+" "+r.percent+"% · "+pass.removed+" bloques";
+     r.message=(pass.paused?"Pausa":pass.index==pass.parts.size()?"Iluminando":"Vaciando")+" "+r.percent+"% · "+pass.removed+" bloques";
     }
     channel.sendTo(out,job.player);return;
    }
    if(job.replay!=null){
-    if(!job.replay.step(25000000L)){
+    if(!job.replay.step(Cores.budget())){
      if(job.ticks++%10!=0)return;
      r.progress=true;r.percent=(int)(100L*job.replay.at/Math.max(1,job.replay.cells.size()));r.message=(job.replay.undo?"Deshaciendo ":"Rehaciendo ")+r.percent+"%";
      channel.sendTo(out,job.player);return;
@@ -146,7 +148,7 @@ public class Obra {
    }
    if(job.region!=null){
     Region work=job.region;if(job.cancel)work.cancel=true;
-    if(!work.step(25000000L)){
+    if(!work.step(Cores.budget())){
      if(job.ticks++%10!=0)return;
      r.progress=true;r.paused=work.paused;r.percent=work.percent();r.message="Trabajando "+r.percent+"%";
     }else{
@@ -168,8 +170,7 @@ public class Obra {
     }
    }
    if(active!=null){
-    // A quarter of a tick. A house takes a blink and the server keeps its 20 ticks.
-    if(engine.batch.step(4096,12000000L)){
+    if(engine.batch.work(4096,Cores.budget())){
      active=null;fill(r,engine);
      r.message=job.restore?"Restaurado":job.message!=null?job.message:"Listo · "+Engine.blocks(r.count);
     }else{
@@ -185,7 +186,7 @@ public class Obra {
    }
    active=null;r.error=true;r.message=error(ex);
    if(job.sweep!=null){
-    job.sweep.release();fill(r,job.engine);
+    job.sweep.close();fill(r,job.engine);
     r.message="Detenido · "+job.sweep.removed+" bloques retirados · "+r.message;
    }
    if(job.dig!=null&&job.dig.stage==1&&!job.dig.recover&&Files.exists(job.dig.pending)){
@@ -208,7 +209,7 @@ public class Obra {
    job.restore=true;
    d=job.dig=new Excavation(job.engine,d.g,"excRecuperar",null,null,null,null);
   }
-  if(!d.step(d.stage==1?512:4096,4000000L)){
+  if(!d.work(Cores.budget())){
    if(job.ticks++%10!=0)return false;
    r.progress=true;r.message=d.status();r.percent=d.percent();r.paused=d.paused;return true;
   }

@@ -63,6 +63,7 @@ public final class ForgeLab {
    nether.func_175643_b();s.field_71305_c=new WorldServer[]{w,nether};
    new NetherGame(new InMemoryGame(s,nether)).run();return;
   }
+  if(size==-2){for(int i=0;i<8;i++)new LightGame(w).run(i%5,i%3==1);return;}
   InMemoryGame game=new InMemoryGame(s,w);
   if(size>0)new LargeGame(game).run(size);
   else game.start();
