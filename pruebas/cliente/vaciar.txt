@@ -1,0 +1,26 @@
+#normal
+chat /time set 6000
+chat /gamerule doDaylightCycle false
+chat /tp 8 110 8 0 90
+volar
+esperar 200
+mirar 0 90
+esperar 6
+decir
+obra a
+esperar 10
+luz 60
+vaciar 90 90
+decir
+esperar 40
+luz 60
+limpio
+chat /tp 8 90 -30 0 45
+esperar 60
+foto vaciar1
+chat /tp 8 20 8 0 5
+esperar 60
+foto vaciar2
+chat /tp -30 14 8 90 0
+esperar 60
+foto vaciar3

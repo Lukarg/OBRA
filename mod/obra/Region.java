@@ -149,10 +149,19 @@ final class Region {
   long start=System.nanoTime();
   if(lo==null){if(!cells.isEmpty()){log();for(int[] c:cells)put(c);}return true;}
   if(next==null){
-   while(cursor<was.length){
-    was[cursor]=fetch(lo[0]+cursor%w,lo[1]+cursor/(w*l),lo[2]+cursor/w%l);
-    if((++cursor&255)==0&&System.nanoTime()-start>nanos)return false;
+   int low=Math.max(0,lo[1]),high=Math.min(255,hi[1]);
+   int[][] many=new int[1024][256];int[] x=new int[1024],z=new int[1024];
+   while(cursor<w*l){
     if(cancel)return true;
+    int n=Math.min(1024,w*l-cursor);
+    for(int i=0;i<n;i++){x[i]=lo[0]+(cursor+i)%w;z[i]=lo[2]+(cursor+i)/w;}
+    if(low<=high)e.g.columns(n,x,z,low,high,many);
+    for(int i=0;i<n;i++)for(int y=lo[1];y<=hi[1];y++){
+     boolean fast=y>=low&&y<=high&&Grid.plain(many[i][y])&&e.inside(new int[]{x[i],y,z[i]});
+     was[index(x[i],y,z[i])]=fast?many[i][y]:fetch(x[i],y,z[i]);
+    }
+    cursor+=n;
+    if(cursor<w*l&&System.nanoTime()-start>nanos)return false;
    }
    next=new int[was.length];Arrays.fill(next,SAME);work();
    if(answer!=null)return true;
@@ -168,7 +177,7 @@ final class Region {
  }
  void log()throws IOException{Brush b=new Brush(e);b.drag=new Brush.Drag();b.cells.addAll(cells);b.log();}
  void put(int[] c){check(e.g.write(c[0],c[1],c[2],c[4]>>4,c[4]&15),"No se pudo cambiar "+key(c[0],c[1],c[2]));}
- int percent(){return next==null?(int)(50L*cursor/was.length):50+(int)(50L*placed/Math.max(1,cells.size()));}
+ int percent(){return next==null?(int)(50L*cursor/(w*l)):50+(int)(50L*placed/Math.max(1,cells.size()));}
  String result(){
   if(answer!=null)return answer;
   StringBuilder s=new StringBuilder("//"+op+" · "+(cancel?"Detenido en "+blocks(placed)+", //undo lo deshace":placed==0?"No había nada para cambiar":blocks(placed)));

@@ -72,6 +72,7 @@ if [[ -f "${OBRA_FORGE:-$PWD/server}/forge.jar" ]]; then
   serie=forge
   prueba forge bash pruebas/forge-lab.sh
   prueba forgeNether bash pruebas/forge-lab.sh -1
+  prueba luz bash pruebas/forge-lab.sh -2
   serie=radio150
   prueba radio150 bash pruebas/forge-lab.sh 300
   serie=escala512

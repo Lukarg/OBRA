@@ -74,6 +74,13 @@ public class ClienteLab {
    case "apretar":{int[] at=c().target();c().far=at==null?12:10;c().stroke=c().now();c().painting=true;hasta=Integer.parseInt(n[0]);giro=n.length>1?Float.parseFloat(n[1]):0;break;}
    case "cartel":{Hold h=Hold.shape(8,n[1],Integer.parseInt(n[0]),1,false);h.sign=Editor.sign(n[2].replace("_"," "));c().take(h);wait=12;break;}
    case "espejo":c().hold.mirror=Integer.parseInt(v);c().hold.center=c().feet();break;
+   case "vaciar":c().dig.w=Integer.parseInt(n[0]);c().dig.h=Integer.parseInt(n[1]);c().showDig=true;c().send("excTodo");break;
+   case "luz":{int r=Integer.parseInt(v),bad=0,all=0,ox=(int)p.field_70165_t,oz=(int)p.field_70161_v;String first="";net.minecraft.world.World there=mc.func_71401_C().func_71218_a(0);
+    for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++)for(int y=1;y<100;y++){
+     net.minecraft.util.math.BlockPos q=new net.minecraft.util.math.BlockPos(ox+x,y,oz+z);all++;
+     for(net.minecraft.world.EnumSkyBlock k:net.minecraft.world.EnumSkyBlock.values())if(there.func_175642_b(k,q)!=mc.field_71441_e.func_175642_b(k,q)||there.func_180495_p(q)!=mc.field_71441_e.func_180495_p(q)){if(bad++<4)first+=" "+q+" "+k+" "+there.func_175642_b(k,q)+"/"+mc.field_71441_e.func_175642_b(k,q)+" "+there.func_180495_p(q)+"/"+mc.field_71441_e.func_180495_p(q);}
+    }
+    say((bad>all/2000?"ERROR ":"")+"luz y bloques del cliente · "+bad+" distintos de "+all+first);break;}
    case "limpio":mc.field_71474_y.field_74319_N^=true;break;
    case "camara":c().camera();wait=6;break;
    case "tecla":net.minecraft.client.settings.KeyBinding.func_74510_a(Integer.parseInt(n[0]),true);apretada=Integer.parseInt(n[0]);wait=Integer.parseInt(n[1]);break;

@@ -365,6 +365,17 @@ public class Obra {
       if(loaded==null&&extended&&ensure(x,z))loaded=w.func_72863_F().func_186026_b(x>>4,z>>4);
       encoder.column(loaded,x,z,low,high,values);
      }
+     public void columns(int n,int[] x,int[] z,int low,int high,int[][] values){
+      // Only the server thread may load. After that, reading is safe while it waits.
+      net.minecraft.world.chunk.Chunk[] all=new net.minecraft.world.chunk.Chunk[n];
+      for(int i=0;i<n;i++){
+       if(i>0&&x[i]>>4==x[i-1]>>4&&z[i]>>4==z[i-1]>>4){all[i]=all[i-1];continue;}
+       all[i]=w.func_72863_F().func_186026_b(x[i]>>4,z[i]>>4);
+       if(all[i]==null&&extended&&ensure(x[i],z[i]))all[i]=w.func_72863_F().func_186026_b(x[i]>>4,z[i]>>4);
+      }
+      int groups=(n+31)/32;
+      Cores.each(groups,g->{for(int i=g*32;i<Math.min(n,g*32+32);i++)encoder.column(all[i],x[i],z[i],low,high,values[i]);});
+     }
      final Set<Long> absent=new HashSet<>(),temporary=new HashSet<>();
      public void extend(){extended=true;}
      public void release(){

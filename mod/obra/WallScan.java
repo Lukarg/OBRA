@@ -10,8 +10,10 @@ import static obra.WallBlocks.*;
 
 /** Server-thread-only state encoding. Avoid allocating BlockPos/string objects for 67M voxels. */
 final class WallScan {
- private final IdentityHashMap<IBlockState,Integer> lookup=new IdentityHashMap<>();
- int code(IBlockState state){
+ // One for each thread, so several can read different columns while the server waits.
+ private final ThreadLocal<IdentityHashMap<IBlockState,Integer>> known=ThreadLocal.withInitial(IdentityHashMap::new);
+ int code(IBlockState state){return code(known.get(),state);}
+ private static int code(IdentityHashMap<IBlockState,Integer> lookup,IBlockState state){
   Integer cached=lookup.get(state);if(cached!=null)return cached;
   int out=LOCKED;
   try{
@@ -23,13 +25,14 @@ final class WallScan {
  }
  void column(Chunk chunk,int x,int z,int low,int high,int[] target){
   if(chunk==null){Arrays.fill(target,low,high+1,UNKNOWN);return;}
+  IdentityHashMap<IBlockState,Integer> lookup=known.get();
   ExtendedBlockStorage[] sections=chunk.func_76587_i();
   Arrays.fill(target,low,high+1,0);
   for(int l=low>>4;l<=high>>4;l++){
    ExtendedBlockStorage sec=sections[l];if(sec==null)continue;
    int end=Math.min(high,(l<<4)+15);
    for(int y=Math.max(low,l<<4);y<=end;y++){
-    target[y]=code(sec.func_177485_a(x&15,y&15,z&15));
+    target[y]=code(lookup,sec.func_177485_a(x&15,y&15,z&15));
    }
   }
   for(BlockPos pos:chunk.func_177434_r().keySet())

@@ -1,4 +1,6 @@
-# Estado de OBRA Estudio 3.1.2-dev
+# Estado de OBRA Estudio 3.2.0
+
+El 26 de diciembre de 2026 el Estudio de Lukarg se unió a `main`. Pasaron las seis tandas de `verificar.sh` y se vació un círculo de 90 en terreno normal con el cliente real sin pantalla. Falta que lo pruebe una persona, una cuenta real de Codex dentro del juego, Windows y dos jugadores.
 
 El mismo campo de pedido sirve para nivelación, pisos, piezas y paredes de un perímetro. Los paneles de Estudio se abren sobre el editor y se ocultan con Tab. El servidor conserva la comprobación de mundo, dimensión, zona y revisión, más el diario de cambios. Ver [Estudio](ESTUDIO.md) y [pruebas reproducibles](PRUEBAS.md).
 

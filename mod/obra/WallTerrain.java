@@ -9,7 +9,7 @@ final class WallTerrain {
  final WallArea a;
  final int[][] columns;
  final int[] scratch=new int[256],buffer=new int[256];
- int chunk,k,unknown,runs,read,scanned;
+ int chunk,unknown,runs,read,scanned;
  BitSet band;
  boolean interior,liveBasis;
  final BitSet edited=new BitSet();
@@ -59,17 +59,19 @@ final class WallTerrain {
  boolean step(Engine.Grid g,long nanos){
   long start=System.nanoTime();
   g.extend();
+  int[][] many=new int[1024][256];int[] at=new int[1024],x=new int[1024],z=new int[1024];
   do{
-   int i=a.index(chunk,k);
-   if(i>=0){
-    if(band==null||band.get(i)){
-     g.column(a.x(i),a.z(i),a.lo,a.hi,scratch);set(i,scratch);scanned++;
-    }
+   int n=0;
+   for(int part=0;part<4&&chunk<a.chunks();part++,chunk++)for(int k=0;k<256;k++){
+    int i=a.index(chunk,k);if(i<0)continue;
     read++;
+    if(band==null||band.get(i)){at[n]=i;x[n]=a.x(i);z[n++]=a.z(i);}
    }
-   if(++k==256){chunk++;k=0;g.release();}
+   g.columns(n,x,z,a.lo,a.hi,many);scanned+=n;
+   for(int j=0;j<n;j++)set(at[j],many[j]);
+   g.release();
    if(chunk==a.chunks()){g.markEdits(a,edited);return true;}
-  }while((k&7)!=0||System.nanoTime()-start<nanos);
+  }while(System.nanoTime()-start<nanos);
   return false;
  }
  void set(int i,int[] values){

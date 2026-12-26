@@ -1,14 +1,16 @@
-# OBRA Estudio · 3.1.2-dev
+# OBRA Estudio · 3.2.0
 
-Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. Esta rama es experimental. Para probarla usá una copia del mundo.
+Editor de construcción con agente local para Minecraft Java 1.12.2, Forge 14.23.5.2859 y Java 8. Para probarla usá una copia del mundo.
 
-**Novedad en 3.1.0-dev** · Podés diseñar el piso, las paredes y las construcciones del interior desde el mismo campo. El editor reúne selección, terreno, paleta, archivos, cuenta y ajustes en el panel derecho. Actualizá cliente y servidor juntos.
+**Novedad en 3.2.0** · Vaciar trabaja por chunks enteros con todos los núcleos, y murallas, obras, comandos y deshacer usan el tiempo libre de cada tick. Calidad, Detalle, Desniveles, Al editar, Revisar y Estilo vuelven a llegar a la IA. **Retomar** sigue desde lo que ya estaba dibujado.
+
+**Desde 3.1.0** · Podés diseñar el piso, las paredes y las construcciones del interior desde el mismo campo. El editor reúne selección, terreno, paleta, archivos, cuenta y ajustes en el panel derecho. Actualizá cliente y servidor juntos.
 
 ## Cliente en CachyOS
 
 1. Abrí una vez en Prism una instancia con esas versiones. Cerrá el juego. Si compilás desde el repositorio, ejecutá `bash build.sh` con un JDK 17 a 21 y las dependencias de [AGENTS.md](AGENTS.md).
 2. Con Bash y jq, ejecutá `bash instalar-cliente.sh "1.12.2 Forge"` desde la carpeta que contiene Obra.jar. Reemplazá el argumento por el nombre del directorio de tu instancia base. La variable PRISM permite cambiar la raíz de Prism. El script crea o actualiza **OBRA Estudio**, sin copiar mundos ni mods de la base.
-3. Verificá Java 8 en Prism. Para la IA usá la CLI de tu cuenta en `~/.local/bin/codex` o `~/.local/bin/claude`. Autenticate con la suscripción y elegí el modelo en Cuenta. Las herramientas manuales funcionan sin cuenta. El cliente ejecuta Java y la CLI. Python queda en pruebas y código histórico.
+3. Verificá Java 8 en Prism. Para la IA usá la CLI de tu cuenta en `~/.local/bin/codex` o `~/.local/bin/claude`. Autenticate con la suscripción y elegí el modelo en Cuenta. Las herramientas manuales funcionan sin cuenta. El cliente ejecuta Java y la CLI. Python 3 es optativo: si está, el instalador copia el puente, que resuelve «convertí las cajas en casas» y los edificios en calidad **Rápida**.
 4. Abrí **OBRA Estudio** en Prism o usá `bash iniciar-estudio.sh --cliente`. Conectate a tu servidor desde Multijugador.
 
 ## Servidor de prueba en Windows 10 o Linux

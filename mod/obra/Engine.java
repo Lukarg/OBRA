@@ -14,6 +14,12 @@ public class Engine {
   default void column(int x,int z,int low,int high,int[] values){
    for(int y=low;y<=high;y++)values[y]=packed(x,y,z);
   }
+  /** Many columns at once. The game reads them with every core while the server waits. */
+  default void columns(int n,int[] x,int[] z,int low,int high,int[][] values){
+   for(int i=0;i<n;i++)column(x[i],z[i],low,high,values[i]);
+  }
+  /** Data, doors and leaves need the long answer of read. */
+  static boolean plain(int code){int id=code>>4;return code>=0&&id!=18&&id!=161&&id!=64&&id!=71&&(id<193||id>197);}
   String read(int x,int y,int z);
   boolean write(int x,int y,int z,int id,int meta);
   /** A registered state without data of its own, so undo can bring it back. */
@@ -134,18 +140,29 @@ public class Engine {
  final class Capture {
   final State target;final int[] area;final int width,count;
   int cursor,unknown;
+  final int[][] many=new int[256][256];final int[] xs=new int[256],zs=new int[256];
   Capture(State state){
    target=state;area=bounds(state);width=area[3]-area[0]+1;count=width*(area[5]-area[2]+1);
    target.scan.clear();target.columns=new TreeMap<>();target.low=area[1];
   }
   boolean step(long nanos){
    long start=System.nanoTime();
+   int first=cursor,end=cursor;
    do{
-    int x=area[0]+cursor%width,z=area[2]+cursor/width;
+    if(cursor==end){
+     first=cursor;end=Math.min(count,cursor+many.length);
+     for(int i=first;i<end;i++){xs[i-first]=area[0]+i%width;zs[i-first]=area[2]+i/width;}
+     g.columns(end-first,xs,zs,area[1],area[4],many);
+    }
+    int x=area[0]+cursor%width,z=area[2]+cursor/width,before=Integer.MIN_VALUE;
+    int[] column=many[cursor-first];
     StringBuilder runs=new StringBuilder();String last=null;
     boolean missing=false;
     for(int y=area[1];y<=area[4];y++){
-     String state=stable(g.read(x,y,z));
+     int code=column[y];
+     if(code==before)continue;
+     boolean plain=Grid.plain(code);before=plain?code:Integer.MIN_VALUE;
+     String state=plain?(code>>4)+":"+(code&15):stable(g.read(x,y,z));
      if("?".equals(state)||"error".equals(state))missing=true;
      if(last!=null&&!last.equals(state))runs.append(y-1).append('=').append(last).append(';');
      last=state;
@@ -153,7 +170,7 @@ public class Engine {
     if(missing)unknown++;
     target.columns.put(x+","+z,runs.append(area[4]).append('=').append(last).append(';').toString());
     cursor++;
-   }while(cursor<count&&System.nanoTime()-start<nanos);
+   }while(cursor<count&&(cursor<end||System.nanoTime()-start<nanos));
    if(cursor<count)return false;
    // Populate only the design positions required by the network frames.
    for(String k:target.design.keySet()){

@@ -1,4 +1,22 @@
-# OBRA Estudio 3.1.2-dev
+# OBRA Estudio 3.2.0
+
+## Velocidad
+
+| Trabajo en el laboratorio de Forge, 512 × 512 | 3.1.2-dev | 3.2.0 |
+|---|---|---|
+| Vaciar | 17,1 s de trabajo | 0,5 a 0,6 s |
+| Aplicar una muralla de 220.000 posiciones | 347 ticks | 50 a 68 ticks |
+| Deshacer 262.144 posiciones de piso | 816 ticks | 63 a 78 ticks |
+
+El mundo de Minecraft sólo admite cambios desde el hilo del servidor. `Cores.each` reparte chunks distintos entre los núcleos **dentro del tick, con ese hilo esperando**, y lo demás (cofres, entidades, luz, paquetes) sigue en serie. `Cores.budget` da a cada trabajo lo que queda libre del tick, entre 4 y 32 ms.
+
+La luz del vaciado se calcula al final en `Glow`. `bash pruebas/forge-lab.sh -2` hace ocho cortes de dos maneras, bloque por bloque con el juego y por chunks, y exige bloques, alturas y luz idénticos. En un terreno que hay que leer del disco o generar, eso es lo que más tarda.
+
+## Ajustes de la IA
+
+Calidad elige el esfuerzo del modelo (bajo, medio o alto). Detalle, Desniveles, Al editar, Revisar y Estilo se agregan al pedido. En **Rápida**, y siempre para convertir cajas en casas, responde el puente de Python si está instalado. Los pedidos con materiales o construcciones que conservar van siempre por las herramientas.
+
+**Pausar** guarda en memoria el edificio a medio dibujar. **Retomar** con el mismo pedido y la misma marca A sigue desde ahí. Si cambiaste el texto empieza un pedido nuevo. Se pierde al cerrar el juego y no cubre murallas ni interiores.
 
 En **Vaciar**, hacé clic en Ancho o Largo y escribí entre 1 y 512. Enter acepta, Tab pasa al otro campo y Esc cancela. El vaciado normal incluye Y=6 y conserva Y=5 y la bedrock. En **Ajustes → Pantalla → Colores** elegí el tono y arrastrá en el recuadro para ajustar la saturación y el brillo del tema.
 
@@ -51,7 +69,7 @@ Una nueva captura reconoce las celdas que cambiaron desde la revisión previa co
 
 ## Recuperación ante un cierre del agente
 
-Desde 3.1.1, el agente guarda un borrador temporal por pedido. Si termina sin entregar o falla después de dibujar, OBRA intenta validar ese borrador y mostrarlo en Revisar. **Respaldo · Borrador parcial** requiere confirmación manual incluso con Auto. Revisá que esté completo. Si el agente nunca produjo geometría válida, no hay nada que recuperar. El borrador temporal se elimina al terminar la llamada. Pausar o cerrar Minecraft no guarda este borrador para otra sesión.
+Desde 3.1.1, el agente guarda un borrador temporal por pedido. Si termina sin entregar o falla después de dibujar, OBRA intenta validar ese borrador y mostrarlo en Revisar. **Respaldo · Borrador parcial** requiere confirmación manual incluso con Auto. Revisá que esté completo. Si el agente nunca produjo geometría válida, no hay nada que recuperar. El borrador temporal se elimina al terminar la llamada. Cerrar Minecraft no guarda este borrador para otra sesión.
 
 La sesión permite 64 llamadas de trabajo y reserva hasta ocho vistas y la entrega final. En el registro del cliente, `event=agent` distingue la salida del proceso del resultado de OBRA. Los códigos 31–38 indican, en orden, tiempo agotado, error de proceso, falta de diseño, operación rechazada, lote excesivo, MCP sin iniciar, herramientas sin usar o plano demasiado grande. Se registra si se recuperó un borrador. El registro omite el pedido y el contenido del agente.
 
@@ -89,4 +107,4 @@ Probá sobre una copia del mismo pozo. Restaurá el punto inicial entre diseños
 
 - Validar gráficos, entrada y visor en Prism, la comunicación real con cada CLI y la conexión a Windows. Las simulaciones de CLI no miden calidad, tiempo ni consumo reales.
 - Implementar etapas autónomas con inspección después de escribir, adaptación ante obstáculos y un historial agrupado. Hoy hay una sola entrega por pedido. Un conflicto real puede exigir intervención.
-- Completar la migración de los generadores especializados de Taller, en particular interiores, cajas a edificios e islas. El generador geométrico de Estudio no garantiza los mismos resultados.
+- Completar la migración de los generadores especializados de Taller, en particular interiores e islas. Cajas a edificios usa el puente. El generador geométrico de Estudio no garantiza los mismos resultados.
