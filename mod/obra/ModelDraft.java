@@ -29,7 +29,7 @@ final class ModelDraft {
   return !ban.contains(group)&&(!strict||allowed.contains(group));
  }
  boolean kept(String key,String old){
-  return Preserve.has(preserve,WallBlocks.code(old))||keepBuildings&&old!=null&&
+  return preserve.length!=0&&Preserve.has(preserve,WallBlocks.code(old))||keepBuildings&&old!=null&&
     (site.design.containsKey(key)&&!AIR.equals(old)||!WallBlocks.natural(WallBlocks.code(old)));
  }
  String inspect(){
@@ -55,8 +55,8 @@ final class ModelDraft {
   check(x>=box[0]&&x<=box[3]&&y>=box[1]&&y<=box[4]&&z>=box[2]&&z<=box[5],"Fuera de selección");
   String k=key(x,y,z),old=observed(site,k);
   if(kept(k,old))return;
-  check(old!=null&&(site.design.containsKey(k)||AIR.equals(old)||"todo".equals(site.mode)&&terrain(old)),
-    "Ocupado o ilegible en "+(x-site.a[0])+","+(y-site.a[1])+","+(z-site.a[2]));
+  if(old==null||!(site.design.containsKey(k)||AIR.equals(old)||"todo".equals(site.mode)&&terrain(old)))
+   throw new IllegalArgumentException("Ocupado o ilegible en "+(x-site.a[0])+","+(y-site.a[1])+","+(z-site.a[2]));
   if(v.equals("-")){
    Editor.vacate(site,p.blocks,k);p.parts.remove(k);
    if(!AIR.equals(old)&&"todo".equals(site.mode)&&!AIR.equals(site.base.getOrDefault(k,old)))p.blocks.put(k,AIR);
@@ -73,29 +73,36 @@ final class ModelDraft {
    String op=cmd[0],name=cmd[1],v=cmd[2];Editor.name(name);
    check(v.equals("-")||valid(v),"Bloque inválido o excluido");
    int[] a=new int[3],b=new int[3],n=new int[3];
+   boolean line=op.equals("line"),roof=op.equals("roof"),shell=op.equals("shell");
    long volume=1;
    for(int j=0;j<3;j++){
     int lo=Integer.parseInt(cmd[3+j]),hi=Integer.parseInt(cmd[6+j]);
-    check(lo>=-512&&hi<=512&&hi>=lo,"Extremos inválidos");
-    a[j]=site.a[j]+lo;b[j]=site.a[j]+hi;n[j]=hi-lo+1;volume*=n[j];
+    check(Math.abs((long)lo)<=512&&Math.abs((long)hi)<=512&&(line||hi>=lo),"Extremos inválidos");
+    a[j]=site.a[j]+lo;b[j]=site.a[j]+hi;n[j]=Math.abs(hi-lo)+1;volume*=n[j];
    }
-   check((work+=volume)<=2000000,"Dividí el lote");
-   boolean line=op.equals("line");
+   long cost=volume;
+   if(line)cost=Math.max(n[0],Math.max(n[1],n[2]));
+   if(roof)cost=(long)n[0]*n[2];
+   if(shell)cost-=Math.max(0,n[0]-2)*(long)Math.max(0,n[1]-2)*Math.max(0,n[2]-2);
+   check((work+=cost)<=2000000,"Dividí el lote");
    int kind=Arrays.asList(Editor.SHAPES).indexOf(op);
    check(kind>=0||line||op.equals("shell")||op.equals("roof"),"Tipo desconocido");
    if(line){
     int count=Math.max(n[0],Math.max(n[1],n[2]))-1;
     for(int j=0;j<=count;j++){
      double f=j/(double)Math.max(1,count);
-     put(p,name,a[0]+(int)Math.round((n[0]-1)*f),a[1]+(int)Math.round((n[1]-1)*f),a[2]+(int)Math.round((n[2]-1)*f),v);
+     put(p,name,a[0]+(int)Math.round((b[0]-a[0])*f),a[1]+(int)Math.round((b[1]-a[1])*f),a[2]+(int)Math.round((b[2]-a[2])*f),v);
     }
     continue;
    }
-   for(int x=0;x<n[0];x++)for(int z=0;z<n[2];z++)for(int y=0;y<n[1];y++){
-    if(kind>0&&!Editor.filled(kind,n[0],n[1],x,y,(int)(z*(double)n[0]/n[2])))continue;
-    if(op.equals("shell")&&x>0&&x<n[0]-1&&z>0&&z<n[2]-1&&y>0&&y<n[1]-1)continue;
-    if(op.equals("roof")&&y!=Math.min(n[1]-1,Math.min(x,n[0]-1-x)))continue;
-    put(p,name,a[0]+x,a[1]+y,a[2]+z,v);
+   for(int x=0;x<n[0];x++)for(int z=0;z<n[2];z++){
+    int first=roof?Math.min(n[1]-1,Math.min(x,n[0]-1-x)):0;
+    int last=roof?first:n[1]-1;
+    int stride=shell&&x>0&&x<n[0]-1&&z>0&&z<n[2]-1?Math.max(1,last):1;
+    for(int y=first;y<=last;y+=stride){
+     if(kind>0&&!Editor.filled(kind,n[0],n[1],n[2],x,y,z))continue;
+     put(p,name,a[0]+x,a[1]+y,a[2]+z,v);
+    }
    }
   }
   draft=p;
@@ -143,7 +150,7 @@ final class ModelDraft {
   int[] b=Bounds.of(draft.blocks.keySet());
   int w=b[3]-b[0]+1,h=b[4]-b[1]+1,l=b[5]-b[2]+1;
   int scale=Math.max(1,Math.min(10,860/(w+l+4)));
-  BufferedImage image=new BufferedImage((w+l+4)*scale,(l+h+4)*scale,BufferedImage.TYPE_INT_RGB);
+  BufferedImage image=new BufferedImage(w+l+4,l+h+4,BufferedImage.TYPE_INT_RGB);
   int[] depth=new int[image.getWidth()*image.getHeight()];Arrays.fill(depth,Integer.MIN_VALUE);
   for(Map.Entry<String,String> e:draft.blocks.entrySet()){
    if(AIR.equals(e.getValue()))continue;
@@ -151,11 +158,24 @@ final class ModelDraft {
    int color=WallPalette.rgb(WallBlocks.code(e.getValue()));
    for(int a=0;a<3;a++){
     int u=a==2?w+3+z:x+1,v=a==0?z+1:l+2+h-y,d=a==0?y:a==1?z:x;
-    int idx=v*scale*image.getWidth()+u*scale;if(depth[idx]>d)continue;
+    int idx=v*image.getWidth()+u;if(depth[idx]>d)continue;
     depth[idx]=d;
-    for(int i=0;i<scale;i++)for(int j=0;j<scale;j++)image.setRGB(u*scale+i,v*scale+j,color);
+    image.setRGB(u,v,color);
    }
   }
-  return image;
+  if(scale==1)return image;
+  BufferedImage enlarged=new BufferedImage(image.getWidth()*scale,image.getHeight()*scale,BufferedImage.TYPE_INT_RGB);
+  int[] pixels=((java.awt.image.DataBufferInt)image.getRaster().getDataBuffer()).getData();
+  int[] result=((java.awt.image.DataBufferInt)enlarged.getRaster().getDataBuffer()).getData();
+  int stride=enlarged.getWidth();
+  for(int y=0;y<image.getHeight();y++){
+   int start=y*scale*stride;
+   for(int x=0;x<image.getWidth();x++){
+    int left=start+x*scale;
+    Arrays.fill(result,left,left+scale,pixels[y*image.getWidth()+x]);
+   }
+   for(int j=1;j<scale;j++)System.arraycopy(result,start,result,start+j*stride,stride);
+  }
+  return enlarged;
  }
 }

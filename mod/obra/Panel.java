@@ -181,7 +181,7 @@ abstract class Panel extends Widgets {
   int tx=x+left+6,ty=y+top+5;
   for(int i=0;i<rows&&i+first<lines.size();i++){
    int[] l=lines.get(i+first);int from=Math.max(l[0],Math.min(at,other)),to=Math.min(l[1],Math.max(at,other));
-   if(from<to)rect(tx+wide(s.substring(l[0],from)),ty+i*11-1,wide(s.substring(from,to)),10,0xff274a82);
+   if(from<to)rect(tx+wide(s.substring(l[0],from)),ty+i*11-1,wide(s.substring(from,to)),10,LINE);
    field_146289_q.func_78276_b(s.substring(l[0],l[1]),tx,ty+i*11,TEXT);
   }
   if(focus&&c.now()/500%2==0)rect(tx+wide(s.substring(lines.get(row)[0],at)),ty+(row-first)*11-1,1,10,ACCENT);
@@ -309,7 +309,7 @@ abstract class Panel extends Widgets {
    area(second,e.key,at,top,21,21,()->{p.toggle(e.key,true);c.save();});
    boolean hover=h.in(mouseX,mouseY),yes=p.use.contains(e.key),no=p.ban.contains(e.key);
    int border=no?DANGER:yes?ACCENT:hover?TEXT:LINE;
-   rect(h.x,h.y,21,21,border);rect(h.x+1,h.y+1,19,19,hover?0xff48546a:CARD);
+   rect(h.x,h.y,21,21,border);rect(h.x+1,h.y+1,19,19,hover?LINE:CARD);
    String name=Icons.draw(e,h.x+2,h.y+2);
    if(yes||no){rect(h.x+12,h.y,9,9,border);label(no?"-":"+",at+14,top,8,no?TEXT:INK);}
    if(hover)tip=name+" · "+e.key+(yes?" · elegido":no?" · excluido":"");
@@ -370,6 +370,8 @@ abstract class Panel extends Widgets {
   button("Cámara libre",left+(inner-4)/2+4,90,inner-(inner-4)/2-4,true,"Volá sin mover tu jugador · Tecla G",c::camera);
   toggle("Hacha de madera marca A y B",left,120,inner,c.axe,true,"Clic izquierdo A · Clic derecho B",c::toggleAxe);
   toggle("Recuadro del área en el mundo",left,137,inner,c.selected[8]==0,true,"Mostrar u ocultar la selección",()->option(8,c.selected[8]^1));
+  choice(new String[]{"Oscuro","Claro"},left,176,inner,Theme.scheme,true,"Tema del editor",i->{Theme.apply(i,Theme.tint);c.save();});
+  choice(new String[]{"Azul","Verde","Violeta"},left,196,inner,Theme.tint,true,"Color de acento",i->{Theme.apply(Theme.scheme,i);c.save();});
   int[] colors={0xff68e6be,0xffffc676,POINT_A,POINT_B};String[] names={"Área","Plano","A","B"};
   for(int i=0,at=left;i<4;i++){rect(x+at,y+161,6,6,colors[i]);label(names[i],at+10,160,50,SOFT);at+=24+wide(names[i]);}
  }

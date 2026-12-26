@@ -4,9 +4,19 @@ import net.minecraft.client.gui.*;
 
 /** Colors, pixel icons and primitives shared by the panel and the HUD. Graphite and blue. */
 final class Theme {
- static final int BG=0xff21252c,SIDE=0xff191c22,CARD=0xff303641,FIELD=0xff12151a,LINE=0xff424956,
+ static int BG=0xff21252c,SIDE=0xff191c22,CARD=0xff303641,FIELD=0xff12151a,LINE=0xff424956,
   TEXT=0xfff5f7fb,SOFT=0xffb5becb,FAINT=0xff919ba9,ACCENT=0xff3779f7,INK=0xffffffff,
   POINT_A=0xff5aa9f0,POINT_B=0xfff07ab0,OK=0xff7cc46a,DANGER=0xffc9432f;
+ static int scheme,tint;
+ static void apply(int mode,int color){
+  scheme=mode==1?1:0;tint=color>=0&&color<3?color:0;
+  boolean light=scheme==1;
+  BG=light?0xffeff2f6:0xff21252c;SIDE=light?0xffe1e6ec:0xff191c22;
+  CARD=light?0xffd3dce6:0xff303641;FIELD=light?0xffffffff:0xff12151a;
+  LINE=light?0xffa4b2c1:0xff424956;TEXT=light?0xff172433:0xfff5f7fb;
+  SOFT=light?0xff34465c:0xffb5becb;FAINT=light?0xff526478:0xff919ba9;
+  ACCENT=tint==1?0xff157468:tint==2?0xff8349ae:light?0xff255ac0:0xff3779f7;
+ }
  static final String[]
   SEARCH_ICON={".####....","#....#...","#....#...","#....#...","#....#...",".####....",".....##..","......##.",".......##"},
   FOLDER={".........","###......","#..######","#.......#","#.......#","#.......#","#.......#","#########","........."},

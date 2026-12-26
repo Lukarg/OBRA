@@ -44,7 +44,7 @@ public final class StudioMcp {
   }
   if(model!=null){
    all.add(tool("inspect","Límites relativos a A (0,0,0), terreno y piezas.",""));
-   all.add(tool("shape","Lote de hasta 128 órdenes. Cada una es tipo pieza id:meta x y z X Y Z. Extremos inclusivos crecientes relativos a A. Tipos caja, shell (caja hueca), esfera, cupula, cilindro, cono, piramide, roof (dos aguas con cumbrera Z), line. Pieza en minúsculas sin espacios. Usá - para retirar del diseño o vaciar terreno en modo todo. Última orden gana.",
+   all.add(tool("shape","Lote de hasta 128 órdenes. Cada una es tipo pieza id:meta x y z X Y Z. Extremos inclusivos relativos a A, crecientes salvo line que admite cualquier dirección. Tipos caja, shell (caja hueca), esfera, cupula, cilindro, cono, piramide, roof (dos aguas con cumbrera Z), line. Pieza en minúsculas sin espacios. Usá - para retirar del diseño o vaciar terreno en modo todo. Última orden gana.",
     "\"ops\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}"));
    all.add(tool("transform","move, copy, rotate (90 grados), mirror (X), luego desplazamiento [x,y,z] de una pieza.",
     "\"piece\":{\"type\":\"string\"},\"action\":{\"type\":\"string\"},\"delta\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"}}"));
@@ -77,7 +77,7 @@ public final class StudioMcp {
    check(++calls<=64,"Límite de edición. Usá preview y stage ahora.");
   JsonObject answer=perform(name,a);
   if(name.equals("reset"))Files.deleteIfExists(dir.resolve("draft"));
-  else if(Arrays.asList("shape","transform","compose","extrude","paint","floor","remove","walls","preview").contains(name)){
+  else if(Arrays.asList("shape","transform","compose","extrude","paint","floor","remove","walls").contains(name)){
    // A checkpoint is never an authorization. The client must validate it
    // again and the player must approve the server's actual diff.
    try{

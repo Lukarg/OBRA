@@ -26,9 +26,9 @@ final class InteriorBrief {
   for(int i=p.interior.nextSetBit(0);i>=0;i=p.interior.nextSetBit(i+1)){
    int x=i%a.w-x0,z=i/a.w-z0;
    bits.set(z*width+x);
-   int dx=x-width/2,dz=z-length/2;
+   int dx=2*x-width+1,dz=2*z-length+1;
    int score=dx*dx+dz*dz+(p.depth[i]<0?0:1000000);
-   if(score<best){best=score;cx=x;cz=z;}
+   if(score<=best){best=score;cx=x;cz=z;}
   }
   columns=bits.cardinality();mask=Base64.getEncoder().encodeToString(bits.toByteArray());
   low=a.lo;high=a.hi;rim=m==null?p.typical:m.top;

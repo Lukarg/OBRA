@@ -33,6 +33,24 @@ public class InteriorTest {
   check(local(text,b,r,72)!=null,"Pedido sin resolver "+text);r.validate();return r;
  }
  static WallDesign floor(WallPath p,String prompt){return new WallDesign(p,localPlan(p,prompt),null,0);}
+ static void shoreline(){
+  WallPath path=WallLab.synthetic(48,0,80,true);
+  WallGrade grade=new WallGrade(path);int[] profile=new int[256];
+  int pond=-1,house=-1;
+  for(int i=0;i<grade.distance.length;i++)if(grade.distance[i]==4){
+   if(pond<0)pond=i;else house=i;
+  }
+  check(pond>=0&&house!=pond,"Faltan columnas exteriores");
+  Arrays.fill(profile,0,81,16);profile[80]=12*16;profile[81]=9*16;path.t.set(pond,profile);
+  profile[81]=4*16;path.t.set(house,profile);
+  WallCells out=new WallCells(path.a.n());grade.apply(out,60,false);
+  for(int i:new int[]{pond,house})for(int y=60;y<=81;y++)
+   check(out.get(i,y)==0,"Se socavó la base de la orilla o la casa");
+  check(out.size>0,"No recortó la ladera libre");
+  InteriorBrief b=new InteriorBrief(path,null,null);FloorPattern f=new FloorPattern(b,4);
+  for(int i=0;i<b.width*b.length;i++)if(b.bits.get(i))
+   check(f.role("circuit",i)==f.role("circuit",b.width*b.length-1-i),"Piso asimétrico");
+ }
  static void routes(){
   Wire.Data s=new Wire.Data();s.excavated=true;s.a=new int[]{0,99,0};
   for(String q:new String[]{"una base central", "piso de piedra","puente junto a la pared","hacé un templo japonés","nivelá el terreno","colocá una torre al norte","pisos y paredes"}){
@@ -165,5 +183,5 @@ public class InteriorTest {
   check(gone.next==null&&gone.out.size==0&&WallView.decode(WallView.of(gone).encode()).interior(),"Retirar la obra entera");
   System.out.println("PASS piso, muralla, obelisco, cambio de piso, pintura, retirar por pieza y por proyecto");
  }
- public static void main(String[] args)throws Exception{routes();level();mcp();memory();revisions();}
+ public static void main(String[] args)throws Exception{shoreline();routes();level();mcp();memory();revisions();}
 }

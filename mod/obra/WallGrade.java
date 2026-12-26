@@ -70,6 +70,36 @@ final class WallGrade {
    }
    cuts=next;
   }
+  // Keep continuous ground beneath buildings and water, then taper the cut
+  // around their footprint so a preserved pond does not become a pedestal.
+  int[] support=new int[a.n()];
+  Arrays.fill(support,-1);
+  for(int i=0;i<a.n();i++){
+   if(distance[i]<1||distance[i]>=16||p.surface[i]<=cuts[i])continue;
+   for(int y=cuts[i]+1;y<=a.hi;y++){
+    int v=t.base(i,y);
+    if(v==0)continue;
+    boolean vegetation=lumber(v)&&tree(i,y);
+    if((!natural(v)&&!vegetation)||id(v)==79||!open(i,y)){
+     support[i]=Math.min(y,p.surface[i]);
+    }
+   }
+  }
+  for(int i=0;i<support.length;i++)if(support[i]>=p.surface[i]&&support[i]>cuts[i])skipped++;
+  for(int pass=0;pass<15;pass++){
+   int[] next=support.clone();boolean moved=false;
+   for(int i=0;i<a.n();i++){
+    if(support[i]<=0)continue;
+    for(int k=0;k<4;k++){
+     int q=a.near(i,k);
+     if(q<0||distance[q]<1||distance[q]>=16)continue;
+     int h=Math.min(p.surface[q],support[i]-1);
+     if(h>cuts[q]&&h>next[q]){next[q]=h;moved=true;}
+    }
+   }
+   support=next;if(!moved)break;
+  }
+  for(int i=0;i<cuts.length;i++)cuts[i]=Math.max(cuts[i],support[i]);
   return cuts;
  }
  boolean open(int i,int y){

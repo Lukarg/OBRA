@@ -4,6 +4,8 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 
 ## Ahora
 
+- [x] Codex · Preservar el apoyo de orillas y aldeas al suavizar laderas, centrar patrones pares, optimizar formas y añadir temas y una rueda configurable.
+
 - [x] Codex · Distinguir inscripciones numéricas de bloques y editar trazos sin regenerar el perímetro.
 
 - [x] Codex · Reservar la entrega MCP y recuperar borradores parciales sin Auto cuando falla el agente.

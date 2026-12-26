@@ -3,6 +3,7 @@ package obra;
 import java.util.*;
 import net.minecraft.client.gui.Gui;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import static obra.Theme.*;
 
 /** One viewport for the entire editor. Tools stay docked while the world remains visible. */
@@ -11,6 +12,11 @@ final class Studio extends Panel {
  static final String[] NAMES={"Formas","Líneas","Pintar","Terreno","Piezas","Guardados","IA","Bosque"};
  static final String[] HEADINGS={"Selección","Piezas y formas","Terreno","Vaciar perímetro","Paleta de bloques","Cuenta y modelo","Ajustes"};
  static final int BAR=20,RAIL=23;
+ static final String[][] WHEEL_ICONS={BLOCKS,
+  {"......###","......#.#",".....####","....#....","...#.....","####.....","#.#......","###......"},
+  PENCIL,HILL,HOUSE,FOLDER,
+  {"....#....","....#....","...#.#...","..#...#..","##.....##","..#...#..","...#.#...","....#....","....#...."},
+  {"....#....","...###...","..#####..","...###...","..#####..",".#######.","....#....","....#...."}};
  final StudioCanvas canvas3d=new StudioCanvas();
  int mode,hot=-1,slider,prevX,trackX,trackW,backMode;
  boolean turning;
@@ -51,11 +57,11 @@ final class Studio extends Panel {
  }
  public void func_73876_c(){
   super.func_73876_c();
-  if(mode==WHEEL&&!c.recent.func_151470_d()&&!down(c.recent.func_151463_i())){
+  if(mode==WHEEL&&!c.recent.func_151470_d()&&!down(c.recent.func_151463_i())&&!down(c.radial.func_151463_i())){
    if(hot<0)close();else select(hot);
   }
  }
- static boolean down(int code){return code>0&&code<256&&Keyboard.isKeyDown(code);}
+ static boolean down(int code){return code<0&&code>=-100?Mouse.isButtonDown(code+100):code>0&&code<256&&Keyboard.isKeyDown(code);}
  void overlay(int view){backMode=mode;mode=view;query="";firstMatch=null;}
  void hide(){c.hidePanels=!c.hidePanels;c.save();if(c.hidePanels)entry.func_146195_b(true);else if(mode==INSPECT)entry.func_146195_b(tab==BUILD);}
  protected void func_73869_a(char ch,int code){
@@ -109,7 +115,7 @@ final class Studio extends Panel {
  void bare(String title,String text,int at,int width,boolean live,String help,Runnable action){
   Hit hit=area(live?hits:null,title,at,0,width,BAR,action);
   boolean hover=hit.in(mouseX,mouseY);
-  if(hover){tip=help;if(live)rect(at,0,width,BAR,0xff354052);}
+  if(hover){tip=help;if(live)rect(at,0,width,BAR,CARD);}
   label(text,at+(width-wide(text))/2,6,width-2,live?hover?TEXT:SOFT:FAINT);
  }
  void top(int sw){
@@ -138,7 +144,7 @@ final class Studio extends Panel {
    boolean hover=h.in(mouseX,mouseY);
    if(hover)tip=HEADINGS[k];
    if(on||hover)rect(2,at,18,19,on?ACCENT:CARD);
-   icon(ICONS[k],7,at+5,on||hover?TEXT:SOFT);
+   icon(ICONS[k],7,at+5,on?INK:hover?TEXT:SOFT);
   }
   rect(4,136,14,1,LINE);
   Hit find=area(hits,"Buscar herramienta",2,141,18,18,()->overlay(SEARCH));
@@ -246,8 +252,7 @@ final class Studio extends Panel {
    lineLabel(wall?"Interior y paredes":"Diseño",101);
    label(wall?"El piso se mide en el hueco.":"A fija el origen. B es opcional.",left,123,inner,SOFT);
    label(wall?"El centro es el punto de partida.":"La mira señala el lugar de trabajo.",left,136,inner,SOFT);
-   button("Paleta",left,155,half,true,"Materiales y textura",()->open(MATERIALS));
-   button("Ajustes",far,155,inner-half-4,true,"Opciones de generación",()->open(OPTIONS));
+   button("Paleta",left,155,inner,true,"Materiales y textura",()->open(MATERIALS));
    secondary(left,180,inner);
   }
  }
@@ -285,7 +290,7 @@ final class Studio extends Panel {
   if(stack)top-=20;
   int height=sh-top-7;
   if(c.site.a!=null||!tip.isEmpty()||c.busy()||c.review!=null||!c.info.isEmpty()){
-   rect(start,top-19,width,16,0xea191d25);
+   rect(start,top-19,width,16,(SIDE&0xffffff)|0xea000000);
    int note=width-10;
    if(c.editing()){
     note-=75;
@@ -376,9 +381,14 @@ final class Studio extends Panel {
    int a=cx+(int)(78*Math.sin(angle)),b=cy-(int)(78*Math.cos(angle));
    int size=wide(NAMES[i])+14;
 
-   label(NAMES[i],a-size/2+7,b-4,size,TEXT);
+   icon(WHEEL_ICONS[i],a-4,b-11,i==hot?INK:SOFT);
+   label(NAMES[i],a-size/2+7,b+2,size,i==hot?INK:TEXT);
   }
-  rect(cx-28,cy-9,56,18,SIDE);label("Soltá V",cx-19,cy-4,50,TEXT);
+  String hint=hot<0?"Elegí":NAMES[hot];
+  rect(cx-32,cy-12,64,25,SIDE);
+  label(hint,cx-wide(hint)/2,cy-8,64,TEXT);
+  String help=hot<0?"Apuntá":"Soltá";
+  label(help,cx-wide(help)/2,cy+2,64,SOFT);
  }
  public void func_73863_a(int mx,int my,float dt){
   clear();mouseX=mx;mouseY=my;x=y=0;w=field_146294_l;

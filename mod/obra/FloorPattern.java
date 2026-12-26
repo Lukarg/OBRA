@@ -41,7 +41,7 @@ final class FloorPattern {
  }
  // Palette roles: ground, adjacent shade, structural line, trim, accent, light.
  int role(String kind,int i){
-  int x=Math.abs(i%b.width-b.cx),z=Math.abs(i/b.width-b.cz);
+  int x=Math.abs(2*(i%b.width)-b.width+1)/2,z=Math.abs(2*(i/b.width)-b.length+1)/2;
   if(kind.equals("plain"))return 0;
   if(kind.equals("checker"))return (x/step+z/step)%2;
   int d=depth[i],lane=Math.min(x,z),r=(int)Math.round(Math.hypot(x,z)),u=Math.max(x,z);

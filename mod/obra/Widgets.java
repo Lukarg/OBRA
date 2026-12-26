@@ -30,9 +30,9 @@ abstract class Widgets extends GuiScreen {
   Hit h=area(live?hits:null,title,left,top,width,height,action);
   boolean hover=h.in(mouseX,mouseY);
   if(hover&&!help.isEmpty())tip=help;
-  int fill=!live?0xff272c34:style==MAIN?(hover?0xff508af9:ACCENT):style==RISK?(hover?0xffe2614a:DANGER):style==CHOSEN?0xff263f66:hover?0xff465267:0xff343b46;
+  int fill=!live?BG:style==MAIN?ACCENT:style==RISK?DANGER:style==CHOSEN||hover?LINE:CARD;
   slab(h.x,h.y,width,height,fill);if(style==CHOSEN&&live)rect(h.x,h.y+height-2,width,2,ACCENT);
-  return !live?FAINT:style==MAIN?INK:TEXT;
+  return !live?FAINT:style==MAIN||style==RISK?INK:TEXT;
  }
  void button(String title,int left,int top,int width,int style,boolean live,String help,Runnable action){
   int color=key(title,left,top,width,18,style,live,help,action);

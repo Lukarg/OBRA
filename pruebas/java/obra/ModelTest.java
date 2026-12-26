@@ -25,6 +25,13 @@ public class ModelTest{
   ModelDraft clear=new ModelDraft(s,obj("{}"));
   clear.batch(obj("{\"ops\":[\"caja entrada - 0 0 0 3 0 1\"]}").getAsJsonArray("ops"));
   check(clear.draft.blocks.size()==8&&AIR.equals(clear.draft.blocks.get(key(-10,65,-10))),"No abrió la entrada");
+  ModelDraft shapes=new ModelDraft(s,obj("{}"));
+  shapes.batch(obj("{\"ops\":[\"line diagonal 1:0 12 3 0 0 3 12\",\"cilindro pila 4:0 0 4 0 4 6 11\"]}").getAsJsonArray("ops"));
+  for(int x=0;x<=12;x++)check("diagonal".equals(shapes.draft.parts.get(key(-10+x,68,2-x))),"Diagonal descendente");
+  for(int x=0;x<5;x++)for(int z=0;z<12;z++){
+   String v=shapes.draft.blocks.get(key(-10+x,70,-10+z));
+   check(java.util.Objects.equals(v,shapes.draft.blocks.get(key(-6-x,70,1-z))),"Cilindro descentrado");
+  }
   ModelDraft keep=new ModelDraft(s,obj("{\"keepBuildings\":true}"));
   keep.batch(obj("{\"ops\":[\"caja entrada - 0 0 0 3 0 1\"]}").getAsJsonArray("ops"));
   check(keep.draft.blocks.size()==7&&!keep.draft.blocks.containsKey(key(-10,65,-10)),"No conservó la construcción existente");

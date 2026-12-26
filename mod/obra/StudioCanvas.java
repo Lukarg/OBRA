@@ -16,7 +16,8 @@ final class StudioCanvas {
    glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);glDisable(GL_CULL_FACE);
    glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
    for(int i=0;i<8;i++){
-    if(i==active)glColor4f(.18f,.42f,.94f,.98f);else glColor4f(.07f,.09f,.12f,.92f);
+    int color=i==active?Theme.ACCENT:Theme.SIDE;
+    glColor4f((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f,.95f);
     glBegin(GL_TRIANGLE_STRIP);
     for(int j=0;j<=16;j++){
      double a=i*Math.PI/4+(j-8)*.047,u=Math.sin(a),v=-Math.cos(a);

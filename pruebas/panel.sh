@@ -17,7 +17,7 @@ import java.awt.image.BufferedImage;
 import java.awt.Color;
 class ResourceLocation {}
 class DynamicTexture{DynamicTexture(BufferedImage b){}}
-class Mouse{static int delta;static int getEventDWheel(){return delta;}}
+class Mouse{static boolean isButtonDown(int b){return false;}static int delta;static int getEventDWheel(){return delta;}}
 class Keyboard{static final int KEY_K=37;static boolean isKeyDown(int code){return false;}static void enableRepeatEvents(boolean b){}}
 class GlStateManager{static void func_179131_c(int a,int b,int c,int d){}}
 class ScaledResolution{ScaledResolution(MC m){} int func_78326_a(){return Gui.width;}int func_78328_b(){return 240;}}
@@ -91,7 +91,7 @@ class BuildPermit{BuildPermit(Client c,String text){} static int[] box(Wire.Data
 class Client{
  boolean hidePanels,wallRequest,wantScreen;String pending;BuildPermit permit;
  void ask(String s){last=s;}
- Client recent=this;boolean func_151470_d(){return true;}int func_151463_i(){return 47;}
+ Client recent=this,radial=this;boolean held=true;boolean func_151470_d(){return held;}int func_151463_i(){return 47;}
  final Tools tools=new Tools();Palette palette=new Palette();boolean axe;void toggleAxe(){axe=!axe;}boolean showDig;DigSpec dig=new DigSpec();
  MC mc=new MC();Wire.Data site=new Wire.Data();HudPosition hud=new HudPosition();
  long now(){return 1;}boolean busy(){return false;}boolean editing(){return false;}
@@ -134,6 +134,8 @@ class PanelTest{
    Studio studio=new Studio(c,Studio.DOCK);studio.field_146294_l=width;studio.func_73866_w_();
    draw(studio,"estudio");studio.func_73869_a('a',30);check(c.text.equals("a"));
    studio.mode=Studio.SEARCH;draw(studio,"buscar");studio.mode=Studio.WHEEL;draw(studio,"radial");
+   studio.func_73863_a(width/2+75,120,0);studio.func_73876_c();check(studio.hot==2&&c.hold==null);
+   c.held=false;studio.func_73876_c();check(c.hold!=null&&c.hold.brush==5);c.hold=null;c.held=true;
    studio.mode=Studio.AUTHORIZE;draw(studio,"permiso");click(studio,"Volver");
    check(studio.mode==Studio.DOCK);
    c.text="";draw(p,"vacio");
@@ -169,7 +171,7 @@ class PanelTest{
    check(c.palette.use.isEmpty()&&c.palette.ban.contains(e.key));click(p,f.key);draw(p,"elegidos");
    wheel(p,p.x+p.w-60,p.y+90,-1);check(p.blockPage==1);click(p,"Sólo estos");check(c.palette.strict);click(p,"Limpiar");check(!c.palette.strict&&c.palette.ban.isEmpty());
    click(p,"Cuenta");click(p,"sonnet");check(c.model.equals("sonnet"));
-   click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");
+   click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");click(p,"Claro");click(p,"Verde");check(Theme.scheme==1&&Theme.tint==1);draw(p,"claro");click(p,"Oscuro");click(p,"Azul");
 
    click(p,"Piezas");draw(p,"sinpiezas");c.site.pieces=new String[]{"torre","techo","casa","establo","huerta","camino","faroles","chimenea"};c.site.count=1200;draw(p,"piezas");
    click(p,"Subir");check(c.order.equals("mover torre 0 1 0"));click(p,"Der.");check(c.order.equals("mover torre -1 0 0"));

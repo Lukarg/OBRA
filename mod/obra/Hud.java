@@ -10,7 +10,7 @@ final class Hud {
   ScaledResolution res=new ScaledResolution(c.mc);
   int x=c.hud.left(res.func_78326_a()),y=c.hud.top(res.func_78328_b()),w=HudPosition.W;
   int state=c.busy()?ACCENT:c.review!=null?OK:LINE;
-  rect(x,y,w,HudPosition.H,0xe621252c);rect(x,y,w,16,0xe6191c22);rect(x,y,2,HudPosition.H,state);
+  rect(x,y,w,HudPosition.H,(BG&0xffffff)|0xe6000000);rect(x,y,w,16,(SIDE&0xffffff)|0xe6000000);rect(x,y,2,HudPosition.H,state);
   icon(HOUSE,x+7,y+4,ACCENT);text(f,"OBRA",x+20,y+4,32,TEXT);
   text(f,c.hold!=null?c.hold.title():c.site.ring!=null?"Tramo "+(c.site.ring[4]+1)+"/"+Ring.count(c.site.ring):c.model.isEmpty()?"Automático":c.model,x+56,y+4,w-62,SOFT);
   text(f,!c.busy()&&!c.usage.isEmpty()&&c.now()/3500%2==1?c.usage:c.status(),x+8,y+21,w-14,c.review!=null?ACCENT:TEXT);

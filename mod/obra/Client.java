@@ -25,7 +25,7 @@ public final class Client extends Workshop {
  }
  static final Path PREF=Paths.get("config","obra2-client.properties");
  final Minecraft mc=Minecraft.func_71410_x();
- final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra"),recent=new KeyBinding("Obra - Última herramienta",47,"Obra"),undo=new KeyBinding("Obra - Deshacer",44,"Obra"),redo=new KeyBinding("Obra - Rehacer",21,"Obra"),fly=new KeyBinding("Obra - Cámara libre",34,"Obra");
+ final KeyBinding key=new KeyBinding("Obra - Panel de construcción",24,"Obra"),radial=new KeyBinding("Obra - Rueda de herramientas",0,"Obra"),recent=new KeyBinding("Obra - Última herramienta",47,"Obra"),undo=new KeyBinding("Obra - Deshacer",44,"Obra"),redo=new KeyBinding("Obra - Rehacer",21,"Obra"),fly=new KeyBinding("Obra - Cámara libre",34,"Obra");
  Profile account=new Profile();
  void toggleAxe(){
   axe=!axe;queuedB=null;hold=null;enabled=true;
@@ -169,10 +169,10 @@ public final class Client extends Workshop {
  boolean pinned=false,loading=false,enabled=false;
  public void init(){
   for(String[] c:Commands.LIST)net.minecraftforge.client.ClientCommandHandler.instance.func_71560_a(new Commands.Typed(this,c));
-  for(KeyBinding k:new KeyBinding[]{key,recent,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
+  for(KeyBinding k:new KeyBinding[]{key,recent,radial,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
   Properties p=new Properties();
   try(InputStream in=Files.newInputStream(PREF)){
-   p.load(in);hidePanels=Boolean.parseBoolean(p.getProperty("hidePanels"));palette.load(p);model=p.getProperty("model","");
+   p.load(in);Theme.apply("1".equals(p.getProperty("tema"))?1:0,Arrays.asList("0","1","2").indexOf(p.getProperty("acento")));hidePanels=Boolean.parseBoolean(p.getProperty("hidePanels"));palette.load(p);model=p.getProperty("model","");
    for(int i=0;i<tags.length;i++){
     String choice=p.getProperty(tags[i]);
     int n=Arrays.asList(choices[i]).indexOf(choice);if(n>=0)selected[i]=n;
@@ -181,7 +181,7 @@ public final class Client extends Workshop {
   }catch(IOException ignored){}
  }
  void save(){
-  Properties p=new Properties();palette.save(p);p.setProperty("hidePanels",""+hidePanels);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
+  Properties p=new Properties();p.setProperty("tema",""+Theme.scheme);p.setProperty("acento",""+Theme.tint);palette.save(p);p.setProperty("hidePanels",""+hidePanels);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
   for(int i=0;i<tags.length;i++)p.setProperty(tags[i],choices[i][selected[i]]);
   try(OutputStream out=Files.newOutputStream(PREF)){p.store(out,"Obra");}
   catch(IOException e){info="No se guardaron las preferencias";}
@@ -316,6 +316,7 @@ public final class Client extends Workshop {
   if(mc.field_71462_r==null&&Studio.down(37)&&(Studio.down(29)||Studio.down(157)))open(Studio.SEARCH);
   if(key.func_151468_f()&&mc.field_71462_r==null)open();
   if(again>0&&!busy()){again--;send(againOp);}
+  while(radial.func_151468_f())if(mc.field_71462_r==null&&!busy())open(Studio.WHEEL);
   while(recent.func_151468_f())if(mc.field_71462_r==null&&!busy()&&pressed==0)pressed=now();
   if(mc.field_71462_r!=null||busy())pressed=0;
   if(pressed!=0&&recent.func_151470_d()&&now()-pressed>=220){pressed=0;open(Studio.WHEEL);}

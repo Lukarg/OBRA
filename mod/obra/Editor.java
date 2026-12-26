@@ -251,9 +251,12 @@ final class Editor {
   }
  }
  static boolean filled(int kind,int w,int h,int x,int y,int z){
-  if(x<0||y<0||z<0||x>=w||y>=h||z>=w)return false;
+  return filled(kind,w,h,w,x,y,z);
+ }
+ static boolean filled(int kind,int w,int h,int length,int x,int y,int z){
+  if(x<0||y<0||z<0||x>=w||y>=h||z>=length)return false;
   // Doubled coordinates from the center keep even widths symmetric.
-  double u=(2.0*x+1-w)/w,v=(2.0*z+1-w)/w,t=(2.0*y+1-h)/h,up=(y+.5)/h;
+  double u=(2.0*x+1-w)/w,v=(2.0*z+1-length)/length,t=(2.0*y+1-h)/h,up=(y+.5)/h;
   switch(kind){
    case 0:return true;
    case 1:return u*u+v*v+t*t<=1;
