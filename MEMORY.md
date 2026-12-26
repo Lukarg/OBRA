@@ -2,6 +2,14 @@
 
 Decisiones y datos que no se ven en el código. La leen las personas y los agentes (Codex y Claude Code). Una línea por dato, con el porqué. Lo pendiente va en [TASK.md](TASK.md). **El repo es público: nada personal acá.**
 
+## Estudio 3.2.0
+
+- **Vaciar escribe las secciones del chunk directo.** `setBlockState` recalcula la luz en cada bloque y era casi todo el tiempo. La luz se hace una sola vez al final, sólo en paredes y piso.
+- **`checkLightFor` del juego llega a 17 bloques.** Alcanza para un bloque y no para un corte entero: quedaban zonas oscuras. Por eso existe `Glow`.
+- **El chunk se manda en dos mitades.** Un paquete con las 16 secciones hace que el cliente descargue el chunk y olvide a quien está parado ahí.
+- **Mirar un chunk con `getLoadedChunk` lo saca de la lista de descarga.** Hay que volver a pedirla al terminar.
+- **Rápida usa el puente, el resto las herramientas.** Con el mismo pedido y Opus, una vez cada uno: 51 s por el puente y 236 s por el agente, que dibujó mejor y sin bloques sueltos.
+
 ## Estudio 3.1.0-dev
 
 - En el perímetro se usa un único campo de pedido. La selección indica qué zona leer y la intención distingue pared, nivelación, piso y piezas. El máximo de cuatro bloques aplica al relieve del muro.

@@ -17,7 +17,7 @@ El agente entrega datos validados por Java. Ver [Estudio](docs/ESTUDIO.md) para 
 | Carpeta | Qué hay |
 |---|---|
 | `mod/obra/` | El mod en Java |
-| `puente/` | Generadores históricos para pruebas y colores.tsv para compilar |
+| `puente/` | Ruta corta optativa (calidad Rápida, cajas a casas) y colores.tsv para compilar |
 | `pruebas/` | `java/`, `python/`, `forge/` y los scripts que las corren |
 | `herramientas/` | Compilación, instalación del puente, paquete y galería |
 | `docs/` | Diseño, pruebas, estado, investigación |
@@ -30,8 +30,8 @@ El agente entrega datos validados por Java. Ver [Estudio](docs/ESTUDIO.md) para 
 | Casas y conjuntos | Engine.java, ModelDraft.java |
 | Edición a mano | `Editor.java` (órdenes sobre piezas), `Brush.java` (terreno y su diario), `Hold.java` (herramienta en mano), `Tools.java` (lo elegido), `Diff.java` y `Ghost.java` (holograma), `Schematic.java` (archivos), `Camera.java` (cámara libre), `Commands.java` y `Region.java` (comandos `//`) |
 | Murallas de perímetro | Wall*.java y Composition.java |
-| Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Excavation.java`, `DigSpec.java` |
-| Proveedores de IA | Providers.java, StudioAgent.java, StudioMcp.java |
+| Vaciar perímetros (**irreversible**) | `Sweep.java`, `WorldDig.java`, `Glow.java` (luz), `Excavation.java`, `DigSpec.java` |
+| Proveedores de IA | Providers.java, StudioAgent.java, StudioMcp.java, Bridge.java (puente optativo) |
 
 Más detalle: [README](README.md), [diseño](docs/DISENO.md), [pruebas](docs/PRUEBAS.md), [investigación](docs/investigacion). `docs/HISTORICO-0.12.1.md` describe la versión anterior.
 
@@ -64,7 +64,7 @@ Si tocás el pedido, el esquema o la foto, mantené los dos caminos funcionando.
 ## Reglas
 
 - Java 8 en `mod/obra/` (`--release 8`). Se compila contra nombres SRG (`func_…`, `field_…`), no hay Gradle ni MCP.
-- El mundo se lee y escribe **sólo en el hilo del servidor**, por tandas dentro del tick. Los hilos aparte trabajan con copias.
+- El mundo se lee y escribe **sólo en el hilo del servidor**, por tandas dentro del tick. Los hilos aparte trabajan con copias. Para usar varios núcleos está `Cores.each`: el servidor espera y cada tarea toca sólo su chunk o su columna. El tiempo por tick lo da `Cores.budget()`.
 - No aflojes validaciones: jugador autorizado, creativo, zona, dimensión, bloques protegidos (cofres, redstone, bedrock) y comparación antes de escribir.
 - Todo lo del Taller y las murallas tiene que poder deshacerse. Vaciar es la única excepción.
 - Las IA se usan con la suscripción. `Providers.java` saca las claves de API del entorno a propósito.

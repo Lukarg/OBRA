@@ -29,5 +29,6 @@ cat > logging.xml <<'XML'
 XML
 timeout 420 "$J" -Dlog4j.configurationFile=logging.xml "-Dobra.size=${1:-0}" "-Duser.home=$HOME" -Djava.awt.headless=true -Dterminal.jline=false -Xms256m -Xmx1250m -cp "$cp" net.minecraft.launchwrapper.Launch --tweakClass taller.fixture.FixtureTweaker 2>&1 | tee output.log
 grep -q 'PASS ForgeLab' output.log
+[[ "${1:-0}" == -2 ]] && exit 0
 mkdir -p ../vistas
 for file in plano-*.png; do install -m644 "$file" ../vistas/; done

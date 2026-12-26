@@ -14,6 +14,9 @@ Las pruebas no necesitan una cuenta de IA. [Estudio](ESTUDIO.md) explica los cam
 | `bash pruebas/unidad.sh GrassTest` | Restauración de los metadatos observados antes de la primera escritura, incluso después de reabrir el historial. |
 | `bash pruebas/forge-lab.sh` | Minecraft 1.12.2 retira un tronco y activa el bit de caída de hojas sin simularlo. Se comprueba la hoja vecina al deshacer. Una ladera pierde césped entre pedidos. Hay pinceladas antes y después de la primera muralla, tres revisiones y un cofre con inventario. |
 | `bash pruebas/forge-lab.sh -1` | En el Nether, agregar un revestimiento de obsidiana bajo la pared sin afectar el techo. Restaurar los estados mediante Deshacer. |
+| `bash pruebas/forge-lab.sh -2` | Ocho vaciados hechos bloque por bloque y por chunks. Bloques, alturas, lluvia y luz tienen que quedar iguales, con cuevas, lava, lámparas y árboles cortados. |
+| `bash pruebas/unidad.sh AgentTest` | Ajustes que recibe la IA, pausa, retomar desde lo dibujado y ruta corta, con una IA simulada. |
+| `bash pruebas/cliente.sh pruebas/cliente/vaciar.txt` | Vaciar 90 × 90 en terreno normal con el cliente real y comparar su luz con la del servidor. |
 | `bash pruebas/forge-lab.sh 300` | Excavar un círculo de radio 150, componer y repintar la pared, colocar el piso, pedir un pabellón por MCP con cuenta simulada, subir sólo el techo, moverlo con Piezas, rechazar un traslado fuera del círculo, revisar con la rueda, copiar una caja, guardar el esquema y deshacer en orden. |
 | `bash pruebas/forge-lab.sh 512` | Repetir el recorrido en un cuadrado de 512 × 512 con 262 144 posiciones de piso y verificar la restauración. |
 | `bash verificar.sh` | Batería completa. Los escenarios de Forge requieren las bibliotecas del servidor de pruebas. El laboratorio usa el controlador, los paquetes y los bloques reales en memoria. La ventana y la conexión de red se comprueban por separado. |
