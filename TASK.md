@@ -7,6 +7,7 @@ Lista corta para nosotros y para los agentes. Al empezar algo poné tu nombre. A
 - [x] Claude · Unir el Estudio a `main`, vaciar con todos los núcleos, usar el tiempo libre del tick, ajustes de la IA y Retomar (3.2.0).
 - [ ] Probar 3.2.0 jugando: vaciar grande, muralla, Retomar y calidad Rápida contra Máxima.
 - [ ] Retomar también en murallas e interiores.
+- [x] Codex · Unificar temas y selector en la pestaña Colores de Ajustes.
 
 - [x] Codex · Escribir medidas de vaciado, personalizar la interfaz y separar los muros interiores del pedido de perímetro.
 

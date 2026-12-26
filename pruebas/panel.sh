@@ -171,7 +171,7 @@ class PanelTest{
    check(c.palette.use.isEmpty()&&c.palette.ban.contains(e.key));click(p,f.key);draw(p,"elegidos");
    wheel(p,p.x+p.w-60,p.y+90,-1);check(p.blockPage==1);click(p,"Sólo estos");check(c.palette.strict);click(p,"Limpiar");check(!c.palette.strict&&c.palette.ban.isEmpty());
    click(p,"Cuenta");click(p,"sonnet");check(c.model.equals("sonnet"));
-   click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");click(p,"Claro");click(p,"Verde");check(Theme.scheme==1&&Theme.tint==1);draw(p,"claro");click(p,"Colores");click(p,"Tono");click(p,"Color");check(Theme.custom>=0);draw(p,"picker");click(p,"Volver");click(p,"Oscuro");click(p,"Azul");
+   click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");click(p,"Colores");click(p,"Claro");click(p,"Verde");check(Theme.scheme==1&&Theme.tint==1);draw(p,"claro");click(p,"Tono");click(p,"Color");check(Theme.custom>=0);draw(p,"picker");click(p,"Oscuro");click(p,"Azul");
 
    click(p,"Piezas");draw(p,"sinpiezas");c.site.pieces=new String[]{"torre","techo","casa","establo","huerta","camino","faroles","chimenea"};c.site.count=1200;draw(p,"piezas");
    click(p,"Subir");check(c.order.equals("mover torre 0 1 0"));click(p,"Der.");check(c.order.equals("mover torre -1 0 0"));

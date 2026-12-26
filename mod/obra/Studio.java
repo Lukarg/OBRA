@@ -68,7 +68,6 @@ final class Studio extends Panel {
   if(numberKey(ch,code))return;
   if(positioning){super.func_73869_a(ch,code);return;}
   if(code==1){
-   if(tab==OPTIONS&&colorsOpen){colorsOpen=false;return;}
    if(mode==SEARCH||mode==AUTHORIZE)mode=backMode;
    else if(project)release();
    else if(mode==INSPECT&&!c.hidePanels)home();
@@ -223,7 +222,7 @@ final class Studio extends Panel {
     for(int i=0;i<Math.min(2,c.account.bars.length);i++)meter(field_146289_q,c.account.bars[i],x+left+i*(inner/2+3),y+244,inner/2-4);
    }
   }
-  if(bottom>=220&&(compact||!tip.isEmpty()))label(tip.isEmpty()?c.status():tip,left,bottom-11,inner,tip.isEmpty()?FAINT:SOFT);
+  if(bottom>=220&&!(tab==OPTIONS&&settings==2&&bottom<232)&&(compact||!tip.isEmpty()))label(tip.isEmpty()?c.status():tip,left,bottom-11,inner,tip.isEmpty()?FAINT:SOFT);
  }
  void selection(boolean compact){
   boolean free=!c.busy(),has=c.site.a!=null;
