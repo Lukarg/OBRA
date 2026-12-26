@@ -36,7 +36,7 @@ abstract class Panel extends Widgets {
  }
  public boolean func_73868_f(){return false;}
  public void func_73876_c(){entry.func_146178_a();}
- public void func_146281_b(){Keyboard.enableRepeatEvents(false);if(positioning)finishMove(false);release();remove();}
+ public void func_146281_b(){if(picking!=0)c.save();Keyboard.enableRepeatEvents(false);if(positioning)finishMove(false);release();remove();}
  void close(){field_146297_k.func_147108_a(null);}
  boolean writing(){return entry.func_146206_l()&&c.site.ring==null&&!project&&!positioning;}
  protected void func_73864_a(int mx,int my,int which){
@@ -85,7 +85,7 @@ abstract class Panel extends Widgets {
   else{guard=id;guardEnd=c.now()+4500;c.info=msg;}
  }
  void open(int section){
-  tab=t.tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
+  colorsOpen=false;tab=t.tab=section;c.showDig=section==DIG;guard="";page=blockPage=offset=0;entry.func_146195_b(section==BUILD);
  }
  void submit(){
   if(c.busy()||reading||c.site.a==null)return;
@@ -198,6 +198,35 @@ abstract class Panel extends Widgets {
 
  // Perímetro
  // Vaciar
+ int axis=-1;
+ String number="";
+ void finishNumber(boolean accept){
+  if(axis<0)return;
+  int k=axis;axis=-1;
+  if(accept&&!number.isEmpty())resizeDig(k,Integer.parseInt(number)-(k==0?c.dig.w:c.dig.h));
+ }
+ boolean numberKey(char ch,int code){
+  if(axis<0)return false;
+  if(code==1||code==28||code==156||code==15){
+   int next=1-axis;finishNumber(code!=1);
+   if(code==15)startNumber(next);
+  }else if(code==14&&!number.isEmpty())number=number.substring(0,number.length()-1);
+  else if(ch>='0'&&ch<='9'&&number.length()<3)number+=ch;
+  return true;
+ }
+ void startNumber(int k){axis=k;number="";guard="";entry.func_146195_b(false);}
+ void dimension(int k,int at,int top,int width,boolean free){
+  String title=k==0?"Ancho":"Largo";
+  int v=k==0?c.dig.w:c.dig.h;
+  stepper(title+" "+v,at,top,width,free,"Clic para escribir · 1 a 512 · Enter",d->{finishNumber(true);resizeDig(k,d);});
+  if(!free)return;
+  Hit h=area(hits,title,at+18,top,width-36,18,()->startNumber(k));
+  if(axis==k){
+   well(h.x,h.y,h.w,h.h,ACCENT);
+   String text=title+" "+number+"_";
+   label(text,at+(width-wide(text))/2,top+5,width-40,TEXT);
+  }
+ }
  void invalidateDig(){c.site.digReview=null;guard="";}
  void resizeDig(int axis,int delta){
   DigSpec d=c.dig;
@@ -240,7 +269,7 @@ abstract class Panel extends Widgets {
    for(int i=0;i<=128;i++){
     boolean in=i<128&&(d.kind==5&&d.w>=128&&d.h>=128?d.bits().get(i+128*j):d.contains((2*i+1)*d.w/256,(2*j+1)*d.h/256));
     if(in&&run<0)run=i;
-    if(!in&&run>=0){rect(X+run,Y+j,i-run,1,0xff365b9c);run=-1;}
+    if(!in&&run>=0){rect(X+run,Y+j,i-run,1,ACCENT);run=-1;}
    }
   }
   rect(X+61,Y+64,7,1,POINT_A);rect(X+64,Y+61,1,7,POINT_A);label("N",left+62,31,9,SOFT);
@@ -254,16 +283,15 @@ abstract class Panel extends Widgets {
    else{DigSpec shape=new DigSpec();shape.w=shape.h=9;shape.kind=k;
     for(int j=0;j<9;j++)for(int i=0;i<9;i++)if(shape.contains(i,j))rect(gx+i,gy+j,1,1,ink);}
   }
-  stepper("Ancho "+d.w,at,49,width,free,"Este a oeste · Shift de a 16",v->resizeDig(0,v));
-  stepper("Largo "+d.h,at,70,width,free,"Norte a sur · Shift de a 16",v->resizeDig(1,v));
+  dimension(0,at,49,width,free);dimension(1,at,70,width,free);
   toggle("Sacar el piso",at,93,width,d.bottom,free,"También el piso y la bedrock. Queda vacío.",()->{d.bottom=!d.bottom;invalidateDig();});
   if(nether)toggle("Sacar el techo",at,108,width,d.roof,free,"También Y 123 a 127 con bedrock",()->{d.roof=!d.roof;invalidateDig();});
-  label(DigSpec.NAMES[d.kind]+" · Y "+d.start()+" a "+d.end(s.dim),at,125,width,d.bottom||d.roof?ACCENT:SOFT);
+  label(DigSpec.NAMES[d.kind]+" · Y "+d.start()+" a "+d.end(s.dim),at,125,width,d.bottom||d.roof?DANGER:SOFT);
   point(guard.equals("a")?"?":"A",POINT_A,at,139,width,s.a,free&&!s.digPending,"Marcar el centro con la mira · Sitio nuevo",this::markA);
   if(d.kind==5){
    choice(new String[]{"Pincel","Rellenar"},left,161,130,tool,free,"Herramienta · Clic derecho borra",i->tool=i);
    button("Limpiar",at,161,width,free,"Borrar el dibujo",()->{d.bits().clear();d.commit();invalidateDig();});
-  }else{label("Borra cofres, entidades y bloques.",left,162,inner,SOFT);label("No se puede deshacer.",left,172,inner,ACCENT);}
+  }else{label("Borra cofres, entidades y bloques.",left,162,inner,SOFT);label("No se puede deshacer.",left,172,inner,DANGER);}
   if(c.editing()){
    bar(x+left,y+183,inner,c.percent,ACCENT);
    int half=(inner-4)/2;
@@ -364,16 +392,46 @@ abstract class Panel extends Widgets {
   }
  }
  void screen(){
-  label("Estado en pantalla",left,56,inner,TEXT);
+  if(colorsOpen){picker();return;}
+  label("Estado en pantalla",left,56,inner-80,TEXT);
+  button("Colores",left+inner-76,48,76,true,"Personalizar toda la interfaz",()->colorsOpen=true);
   choice(new String[]{"Automático","Siempre visible"},left,68,inner,c.pinned?1:0,true,"Automático aparece sólo mientras trabaja",i->{c.pinned=i==1;c.save();});
   button("Mover",left,90,(inner-4)/2,true,"Arrastralo y guardá su lugar",this::position);
   button("Cámara libre",left+(inner-4)/2+4,90,inner-(inner-4)/2-4,true,"Volá sin mover tu jugador · Tecla G",c::camera);
   toggle("Hacha de madera marca A y B",left,120,inner,c.axe,true,"Clic izquierdo A · Clic derecho B",c::toggleAxe);
   toggle("Recuadro del área en el mundo",left,137,inner,c.selected[8]==0,true,"Mostrar u ocultar la selección",()->option(8,c.selected[8]^1));
   choice(new String[]{"Oscuro","Claro"},left,176,inner,Theme.scheme,true,"Tema del editor",i->{Theme.apply(i,Theme.tint);c.save();});
-  choice(new String[]{"Azul","Verde","Violeta"},left,196,inner,Theme.tint,true,"Color de acento",i->{Theme.apply(Theme.scheme,i);c.save();});
+  choice(new String[]{"Azul","Verde","Violeta"},left,196,inner,Theme.custom<0?Theme.tint:-1,true,"Color de acento",i->{Theme.apply(Theme.scheme,i);c.save();});
   int[] colors={0xff68e6be,0xffffc676,POINT_A,POINT_B};String[] names={"Área","Plano","A","B"};
   for(int i=0,at=left;i<4;i++){rect(x+at,y+161,6,6,colors[i]);label(names[i],at+10,160,50,SOFT);at+=24+wide(names[i]);}
+ }
+ boolean colorsOpen;
+ int picking;
+ float hue;
+ void pick(int mx,int my){
+  int dx=Math.max(0,Math.min(inner-1,mx-x-left));
+  if(picking==1)hue=dx/(float)(inner-1);
+  float[] hsv=java.awt.Color.RGBtoHSB(ACCENT>>16&255,ACCENT>>8&255,ACCENT&255,null);
+  float sat=picking==1?Math.max(.5f,hsv[1]):dx/(float)(inner-1);
+  float value=picking==1?Math.max(.65f,hsv[2]):1-Math.max(0,Math.min(89,my-y-79))/89f;
+  Theme.customize(Theme.shade(hue,sat,value));
+ }
+ void picker(){
+  float[] hsv=java.awt.Color.RGBtoHSB(ACCENT>>16&255,ACCENT>>8&255,ACCENT&255,null);
+  if(picking==0&&hsv[1]>0)hue=hsv[0];
+  for(int i=0;i<inner;i+=2){
+   float f=i/(float)(inner-1);
+   rect(x+left+i,y+53,2,18,Theme.shade(f,1,1));
+   for(int j=0;j<90;j+=2)rect(x+left+i,y+79+j,2,2,Theme.shade(hue,f,1-j/89f));
+  }
+  area(hits,"Tono",left,53,inner,18,()->{picking=1;pick(mouseX,mouseY);});
+  area(hits,"Color",left,79,inner,90,()->{picking=2;pick(mouseX,mouseY);});
+  rect(x+left+Math.round(hue*(inner-1)),y+51,2,22,INK);
+  int px=x+left+Math.round(hsv[1]*(inner-1)),py=y+79+Math.round((1-hsv[2])*89);
+  rect(px-3,py-3,7,7,0xffffffff);rect(px-2,py-2,5,5,0xff000000);rect(px-1,py-1,3,3,ACCENT);
+  rect(x+left,y+177,20,18,ACCENT);label(String.format("#%06X",ACCENT&0xffffff),left+26,182,75,TEXT);
+  button("Volver",left+inner-75,177,75,true,"",()->colorsOpen=false);
+  choice(new String[]{"Oscuro","Claro"},left,197,inner,Theme.scheme,true,"Brillo de los paneles",i->{int rgb=ACCENT;Theme.apply(i,Theme.tint);Theme.customize(rgb);c.save();});
  }
  void position(){oldU=c.hud.u;oldV=c.hud.v;positioning=true;drag=false;}
  void finishMove(boolean ok){

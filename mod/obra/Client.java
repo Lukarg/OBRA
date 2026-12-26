@@ -172,7 +172,7 @@ public final class Client extends Workshop {
   for(KeyBinding k:new KeyBinding[]{key,recent,radial,undo,redo,fly})ClientRegistry.registerKeyBinding(k);MinecraftForge.EVENT_BUS.register(this);
   Properties p=new Properties();
   try(InputStream in=Files.newInputStream(PREF)){
-   p.load(in);Theme.apply("1".equals(p.getProperty("tema"))?1:0,Arrays.asList("0","1","2").indexOf(p.getProperty("acento")));hidePanels=Boolean.parseBoolean(p.getProperty("hidePanels"));palette.load(p);model=p.getProperty("model","");
+   p.load(in);Theme.apply("1".equals(p.getProperty("tema"))?1:0,Arrays.asList("0","1","2").indexOf(p.getProperty("acento")));if(p.getProperty("color","").matches("[0-9a-fA-F]{6}"))Theme.customize(Integer.parseInt(p.getProperty("color"),16));hidePanels=Boolean.parseBoolean(p.getProperty("hidePanels"));palette.load(p);model=p.getProperty("model","");
    for(int i=0;i<tags.length;i++){
     String choice=p.getProperty(tags[i]);
     int n=Arrays.asList(choices[i]).indexOf(choice);if(n>=0)selected[i]=n;
@@ -181,7 +181,7 @@ public final class Client extends Workshop {
   }catch(IOException ignored){}
  }
  void save(){
-  Properties p=new Properties();p.setProperty("tema",""+Theme.scheme);p.setProperty("acento",""+Theme.tint);palette.save(p);p.setProperty("hidePanels",""+hidePanels);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
+  Properties p=new Properties();p.setProperty("tema",""+Theme.scheme);p.setProperty("acento",""+Theme.tint);if(Theme.custom>=0)p.setProperty("color",String.format("%06x",Theme.custom));palette.save(p);p.setProperty("hidePanels",""+hidePanels);p.setProperty("position",hud.toString());p.setProperty("model",model);p.setProperty("hud",String.valueOf(pinned));
   for(int i=0;i<tags.length;i++)p.setProperty(tags[i],choices[i][selected[i]]);
   try(OutputStream out=Files.newOutputStream(PREF)){p.store(out,"Obra");}
   catch(IOException e){info="No se guardaron las preferencias";}

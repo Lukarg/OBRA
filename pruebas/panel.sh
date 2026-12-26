@@ -157,7 +157,7 @@ class PanelTest{
    c.site.mode="aire";click(p,"Todo");check(c.last.equals("todo"));click(p,"Diseñar");check(c.last.equals(c.text));
    c.site.count=300;c.last="";click(p,"A");check(c.last.isEmpty());click(p,"?");check(c.last.equals("a"));c.site.count=0;
 
-   click(p,"Vaciar");c.last="";click(p,"Vaciar 300 x 300");check(c.last.isEmpty());draw(p,"confirmar");click(p,"¿Seguro? Pulsá otra vez");check(c.last.equals("excTodo"));
+   click(p,"Vaciar");click(p,"Ancho");p.func_73869_a('4',5);p.func_73869_a('2',3);p.func_73869_a('\t',15);check(c.dig.w==42);p.func_73869_a('9',10);p.func_73869_a('\r',28);check(c.dig.h==9);c.dig.w=c.dig.h=300;c.last="";click(p,"Vaciar 300 x 300");check(c.last.isEmpty());draw(p,"confirmar");click(p,"¿Seguro? Pulsá otra vez");check(c.last.equals("excTodo"));
    click(p,"Vaciar 300 x 300");click(p,"Sacar el piso");check(c.dig.bottom);c.last="";click(p,"Vaciar 300 x 300");check(c.last.isEmpty());
    p.guard="";c.dig.bottom=false;c.site.dim=-1;click(p,"Libre");check(c.dig.kind==5);
    int X=p.x+p.left+1,Y=p.y+29;
@@ -171,7 +171,7 @@ class PanelTest{
    check(c.palette.use.isEmpty()&&c.palette.ban.contains(e.key));click(p,f.key);draw(p,"elegidos");
    wheel(p,p.x+p.w-60,p.y+90,-1);check(p.blockPage==1);click(p,"Sólo estos");check(c.palette.strict);click(p,"Limpiar");check(!c.palette.strict&&c.palette.ban.isEmpty());
    click(p,"Cuenta");click(p,"sonnet");check(c.model.equals("sonnet"));
-   click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");click(p,"Claro");click(p,"Verde");check(Theme.scheme==1&&Theme.tint==1);draw(p,"claro");click(p,"Oscuro");click(p,"Azul");
+   click(p,"Ajustes");click(p,"Rápida");check(c.selected[0]==0);click(p,"128k");check(c.selected[2]==5);click(p,"Pantalla");draw(p,"pantalla");click(p,"Claro");click(p,"Verde");check(Theme.scheme==1&&Theme.tint==1);draw(p,"claro");click(p,"Colores");click(p,"Tono");click(p,"Color");check(Theme.custom>=0);draw(p,"picker");click(p,"Volver");click(p,"Oscuro");click(p,"Azul");
 
    click(p,"Piezas");draw(p,"sinpiezas");c.site.pieces=new String[]{"torre","techo","casa","establo","huerta","camino","faroles","chimenea"};c.site.count=1200;draw(p,"piezas");
    click(p,"Subir");check(c.order.equals("mover torre 0 1 0"));click(p,"Der.");check(c.order.equals("mover torre -1 0 0"));
